@@ -5,15 +5,21 @@ import (
 	"context"
 	"errors"
 	"flag"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
+	"strings"
+	"sync"
 	"syscall"
 	"time"
 
 	"github.com/sjgmdcx/artexxetra/defensive/internal/artex"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/httpapi"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/store"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/weblog"
 )
 
 // artexRelease is the approved ARTEX release, set by scripts/build.sh.
@@ -31,9 +37,36 @@ func run() error {
 	addr := flag.String("addr", "127.0.0.1:8080", "address to listen on")
 	console := flag.String("console", "dist", "directory of the built console")
 	artexURL := flag.String("artex-url", os.Getenv("ARTEXXETRA_ARTEX_URL"), "address of the separate ARTEX service (optional)")
+	data := flag.String("data", "data", "directory for collected data")
+	keep := flag.Duration("keep", 30*24*time.Hour, "how long to keep events")
+	webLogs := map[string]string{} // file to host
+	flag.Func("web-log", "access log to collect, as host=file. Repeat it for more logs", func(value string) error {
+		host, file, ok := strings.Cut(value, "=")
+		if !ok || host == "" || file == "" {
+			return errors.New("must look like shop.example=/var/log/nginx/access.log")
+		}
+		file, err := filepath.Abs(file)
+		if err != nil {
+			return err
+		}
+		if _, ok := webLogs[file]; ok {
+			return errors.New("this file is already listed")
+		}
+		webLogs[file] = host
+		return nil
+	})
 	flag.Parse()
+	if *keep <= 0 {
+		return errors.New("-keep must be more than zero")
+	}
 
-	cfg := httpapi.Config{ARTEXRelease: artexRelease, Console: os.DirFS(*console)}
+	db, err := store.Open(*data)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+
+	cfg := httpapi.Config{ARTEXRelease: artexRelease, Console: os.DirFS(*console), Store: db}
 	if *artexURL != "" {
 		client, err := artex.New(*artexURL)
 		if err != nil {
@@ -43,7 +76,18 @@ func run() error {
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	var background sync.WaitGroup
+	defer background.Wait()
 	defer stop()
+	for file, host := range webLogs {
+		follower, err := weblog.NewFollower(ctx, db, file, host)
+		if err != nil {
+			return fmt.Errorf("follow %s: %w", file, err)
+		}
+		background.Go(func() { follower.Run(ctx) })
+	}
+	background.Go(func() { prune(ctx, db, *keep) })
+
 	srv := &http.Server{
 		Addr:              *addr,
 		Handler:           httpapi.New(cfg),
@@ -66,5 +110,18 @@ func run() error {
 		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		return srv.Shutdown(shutdown)
+	}
+}
+
+func prune(ctx context.Context, db *store.Store, keep time.Duration) {
+	for {
+		if err := db.Prune(ctx, time.Now().Add(-keep)); err != nil && ctx.Err() == nil {
+			slog.Warn("could not delete old events", "error", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(time.Hour):
+		}
 	}
 }

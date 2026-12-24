@@ -5,11 +5,14 @@ import (
 	"encoding/json"
 	"io/fs"
 	"log/slog"
+	"net"
 	"net/http"
+	"net/netip"
 	"path"
 	"strings"
 
 	"github.com/sjgmdcx/artexxetra/defensive/internal/artex"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/store"
 )
 
 // Config holds what the server needs. ARTEX is nil when no instance is configured.
@@ -17,6 +20,7 @@ type Config struct {
 	ARTEX        *artex.Client
 	ARTEXRelease string
 	Console      fs.FS
+	Store        *store.Store
 }
 
 type offensiveStatus struct {
@@ -33,9 +37,11 @@ type status struct {
 func New(cfg Config) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/status", cfg.status)
+	mux.HandleFunc("GET /api/events", cfg.events)
+	mux.HandleFunc("GET /api/logs", cfg.logs)
 	mux.HandleFunc("GET /api/", http.NotFound)
 	mux.Handle("GET /", console(cfg.Console))
-	return securityHeaders(mux)
+	return securityHeaders(localNamesOnly(mux))
 }
 
 func (cfg Config) status(w http.ResponseWriter, r *http.Request) {
@@ -48,10 +54,15 @@ func (cfg Config) status(w http.ResponseWriter, r *http.Request) {
 			out.Offensive.State = "unreachable"
 		}
 	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+func writeJSON(w http.ResponseWriter, code int, body any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
-	if err := json.NewEncoder(w).Encode(out); err != nil {
-		slog.Warn("could not write the status response", "error", err)
+	w.WriteHeader(code)
+	if err := json.NewEncoder(w).Encode(body); err != nil {
+		slog.Warn("could not write a response", "error", err)
 	}
 }
 
@@ -76,4 +87,30 @@ func securityHeaders(next http.Handler) http.Handler {
 		h.Set("Referrer-Policy", "no-referrer")
 		next.ServeHTTP(w, r)
 	})
+}
+
+// localNamesOnly stops a web page from reading the API by pointing its own domain
+// name at this machine. There is no login yet, so on a local connection only the
+// local names are accepted.
+func localNamesOnly(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		local, _ := r.Context().Value(http.LocalAddrContextKey).(net.Addr)
+		if local != nil && isLoopback(local.String()) && !isLoopback(r.Host) {
+			http.Error(w, "Open ARTEXXETRA at localhost or 127.0.0.1", http.StatusForbidden)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func isLoopback(hostport string) bool {
+	host, _, err := net.SplitHostPort(hostport)
+	if err != nil {
+		host = strings.Trim(hostport, "[]")
+	}
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+	addr, err := netip.ParseAddr(host)
+	return err == nil && addr.Unmap().IsLoopback()
 }
