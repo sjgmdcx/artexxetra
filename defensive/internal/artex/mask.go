@@ -1,0 +1,81 @@
+package artex
+
+import (
+	"net/url"
+	"regexp"
+	"strings"
+)
+
+// Masked replaces every secret found in ARTEX's data.
+const Masked = "[masked]"
+
+const secretName = `[\w-]*(?:passw|passphrase|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|sess|jwt|credential|csrf|xsrf|otp|auth|cookie)[\w-]*`
+
+var (
+	secretParam = regexp.MustCompile(`(?i)` + secretName + `|^(?:pass|key|code|sig|signature|sid|pin)$`)
+
+	// Order matters: the first patterns match more of the text around a secret.
+	secretText = []struct {
+		pattern *regexp.Regexp
+		replace string
+	}{
+		{regexp.MustCompile(`(?s)-----BEGIN [A-Z ]*PRIVATE KEY-----.*`), Masked},
+		{regexp.MustCompile(`(?i)\b((?:proxy-)?authorization|(?:set-)?cookie)(\\*["']?\s*[:=]\s*\\*["']?)[^"'\\\r\n]+`), "${1}${2}" + Masked},
+		{regexp.MustCompile(`(?i)\b(bearer|basic)\s+[\w.~+/=-]{6,}`), "${1} " + Masked},
+		// curl's options for a user name with password, and for cookies.
+		{regexp.MustCompile(`(^|\s)(-u|--user|--proxy-user|-b|--cookie)([\s=]+)(\\*["'][^"'\\]*|[^\s"'\\]+)`), "${1}${2}${3}" + Masked},
+		{regexp.MustCompile(`(://)[^/\s"'@]+@`), "${1}" + Masked + "@"},
+		// name=value, name: value and "name": "value", where a quoted value may hold spaces.
+		{regexp.MustCompile(`(?i)(` + secretName + `|\bpass)(\\*["']?\s*[:=]\s*)(\\*["'][^"'\\]+|[^\s"'\\&,;{}\[]+)`), "${1}${2}" + Masked},
+		{regexp.MustCompile(`\beyJ[\w-]{5,}(?:\.[\w-]*)*`), Masked},
+		{regexp.MustCompile(`\b(?:AKIA|ASIA)[A-Z0-9]{12,}|\b(?:gh[opsur]_|github_pat_|glpat-|sk-|xox[abprs]-)[\w-]{8,}`), Masked},
+	}
+
+	longText = regexp.MustCompile(`[\w+=-]{32,}`)
+	uuid     = regexp.MustCompile(`^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$`)
+)
+
+// maskText hides secrets in free text, such as a command. It goes by names and
+// known shapes, so it can miss a secret that looks like an ordinary word.
+func maskText(s string) string {
+	for _, m := range secretText {
+		s = m.pattern.ReplaceAllString(s, m.replace)
+	}
+	return longText.ReplaceAllStringFunc(s, func(text string) string {
+		if uuid.MatchString(text) || !strings.ContainsAny(text, "0123456789") || strings.Trim(text, "0123456789-_=+") == "" {
+			return text
+		}
+		return Masked
+	})
+}
+
+// maskQuery hides the value of each parameter that is named like a secret, or
+// that holds something shaped like one. The rest stays as it was sent, because
+// attacks are often in the query.
+func maskQuery(raw string) string {
+	if raw == "" {
+		return ""
+	}
+	params := strings.Split(raw, "&")
+	for i, param := range params {
+		name, value, hasValue := strings.Cut(param, "=")
+		if !hasValue || value == "" {
+			params[i] = maskText(param)
+			continue
+		}
+		plain := name
+		if decoded, err := url.QueryUnescape(name); err == nil {
+			plain = decoded
+		}
+		if secretParam.MatchString(plain) {
+			params[i] = name + "=" + Masked
+			continue
+		}
+		params[i] = name + "=" + maskText(value)
+		// The value may hide the secret behind percent encoding.
+		if decoded, err := url.QueryUnescape(value); err == nil && maskText(decoded) != decoded {
+			params[i] = name + "=" + Masked
+		}
+	}
+	return strings.Join(params, "&")
+}

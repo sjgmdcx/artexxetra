@@ -60,6 +60,28 @@ Download the approved ARTEX code with `git submodule update --init`. Follow the 
 ARTEXXETRA_ARTEX_URL=http://127.0.0.1:8787 bin/artexxetra
 ```
 
+### Import a run
+
+This copies a finished ARTEX task into ARTEXXETRA: its tool use, requests and findings, with their times. It only reads from ARTEX.
+
+It needs `jq` and an ARTEX access token, which lasts seven days. This asks for your ARTEX password without showing it, and keeps the token in this terminal only:
+
+```bash
+export ARTEXXETRA_ARTEX_URL=http://127.0.0.1:8787
+read -rsp 'ARTEX password: ' password
+export ARTEXXETRA_ARTEX_TOKEN=$(password=$password jq -n '{username: "ARTEX", password: env.password}' |
+  curl -s "$ARTEXXETRA_ARTEX_URL/api/auth/login" -H 'Content-Type: application/json' -d @- | jq -r .token)
+unset password
+
+bin/artexxetra import-run 12
+```
+
+`12` is the ARTEX task number. Importing it again replaces the earlier copy.
+
+- Headers and bodies are never fetched. Passwords, tokens and cookies in addresses, commands and findings are masked before they are stored. Masking goes by names and known shapes, so it can miss a secret that looks like an ordinary word.
+- ARTEX links requests to a task only for sandboxed workers with traffic capture on. The import warns you when it finds none.
+- Use this with ARTEX on another machine only over HTTPS or an SSH tunnel, because the token gives full access to ARTEX.
+
 Rules for the boundary between the two areas:
 
 - Run ARTEX as a separate service, on its own machine or virtual machine. Its runner controls Docker on its host.

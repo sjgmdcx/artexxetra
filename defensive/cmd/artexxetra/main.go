@@ -26,13 +26,17 @@ import (
 var artexRelease = "unknown"
 
 func main() {
-	if err := run(); err != nil {
+	do := serve
+	if len(os.Args) > 1 && os.Args[1] == "import-run" {
+		do = func() error { return importRun(os.Args[2:]) }
+	}
+	if err := do(); err != nil {
 		slog.Error("artexxetra stopped", "error", err)
 		os.Exit(1)
 	}
 }
 
-func run() error {
+func serve() error {
 	// There is no login yet, so the default address is reachable from this machine only.
 	addr := flag.String("addr", "127.0.0.1:8080", "address to listen on")
 	console := flag.String("console", "dist", "directory of the built console")

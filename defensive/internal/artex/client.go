@@ -17,12 +17,13 @@ import (
 	"time"
 )
 
-const maxResponseBytes = 1 << 20
+const maxHealthBytes = 1 << 10
 
 // Client reads from one ARTEX instance.
 type Client struct {
-	base string
-	http *http.Client
+	base  string
+	token string // never log it, and never put it in an error
+	http  *http.Client
 }
 
 // New returns a client for the ARTEX instance at rawURL.
@@ -40,7 +41,7 @@ func New(rawURL string) (*Client, error) {
 	return &Client{
 		base: strings.TrimRight(u.String(), "/"),
 		http: &http.Client{
-			Timeout: 3 * time.Second,
+			Timeout: time.Minute,
 			// A redirect could send the request to a host nobody configured.
 			CheckRedirect: func(*http.Request, []*http.Request) error {
 				return http.ErrUseLastResponse
@@ -54,6 +55,8 @@ func (c *Client) URL() string { return c.base }
 
 // Healthy returns nil when ARTEX answers its public health check.
 func (c *Client) Healthy(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.base+"/api/health", nil)
 	if err != nil {
 		return err
@@ -69,7 +72,7 @@ func (c *Client) Healthy(ctx context.Context) error {
 	var body struct {
 		OK bool `json:"ok"`
 	}
-	if err := json.NewDecoder(io.LimitReader(resp.Body, maxResponseBytes)).Decode(&body); err != nil {
+	if err := json.NewDecoder(io.LimitReader(resp.Body, maxHealthBytes)).Decode(&body); err != nil {
 		return fmt.Errorf("ARTEX health check: %w", err)
 	}
 	if !body.OK {
