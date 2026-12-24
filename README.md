@@ -26,6 +26,32 @@ Open http://127.0.0.1:8080. There is no login yet, so keep the service on this a
 
 To work on the console, leave `bin/artexxetra` running, run `npm run dev` in a second terminal and open the address it prints.
 
+## Collect web logs
+
+Give the service each access log with the name of the site it belongs to. NGINX and Apache logs in the combined format work.
+
+```bash
+bin/artexxetra -web-log shop.example=/var/log/nginx/access.log -web-log api.example=/var/log/nginx/api.log
+```
+
+It reads the whole file, then follows it, through log rotation and restarts. Lines it can't read are skipped and counted. If a log is rotated while the service is stopped, the lines written between the stop and the rotation are not read.
+
+Behind a proxy or load balancer, make the web server log the visitor's address, for example with NGINX's `real_ip` module. Otherwise all requests appear to come from the proxy.
+
+Events go in a database in `data/`, which only your user can read. Logs can hold personal data, so events are deleted after 30 days. Change these with `-data` and `-keep`.
+
+Search the events through the API, newest first. All filters are optional:
+
+```bash
+curl 'http://127.0.0.1:8080/api/events?host=shop.example&source=192.0.2.0/24&path=/admin&from=2026-12-24T18:00:00Z&to=2026-12-24T19:00:00Z'
+```
+
+A web event looks like this. Other log types will use the same outer fields, with their own details in place of `web`.
+
+```json
+{"id": 1, "time": "2026-12-24T18:13:12Z", "kind": "web", "source": "192.0.2.1", "host": "shop.example", "web": {"method": "GET", "path": "/admin", "status": 404, "bytes": 512}}
+```
+
 ## ARTEX
 
 Download the approved ARTEX code with `git submodule update --init`. Follow the [install guide](https://github.com/BaaRai/ARTEX/blob/v0.7.2/INSTALL.md) to run it. To show it in the console, start ARTEXXETRA with its address:

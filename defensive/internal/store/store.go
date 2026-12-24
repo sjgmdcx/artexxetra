@@ -1,0 +1,280 @@
+// Package store keeps everything the defensive side collects in one SQLite database.
+package store
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/netip"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	_ "modernc.org/sqlite" // the database driver
+
+	"github.com/sjgmdcx/artexxetra/defensive/internal/event"
+)
+
+// migrations build the database, one step per version. Only ever add to the end.
+var migrations = []string{
+	// Times are microseconds since 1970. Sources are 16 bytes, so that a network is one range.
+	// AUTOINCREMENT keeps deleted ids from being used again.
+	`CREATE TABLE events (
+		id      INTEGER PRIMARY KEY AUTOINCREMENT,
+		time    INTEGER NOT NULL,
+		kind    TEXT NOT NULL,
+		source  BLOB NOT NULL,
+		host    TEXT NOT NULL,
+		user    TEXT NOT NULL,
+		path    TEXT,
+		status  INTEGER,
+		details TEXT NOT NULL
+	);
+	CREATE INDEX events_time ON events (time);
+	CREATE INDEX events_source ON events (source, host, time);
+	CREATE INDEX events_path ON events (host, path, status);
+	CREATE TABLE logs (
+		file    TEXT PRIMARY KEY,
+		host    TEXT NOT NULL,
+		offset  INTEGER NOT NULL,
+		head    BLOB,
+		stored  INTEGER NOT NULL,
+		skipped INTEGER NOT NULL
+	) WITHOUT ROWID;`,
+}
+
+// Store is safe for use by several goroutines, and by several processes.
+type Store struct{ db *sql.DB }
+
+// Open opens the database in dir, and creates both when they are missing.
+func Open(dir string) (*Store, error) {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return nil, err
+	}
+	file := filepath.Join(dir, "artexxetra.db")
+	// Logs hold personal data and sometimes secrets, so only this user may read them.
+	f, err := os.OpenFile(file, os.O_CREATE|os.O_RDWR, 0o600)
+	if err != nil {
+		return nil, err
+	}
+	f.Close()
+
+	pragmas := url.Values{"_pragma": {"busy_timeout(10000)", "journal_mode(WAL)", "synchronous(NORMAL)", "foreign_keys(1)"}, "_txlock": {"immediate"}}
+	db, err := sql.Open("sqlite", (&url.URL{Scheme: "file", Opaque: (&url.URL{Path: file}).EscapedPath(), RawQuery: pragmas.Encode()}).String())
+	if err != nil {
+		return nil, err
+	}
+	s := &Store{db}
+	if err := s.migrate(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("open %s: %w", file, err)
+	}
+	return s, nil
+}
+
+func (s *Store) migrate() error {
+	return s.write(context.Background(), func(tx *sql.Tx) error {
+		var version int
+		if err := tx.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
+			return err
+		}
+		if version > len(migrations) {
+			return errors.New("the database was made by a newer version of ARTEXXETRA")
+		}
+		for _, step := range migrations[version:] {
+			if _, err := tx.Exec(step); err != nil {
+				return err
+			}
+		}
+		_, err := tx.Exec(fmt.Sprintf("PRAGMA user_version = %d", len(migrations)))
+		return err
+	})
+}
+
+// Close closes the database.
+func (s *Store) Close() error { return s.db.Close() }
+
+func (s *Store) write(ctx context.Context, do func(*sql.Tx) error) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err := do(tx); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// Log is how far one log file has been read.
+type Log struct {
+	File    string `json:"file"`
+	Host    string `json:"host"`
+	Offset  int64  `json:"-"`
+	Head    []byte `json:"-"` // the first bytes of the file, to notice when it is replaced
+	Stored  int64  `json:"stored"`
+	Skipped int64  `json:"skipped"` // lines that could not be read
+}
+
+// Log returns the progress saved for file, or a new Log when there is none.
+func (s *Store) Log(ctx context.Context, file string) (Log, error) {
+	l := Log{File: file}
+	err := s.db.QueryRowContext(ctx, "SELECT host, offset, head, stored, skipped FROM logs WHERE file = ?", file).
+		Scan(&l.Host, &l.Offset, &l.Head, &l.Stored, &l.Skipped)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = nil
+	}
+	return l, err
+}
+
+// Logs returns the progress of every log file.
+func (s *Store) Logs(ctx context.Context) ([]Log, error) {
+	rows, err := s.db.QueryContext(ctx, "SELECT file, host, stored, skipped FROM logs ORDER BY file")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	logs := []Log{}
+	for rows.Next() {
+		var l Log
+		if err := rows.Scan(&l.File, &l.Host, &l.Stored, &l.Skipped); err != nil {
+			return nil, err
+		}
+		logs = append(logs, l)
+	}
+	return logs, rows.Err()
+}
+
+// Add saves events together with the progress of the log they came from, so a
+// restart neither loses nor repeats a line.
+func (s *Store) Add(ctx context.Context, events []event.Event, l Log) error {
+	return s.write(ctx, func(tx *sql.Tx) error {
+		insert, err := tx.PrepareContext(ctx, "INSERT INTO events (time, kind, source, host, user, path, status, details) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+		if err != nil {
+			return err
+		}
+		defer insert.Close()
+		for _, e := range events {
+			var path, status any
+			var details any = struct{}{}
+			if e.Web != nil {
+				path, status, details = e.Web.Path, e.Web.Status, e.Web
+			}
+			raw, err := json.Marshal(details)
+			if err != nil {
+				return err
+			}
+			source := e.Source.As16()
+			if _, err := insert.ExecContext(ctx, e.Time.UnixMicro(), e.Kind, source[:], e.Host, e.User, path, status, string(raw)); err != nil {
+				return err
+			}
+		}
+		_, err = tx.ExecContext(ctx, "INSERT OR REPLACE INTO logs (file, host, offset, head, stored, skipped) VALUES (?, ?, ?, ?, ?, ?)",
+			l.File, l.Host, l.Offset, l.Head, l.Stored, l.Skipped)
+		return err
+	})
+}
+
+// Prune deletes events from before t.
+func (s *Store) Prune(ctx context.Context, t time.Time) error {
+	_, err := s.db.ExecContext(ctx, "DELETE FROM events WHERE time < ?", t.UnixMicro())
+	return err
+}
+
+// MaxResults is the most events one search returns.
+const MaxResults = 500
+
+// Query selects events. Empty fields match everything.
+type Query struct {
+	From, To time.Time    // From is included, To is not
+	Source   netip.Prefix // one address or a network
+	Host     string
+	Path     string // any part of the path
+	Limit    int
+	// BeforeTime and BeforeID continue a search after the last event of the previous page.
+	BeforeTime time.Time
+	BeforeID   int64
+}
+
+// Search returns matching events, newest first.
+func (s *Store) Search(ctx context.Context, q Query) ([]event.Event, error) {
+	var where []string
+	var args []any
+	add := func(condition string, values ...any) {
+		where = append(where, condition)
+		args = append(args, values...)
+	}
+	if !q.From.IsZero() {
+		add("time >= ?", q.From.UnixMicro())
+	}
+	if !q.To.IsZero() {
+		add("time < ?", q.To.UnixMicro())
+	}
+	if q.Source.IsValid() {
+		first, last := sourceRange(q.Source)
+		add("source BETWEEN ? AND ?", first, last)
+	}
+	if q.Host != "" {
+		// The plus keeps SQLite from reading everything about the host to sort it.
+		add("+host = ?", q.Host)
+	}
+	if q.Path != "" {
+		add("instr(path, ?) > 0", q.Path)
+	}
+	if !q.BeforeTime.IsZero() {
+		add("(time, id) < (?, ?)", q.BeforeTime.UnixMicro(), q.BeforeID)
+	}
+	query := "SELECT id, time, kind, source, host, user, details FROM events"
+	if len(where) > 0 {
+		query += " WHERE " + strings.Join(where, " AND ")
+	}
+	if q.Limit <= 0 || q.Limit > MaxResults {
+		q.Limit = MaxResults
+	}
+	rows, err := s.db.QueryContext(ctx, query+" ORDER BY time DESC, id DESC LIMIT ?", append(args, q.Limit)...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	events := []event.Event{}
+	for rows.Next() {
+		var e event.Event
+		var at int64
+		var source, details []byte
+		if err := rows.Scan(&e.ID, &at, &e.Kind, &source, &e.Host, &e.User, &details); err != nil {
+			return nil, err
+		}
+		e.Time = time.UnixMicro(at).UTC()
+		e.Source = address(source)
+		if e.Kind == event.KindWeb {
+			if err := json.Unmarshal(details, &e.Web); err != nil {
+				return nil, err
+			}
+		}
+		events = append(events, e)
+	}
+	return events, rows.Err()
+}
+
+func address(raw []byte) netip.Addr {
+	a, _ := netip.AddrFromSlice(raw)
+	return a.Unmap()
+}
+
+// sourceRange returns the first and last stored address in p.
+func sourceRange(p netip.Prefix) (first, last []byte) {
+	low := p.Masked().Addr().As16()
+	high := low
+	bits := p.Bits()
+	if p.Addr().Is4() {
+		bits += 96
+	}
+	for i := bits; i < 128; i++ {
+		high[i/8] |= 1 << (7 - i%8)
+	}
+	return low[:], high[:]
+}

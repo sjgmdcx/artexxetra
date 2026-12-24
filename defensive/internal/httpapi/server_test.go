@@ -70,3 +70,23 @@ func TestConsole(t *testing.T) {
 		}
 	}
 }
+
+func TestOnlyLocalNamesOnALocalAddress(t *testing.T) {
+	srv := httptest.NewServer(New(Config{Console: files}))
+	defer srv.Close()
+	for host, want := range map[string]int{"": 200, "localhost:5173": 200, "[::1]:8080": 200, "evil.example": 403, "127.0.0.1.evil.example:8080": 403} {
+		req, err := http.NewRequest(http.MethodGet, srv.URL, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Host = host
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != want {
+			t.Errorf("Host %q returned %d, want %d", host, resp.StatusCode, want)
+		}
+	}
+}
