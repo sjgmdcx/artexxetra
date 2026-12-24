@@ -5,17 +5,16 @@ on:
     - cron: "17 6 * * *"
   workflow_dispatch:
 
-permissions: {}
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
 
 concurrency: artex-release
 
 jobs:
   propose:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
-      issues: write
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -26,20 +25,5 @@ jobs:
           go-version-file: defensive/go.mod
           cache: false
       - run: scripts/propose-artex.sh
-        env:
-          GH_TOKEN: ${{ github.token }}
-
-  backlog:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
-      issues: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: main
-          persist-credentials: false
-      - run: scripts/backlog-artex.sh
         env:
           GH_TOKEN: ${{ github.token }}

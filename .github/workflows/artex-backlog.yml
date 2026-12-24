@@ -1,0 +1,25 @@
+name: ARTEX backlog feed
+
+on:
+  schedule:
+    - cron: "43 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency: artex-backlog
+
+jobs:
+  backlog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - run: scripts/backlog-artex.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
