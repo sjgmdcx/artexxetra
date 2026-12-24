@@ -57,6 +57,8 @@ To collect the issues on a board:
 2. In the project, open the menu and choose **Workflows**, then **Auto-add to project**.
 3. Choose **Edit**, select this repository, set the filter to `is:issue label:defensive-backlog`, then choose **Save and turn on workflow**.
 
+Numbered issues are our own features, in build order. Issues from the feed start with `Check defences:` and come after them. To see that order on the board, open **View > Sort** and choose **Title**.
+
 Set up the board before the first run, because GitHub does not add existing issues. To run the check straight away, open **Actions > ARTEX backlog feed > Run workflow**.
 
 A code agent can work from these issues. Its rules are in [AGENTS.md](AGENTS.md).
