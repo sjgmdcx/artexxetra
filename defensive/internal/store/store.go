@@ -118,6 +118,25 @@ var migrations = []string{
 		saved      INTEGER NOT NULL,
 		PRIMARY KEY (rule, version)
 	) WITHOUT ROWID;`,
+
+	// through is the latest activity an alert held when it was closed.
+	`CREATE TABLE alerts (
+		id       INTEGER PRIMARY KEY AUTOINCREMENT,
+		source   TEXT NOT NULL,
+		severity INTEGER NOT NULL,
+		first    INTEGER NOT NULL,
+		last     INTEGER NOT NULL,
+		closed   INTEGER,
+		through  INTEGER,
+		reason   TEXT NOT NULL DEFAULT ''
+	);
+	CREATE INDEX alerts_source ON alerts (source, last);
+	CREATE TABLE alert_detections (
+		alert     INTEGER NOT NULL REFERENCES alerts ON DELETE CASCADE,
+		detection INTEGER NOT NULL,
+		PRIMARY KEY (detection, alert)
+	) WITHOUT ROWID;
+	CREATE INDEX alert_detections_alert ON alert_detections (alert);`,
 }
 
 // Store is safe for use by several goroutines, and by several processes.
