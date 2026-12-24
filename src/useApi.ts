@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 
 /** Reads path from the service now, then every ten seconds while the page is open. */
-export function useApi<T>(path: string): { data?: T; failed: boolean } {
+export function useApi<T>(path: string): { data?: T; failed: boolean; reload: () => void } {
   const [answer, setAnswer] = useState<{ path: string; data: T }>();
   const [failed, setFailed] = useState(false);
+
+  const [asked, setAsked] = useState(0);
 
   useEffect(() => {
     const request = new AbortController();
@@ -26,8 +28,8 @@ export function useApi<T>(path: string): { data?: T; failed: boolean } {
       clearInterval(timer);
       request.abort();
     };
-  }, [path]);
+  }, [path, asked]);
 
   // An answer to an earlier path is not an answer to this one.
-  return { data: answer?.path === path ? answer.data : undefined, failed };
+  return { data: answer?.path === path ? answer.data : undefined, failed, reload: () => setAsked((n) => n + 1) };
 }

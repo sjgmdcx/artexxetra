@@ -13,7 +13,7 @@ import (
 type Detection struct {
 	ID        int64     `json:"id"`
 	Rule      string    `json:"rule"`
-	Source    string    `json:"source"` // an address, or an IPv6 /64 network
+	Source    string    `json:"source"` // an address, an IPv6 /64 network, or "account NAME"
 	Host      string    `json:"host"`
 	First     time.Time `json:"first"`
 	Last      time.Time `json:"last"`
@@ -29,6 +29,11 @@ type DetectionDetails struct {
 	Guesses   int      `json:"guesses"`  // different paths that don't exist
 	Examples  []string `json:"examples"` // some of those paths
 	Found     []string `json:"found"`    // some of the paths that did exist
+	// Count and Counted say what reached the rule's limit.
+	Count   int    `json:"count"`
+	Counted string `json:"counted"`
+	// Addresses are those behind a detection whose Source is an account.
+	Addresses []string `json:"addresses,omitempty"`
 }
 
 // Actor is one source acting on one host.

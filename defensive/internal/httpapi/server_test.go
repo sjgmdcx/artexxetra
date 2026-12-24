@@ -90,3 +90,22 @@ func TestOnlyLocalNamesOnALocalAddress(t *testing.T) {
 		}
 	}
 }
+
+func TestOtherSitesCannotChangeRules(t *testing.T) {
+	handler := New(Config{})
+	for name, set := range map[string]func(*http.Request){
+		"a form": func(r *http.Request) { r.Header.Set("Content-Type", "text/plain") },
+		"another site": func(r *http.Request) {
+			r.Header.Set("Content-Type", "application/json")
+			r.Header.Set("Sec-Fetch-Site", "cross-site")
+		},
+	} {
+		r := httptest.NewRequest(http.MethodPost, "http://127.0.0.1:8080/api/rules", strings.NewReader("{}"))
+		set(r)
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		if w.Code != http.StatusForbidden && w.Code != http.StatusUnsupportedMediaType {
+			t.Errorf("%s: got %d", name, w.Code)
+		}
+	}
+}

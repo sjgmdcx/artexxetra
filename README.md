@@ -82,6 +82,21 @@ A web event looks like this. An application event has the same outer fields, wit
 
 The service checks new events every ten seconds and shows what it finds in the Defensive area and at `/api/detections`. Detections are kept when their events are deleted.
 
+### Write and tune rules
+
+**Rules**, in the Defensive area, tries a rule before you save it. It shows how many attackers it catches and how many others it flags by mistake, at your limit and at others.
+
+A rule counts events, different paths, accounts or objects, for each source address or account on one site, within a time window. Path guessing is built in, and you can change its limits or turn it off.
+
+Try a rule on either:
+
+- **Practice traffic**, which is made up and works before you have any logs.
+- **Your own logs** from the last 7 days. Attacks are what your imported ARTEX runs sent, plus any addresses you name. Everything else counts as normal, so an attack nobody has marked shows up as a false alarm.
+
+Saving keeps one attack and one normal example as that rule's tests, with addresses, accounts and site names replaced. A rule that can't pass both isn't saved. Paths are kept as they were, so check they hold nothing personal. Earlier versions can be restored.
+
+A new rule looks at events that arrive after you save it, not older ones.
+
 ### Path guessing
 
 One source asks one site for many different paths that don't exist (ATT&CK T1595.003). An IPv6 /64 network counts as one source. The rule fires on any of these:
