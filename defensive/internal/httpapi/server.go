@@ -39,6 +39,7 @@ func New(cfg Config) http.Handler {
 	mux.HandleFunc("GET /api/status", cfg.status)
 	mux.HandleFunc("GET /api/events", cfg.events)
 	mux.HandleFunc("GET /api/logs", cfg.logs)
+	mux.HandleFunc("GET /api/runs", cfg.runs)
 	mux.HandleFunc("GET /api/", http.NotFound)
 	mux.Handle("GET /", console(cfg.Console))
 	return securityHeaders(localNamesOnly(mux))

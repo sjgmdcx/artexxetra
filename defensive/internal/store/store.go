@@ -45,6 +45,53 @@ var migrations = []string{
 		stored  INTEGER NOT NULL,
 		skipped INTEGER NOT NULL
 	) WITHOUT ROWID;`,
+
+	`CREATE TABLE runs (
+		id       INTEGER PRIMARY KEY,
+		source   TEXT NOT NULL,
+		task     TEXT NOT NULL,
+		name     TEXT NOT NULL,
+		status   TEXT NOT NULL,
+		started  INTEGER NOT NULL,
+		finished INTEGER,
+		warnings TEXT NOT NULL,
+		imported INTEGER NOT NULL
+	);
+	CREATE TABLE run_actions (
+		run      INTEGER NOT NULL REFERENCES runs ON DELETE CASCADE,
+		seq      INTEGER NOT NULL,
+		intent   TEXT NOT NULL,
+		worker   TEXT NOT NULL,
+		tool     TEXT NOT NULL,
+		summary  TEXT NOT NULL,
+		started  INTEGER NOT NULL,
+		finished INTEGER,
+		failed   INTEGER NOT NULL
+	);
+	CREATE INDEX run_actions_run ON run_actions (run, seq);
+	CREATE TABLE run_requests (
+		run    INTEGER NOT NULL REFERENCES runs ON DELETE CASCADE,
+		id     TEXT NOT NULL,
+		time   INTEGER NOT NULL,
+		method TEXT NOT NULL,
+		host   TEXT NOT NULL,
+		path   TEXT NOT NULL,
+		query  TEXT NOT NULL,
+		status INTEGER NOT NULL,
+		bytes  INTEGER NOT NULL
+	);
+	CREATE INDEX run_requests_run ON run_requests (run, time);
+	CREATE TABLE run_findings (
+		run      INTEGER NOT NULL REFERENCES runs ON DELETE CASCADE,
+		id       TEXT NOT NULL,
+		class    TEXT NOT NULL,
+		name     TEXT NOT NULL,
+		severity TEXT NOT NULL,
+		status   TEXT NOT NULL,
+		summary  TEXT NOT NULL,
+		time     INTEGER
+	);
+	CREATE INDEX run_findings_run ON run_findings (run, time);`,
 }
 
 // Store is safe for use by several goroutines, and by several processes.
