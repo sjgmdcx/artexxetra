@@ -47,6 +47,18 @@ For the check to open pull requests, turn on **Settings > Actions > General > Al
 
 GitHub may not run CI by itself on pull requests opened by the check. The check verifies the pin before it opens one.
 
+### Defensive backlog
+
+The daily check also turns each new ARTEX release into issues labelled `defensive-backlog`: one to review the release, and one for each new attack skill. This happens whether or not you approve the upgrade, because attackers can use a release as soon as it is public.
+
+To collect them on a board:
+
+1. Create a [GitHub project](https://github.com/users/sjgmdcx/projects) with the Board layout.
+2. In the project, open the menu and choose **Workflows**, then **Auto-add to project**.
+3. Choose **Edit**, select this repository, set the filter to `is:issue label:defensive-backlog`, then choose **Save and turn on workflow**.
+
+Set up the board before the first run, because GitHub does not add existing issues. To run the check straight away, open **Actions > ARTEX release check > Run workflow**.
+
 ## Licence
 
 [AGPL-3.0](LICENSE). ARTEX is AGPL-3.0 and keeps its own notices. The fonts in `src/brand/fonts` use the SIL Open Font Licence.
