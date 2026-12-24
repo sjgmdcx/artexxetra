@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/sjgmdcx/artexxetra/defensive/internal/artex"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/detect"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/httpapi"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/store"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/weblog"
@@ -90,6 +91,7 @@ func serve() error {
 		}
 		background.Go(func() { follower.Run(ctx) })
 	}
+	background.Go(func() { detect.Run(ctx, db) })
 	background.Go(func() { prune(ctx, db, *keep) })
 
 	srv := &http.Server{

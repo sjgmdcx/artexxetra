@@ -92,6 +92,22 @@ var migrations = []string{
 		time     INTEGER
 	);
 	CREATE INDEX run_findings_run ON run_findings (run, time);`,
+
+	`CREATE TABLE detections (
+		id        INTEGER PRIMARY KEY,
+		rule      TEXT NOT NULL,
+		source    TEXT NOT NULL,
+		host      TEXT NOT NULL,
+		first     INTEGER NOT NULL,
+		last      INTEGER NOT NULL,
+		triggered INTEGER NOT NULL,
+		details   TEXT NOT NULL
+	);
+	CREATE INDEX detections_source ON detections (rule, source, host, last);
+	CREATE TABLE rules (
+		rule  TEXT PRIMARY KEY,
+		event INTEGER NOT NULL
+	) WITHOUT ROWID;`,
 }
 
 // Store is safe for use by several goroutines, and by several processes.

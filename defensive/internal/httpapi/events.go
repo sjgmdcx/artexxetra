@@ -57,6 +57,15 @@ func (cfg Config) runs(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, runs)
 }
 
+func (cfg Config) detections(w http.ResponseWriter, r *http.Request) {
+	detections, err := cfg.Store.Detections(r.Context(), store.MaxResults)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, detections)
+}
+
 func serverError(w http.ResponseWriter, err error) {
 	slog.Error("request failed", "error", err)
 	writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "Something went wrong. The service log says what."})

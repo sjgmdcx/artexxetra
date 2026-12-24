@@ -52,6 +52,24 @@ A web event looks like this. Other log types will use the same outer fields, wit
 {"id": 1, "time": "2026-12-24T18:13:12Z", "kind": "web", "source": "192.0.2.1", "host": "shop.example", "web": {"method": "GET", "path": "/admin", "status": 404, "bytes": 512}}
 ```
 
+## Detections
+
+The service checks new events every ten seconds and shows what it finds in the Defensive area and at `/api/detections`. Detections are kept when their events are deleted.
+
+### Path guessing
+
+One source asks one site for many different paths that don't exist (ATT&CK T1595.003). An IPv6 /64 network counts as one source. The rule fires on any of these:
+
+| Different missing paths | Within | Share of all the paths it asked for |
+| --- | --- | --- |
+| 20 | 5 minutes | Half |
+| 40 | 24 hours | Half |
+| 100, even if a page linked to them | 24 hours | One in five |
+
+Paths that worked before, repeats, lists of ids and links from the site's own pages don't count as guesses. The tool and User-Agent are never used.
+
+It can't see guessing on a site that answers missing pages with anything other than 404 or 410, or guessing spread thinly over many sources. A search engine that finds a moved site for the first time can look like an attack. The limits have only been tested on constructed traffic, not in a lab run.
+
 ## ARTEX
 
 Download the approved ARTEX code with `git submodule update --init`. Follow the [install guide](https://github.com/BaaRai/ARTEX/blob/v0.7.2/INSTALL.md) to run it. To show it in the console, start ARTEXXETRA with its address:
