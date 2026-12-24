@@ -22,14 +22,15 @@ var (
 		{regexp.MustCompile(`(?s)-----BEGIN [A-Z ]*PRIVATE KEY-----.*`), Masked},
 		{regexp.MustCompile(`(?i)\b((?:proxy-)?authorization|(?:set-)?cookie)(\\*["']?\s*[:=]\s*\\*["']?)[^"'\\\r\n]+`), "${1}${2}" + Masked},
 		{regexp.MustCompile(`(?i)\b(bearer|basic)\s+[\w.~+/=-]{6,}`), "${1} " + Masked},
-		// curl's options for a user name with password, and for cookies.
-		{regexp.MustCompile(`(^|\s)(-u|--user|--proxy-user|-b|--cookie)([\s=]+)(\\*["'][^"'\\]*|[^\s"'\\]+)`), "${1}${2}${3}" + Masked},
 		{regexp.MustCompile(`(://)[^/\s"'@]+@`), "${1}" + Masked + "@"},
 		// name=value, name: value and "name": "value", where a quoted value may hold spaces.
 		{regexp.MustCompile(`(?i)(` + secretName + `|\bpass)(\\*["']?\s*[:=]\s*)(\\*["'][^"'\\]+|[^\s"'\\&,;{}\[]+)`), "${1}${2}" + Masked},
 		{regexp.MustCompile(`\beyJ[\w-]{5,}(?:\.[\w-]*)*`), Masked},
 		{regexp.MustCompile(`\b(?:AKIA|ASIA)[A-Z0-9]{12,}|\b(?:gh[opsur]_|github_pat_|glpat-|sk-|xox[abprs]-)[\w-]{8,}`), Masked},
 	}
+
+	// curl's options for a user name with password, and for cookies.
+	secretOption = regexp.MustCompile(`(^|\s)(-u|--user|--proxy-user|-b|--cookie)([\s=]+)(\\*["'][^"'\\]*|[^\s"'\\]+)`)
 
 	longText = regexp.MustCompile(`[\w+=-]{32,}`)
 	uuid     = regexp.MustCompile(`^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$`)
@@ -38,6 +39,16 @@ var (
 // maskText hides secrets in free text, such as a command. It goes by names and
 // known shapes, so it can miss a secret that looks like an ordinary word.
 func maskText(s string) string {
+	// Other tools, such as ffuf, take an address after -u. That is not a secret,
+	// and a user name inside it is masked below.
+	s = secretOption.ReplaceAllStringFunc(s, func(found string) string {
+		parts := secretOption.FindStringSubmatch(found)
+		value := strings.ToLower(strings.TrimLeft(parts[4], `\"'`))
+		if strings.HasPrefix(value, "http://") || strings.HasPrefix(value, "https://") {
+			return found
+		}
+		return parts[1] + parts[2] + parts[3] + Masked
+	})
 	for _, m := range secretText {
 		s = m.pattern.ReplaceAllString(s, m.replace)
 	}

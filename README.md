@@ -100,6 +100,22 @@ bin/artexxetra import-run 12
 - ARTEX links requests to a task only for sandboxed workers with traffic capture on. The import warns you when it finds none.
 - Use this with ARTEX on another machine only over HTTPS or an SSH tunnel, because the token gives full access to ARTEX.
 
+### Replay a run
+
+The Defensive area lines up each step of an imported run with our web logs, and marks it:
+
+| Mark | Meaning |
+| --- | --- |
+| Blocked | The server answered every matching request with 403, 429 or 444 |
+| Detected | One of our rules noticed it |
+| Logged only | We have the requests, and no rule noticed |
+| Missed | We have no record. The step names the log that was needed |
+| Not compared | ARTEX recorded no request or network command, so there is nothing to match |
+
+A step is one tool use. A request counts as ours when its method, path and status agree, within two seconds. The clock difference and ARTEX's address are worked out from the requests that agree, up to 15 minutes either way. You can set the difference yourself if it looks wrong.
+
+Workers run side by side, so a request can be put under the wrong one of two steps that ran at once. Events older than `-keep` are deleted, so replay a run before then. This has only been tested on constructed data, not on a lab run.
+
 Rules for the boundary between the two areas:
 
 - Run ARTEX as a separate service, on its own machine or virtual machine. Its runner controls Docker on its host.

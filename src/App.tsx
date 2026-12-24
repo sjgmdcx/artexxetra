@@ -13,7 +13,7 @@ type Area = (typeof areas)[number];
 
 // The defensive area is the platform's main work, so it is the default page.
 function areaFromPath(): Area {
-  return areas.find((area) => window.location.pathname === `/${area.id}`) ?? areas[1];
+  return areas.find((area) => window.location.pathname.split("/")[1] === area.id) ?? areas[1];
 }
 
 export function App() {
@@ -25,10 +25,14 @@ export function App() {
     return () => window.removeEventListener("popstate", onBack);
   }, []);
 
+  useEffect(() => {
+    document.title = `${current.name} · ARTEXXETRA`;
+  }, [current]);
+
   const open = (event: MouseEvent, area: Area) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    if (area.id === current.id) return;
+    if (window.location.pathname === `/${area.id}`) return;
     window.history.pushState(null, "", `/${area.id}`);
     setCurrent(area);
   };
@@ -52,8 +56,7 @@ export function App() {
         </nav>
       </header>
       <main>
-        <h1>{current.name}</h1>
-        <current.Page />
+        <current.Page key={current.id} />
       </main>
     </div>
   );

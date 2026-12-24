@@ -44,6 +44,13 @@ func TestMaskText(t *testing.T) {
 	}
 }
 
+func TestMaskTextKeepsAddresses(t *testing.T) {
+	const command = `ffuf -u http://shop.example/FUZZ -w common.txt`
+	if got := maskText(command); got != command {
+		t.Errorf("got %q", got)
+	}
+}
+
 func TestMaskQuery(t *testing.T) {
 	for raw, want := range map[string]string{
 		"":                             "",

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 /** Reads path from the service now, then every ten seconds while the page is open. */
 export function useApi<T>(path: string): { data?: T; failed: boolean } {
-  const [data, setData] = useState<T>();
+  const [answer, setAnswer] = useState<{ path: string; data: T }>();
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -14,7 +14,7 @@ export function useApi<T>(path: string): { data?: T; failed: boolean } {
           return response.json();
         })
         .then((body: T) => {
-          setData(body);
+          setAnswer({ path, data: body });
           setFailed(false);
         })
         .catch(() => {
@@ -28,5 +28,6 @@ export function useApi<T>(path: string): { data?: T; failed: boolean } {
     };
   }, [path]);
 
-  return { data, failed };
+  // An answer to an earlier path is not an answer to this one.
+  return { data: answer?.path === path ? answer.data : undefined, failed };
 }
