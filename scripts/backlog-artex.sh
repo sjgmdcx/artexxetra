@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Turns new features in ARTEX's attack code into issues for the defensive
-# backlog, soon after they reach ARTEX's main branch. Set DRY_RUN=1 to print them.
+# backlog, once they reach ARTEX's main branch. Set DRY_RUN=1 to print them.
 #
 # This only reads ARTEX's history. It never runs ARTEX or changes the approved
 # version in offensive/. ARTEX's text is untrusted, so it is reduced to plain

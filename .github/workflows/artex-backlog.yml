@@ -2,7 +2,9 @@ name: ARTEX backlog feed
 
 on:
   schedule:
-    - cron: "43 * * * *"
+    # Monday, Wednesday and Friday. Each run continues from the last one, so the
+    # schedule can change freely. For every hour, use "43 * * * *".
+    - cron: "43 6 * * 1,3,5"
   workflow_dispatch:
 
 permissions:

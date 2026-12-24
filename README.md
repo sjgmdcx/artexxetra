@@ -49,7 +49,7 @@ GitHub may not run CI by itself on pull requests opened by the check. The check 
 
 ### Defensive backlog
 
-ARTEX's code stays at the approved release, but the backlog follows its main branch live. Every hour, a check looks for new features in ARTEX's attack code and opens an issue for each, labelled `defensive-backlog`. It never runs ARTEX. The first run looks back three days.
+ARTEX's code stays at the approved release, but the backlog follows its main branch. Every Monday, Wednesday and Friday, a check looks for new features in ARTEX's attack code and opens an issue for each, labelled `defensive-backlog`. It never runs ARTEX. The first run looks back three days.
 
 To collect the issues on a board:
 
