@@ -1,0 +1,79 @@
+// Package httpapi serves the ARTEXXETRA API and the built React console.
+package httpapi
+
+import (
+	"encoding/json"
+	"io/fs"
+	"log/slog"
+	"net/http"
+	"path"
+	"strings"
+
+	"github.com/sjgmdcx/artexxetra/defensive/internal/artex"
+)
+
+// Config holds what the server needs. ARTEX is nil when no instance is configured.
+type Config struct {
+	ARTEX        *artex.Client
+	ARTEXRelease string
+	Console      fs.FS
+}
+
+type offensiveStatus struct {
+	State   string `json:"state"` // not_configured, reachable or unreachable
+	Release string `json:"release"`
+	URL     string `json:"url,omitempty"`
+}
+
+type status struct {
+	Offensive offensiveStatus `json:"offensive"`
+}
+
+// New returns the handler for the whole application.
+func New(cfg Config) http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/status", cfg.status)
+	mux.HandleFunc("GET /api/", http.NotFound)
+	mux.Handle("GET /", console(cfg.Console))
+	return securityHeaders(mux)
+}
+
+func (cfg Config) status(w http.ResponseWriter, r *http.Request) {
+	out := status{Offensive: offensiveStatus{State: "not_configured", Release: cfg.ARTEXRelease}}
+	if cfg.ARTEX != nil {
+		out.Offensive.URL = cfg.ARTEX.URL()
+		out.Offensive.State = "reachable"
+		if err := cfg.ARTEX.Healthy(r.Context()); err != nil {
+			slog.Warn("ARTEX is not reachable", "error", err)
+			out.Offensive.State = "unreachable"
+		}
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	if err := json.NewEncoder(w).Encode(out); err != nil {
+		slog.Warn("could not write the status response", "error", err)
+	}
+}
+
+// console serves built files, and index.html for the console's own page addresses.
+func console(files fs.FS) http.Handler {
+	server := http.FileServerFS(files)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
+		if name != "" && path.Ext(name) == "" {
+			r = r.Clone(r.Context())
+			r.URL.Path = "/"
+		}
+		server.ServeHTTP(w, r)
+	})
+}
+
+func securityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "no-referrer")
+		next.ServeHTTP(w, r)
+	})
+}

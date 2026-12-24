@@ -1,0 +1,41 @@
+/* ARTEXXETRA design tokens. Names match shadcn/ui where one exists.
+   Put data-area="offensive" or data-area="defensive" on the area wrapper.
+   --area marks place only (switch, current page). Never use it for alerts or destructive actions. */
+:root {
+  --background: #FFFFFF; --foreground: #0B0A12;
+  --card: #FFFFFF; --card-foreground: #0B0A12;
+  --popover: #FFFFFF; --popover-foreground: #0B0A12;
+  --primary: #0B0A12; --primary-foreground: #FFFFFF;
+  --secondary: #F0F0F4; --secondary-foreground: #0B0A12;
+  --muted: #F0F0F4; --muted-foreground: #5B596B;
+  --accent: #F0F0F4; --accent-foreground: #0B0A12;
+  --border: #DDDCE5; --input: #8D8C99; --ring: #0033EA;
+  --destructive: #0B0A12; /* deliberate: isolate and delete are ink buttons with a confirm step */
+  --radius: 0.5rem;
+  --brand-blue: #0033EA; --brand-red: #E0001F; --brand-violet: #A600B0;
+  --brand-fade: linear-gradient(90deg, #0033EA, #322AED, #5B15EB, #8300D7, #A600B0, #BF0086, #D1005E, #DB003B, #E0001F);
+  --severity-critical-bg: #FFD60A; --severity-critical-fg: #0B0A12;
+  --severity-high: #0B0A12; --severity-medium: #0B0A12; --severity-low: #5B596B;
+  --status-contained: #00704F;
+  --font-heading: "Archivo Variable", "Archivo", sans-serif;
+  --font-sans: "Inter Variable", "Inter", sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", monospace;
+}
+.dark {
+  --background: #0B0A12; --foreground: #FFFFFF;
+  --card: #14121D; --card-foreground: #FFFFFF;
+  --popover: #14121D; --popover-foreground: #FFFFFF;
+  --primary: #FFFFFF; --primary-foreground: #0B0A12;
+  --secondary: #211F2C; --secondary-foreground: #FFFFFF;
+  --muted: #211F2C; --muted-foreground: #A5A3B5;
+  --accent: #211F2C; --accent-foreground: #FFFFFF;
+  --border: #2B2938; --input: #6D6A80; --ring: #3A73FF;
+  --destructive: #FFFFFF;
+  --brand-blue: #3A73FF; --brand-red: #F90725; --brand-violet: #C832D3;
+  --brand-fade: linear-gradient(90deg, #3A73FF, #546EFF, #7861FF, #A347F9, #C832D3, #E317A1, #F2006E, #F80044, #F90725);
+  --severity-high: #FFD60A; --severity-medium: #FFD60A; --severity-low: #A5A3B5;
+  --status-contained: #3DDBA4;
+}
+/* solid fills with white text use the light values in both themes */
+[data-area="offensive"] { --area: var(--brand-blue); --area-solid: #0033EA; }
+[data-area="defensive"] { --area: var(--brand-red); --area-solid: #E0001F; }

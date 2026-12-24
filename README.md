@@ -1,0 +1,52 @@
+# ARTEXXETRA
+
+A security platform in two areas. The offensive area is ARTEX, which shows what an attacker can do. The defensive area is our own code, which learns to detect and stop it.
+
+| Path | Contents |
+| --- | --- |
+| `offensive/` | [ARTEX](https://github.com/BaaRai/ARTEX), pinned to an approved release through [our fork](https://github.com/sjgmdcx/artex) |
+| `defensive/` | The Go backend: API, ARTEX client and all defensive work |
+| Root | The React console, build scripts and checks |
+
+## Run it
+
+You need Go 1.26 or later and Node 22 or later. You don't need ARTEX to start the console.
+
+```bash
+scripts/build.sh
+bin/artexxetra
+```
+
+Open http://127.0.0.1:8080. There is no login yet, so keep the service on this address.
+
+To work on the console, leave `bin/artexxetra` running, run `npm run dev` in a second terminal and open the address it prints.
+
+## ARTEX
+
+Download the approved ARTEX code with `git submodule update --init`. Follow the [install guide](https://github.com/BaaRai/ARTEX/blob/v0.7.2/INSTALL.md) to run it. To show it in the console, start ARTEXXETRA with its address:
+
+```bash
+ARTEXXETRA_ARTEX_URL=http://127.0.0.1:8787 bin/artexxetra
+```
+
+Rules for the boundary between the two areas:
+
+- Run ARTEX as a separate service, on its own machine or virtual machine. Its runner controls Docker on its host.
+- Give ARTEX its own database, network and AI key, and no access to defensive data or credentials.
+- Reach ARTEX only through `defensive/internal/artex`. Never import its Go packages.
+- Treat everything ARTEX returns as untrusted, because a target can influence it.
+- Test only systems you own or have written permission to test.
+- Turn off Turbo and turn on target approval for every ARTEX task. In v0.7.2, tasks created through its API approve their own requests unless told otherwise.
+- Never edit files in `offensive/`.
+
+### Upgrades
+
+A daily check looks for a new ARTEX release and opens a pull request listing what changed. Merging approves the upgrade. To decline, close the pull request and keep its branch, which stops the same release being proposed again.
+
+For the check to open pull requests, turn on **Settings > Actions > General > Allow GitHub Actions to create and approve pull requests**. Without it, the check opens an issue with a link instead.
+
+GitHub may not run CI by itself on pull requests opened by the check. The check verifies the pin before it opens one.
+
+## Licence
+
+[AGPL-3.0](LICENSE). ARTEX is AGPL-3.0 and keeps its own notices. The fonts in `src/brand/fonts` use the SIL Open Font Licence.
