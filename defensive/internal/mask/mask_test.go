@@ -1,4 +1,4 @@
-package artex
+package mask
 
 import (
 	"strings"
@@ -7,7 +7,7 @@ import (
 
 const jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.hunter2sig"
 
-func TestMaskText(t *testing.T) {
+func TestText(t *testing.T) {
 	for _, text := range []string{
 		`Bash {"command":"curl -H \"Cookie: session=hunter2; theme=dark\" http://shop/"}`,
 		`curl -H 'Authorization: Bearer hunter2hunter2' http://shop/`,
@@ -28,8 +28,8 @@ func TestMaskText(t *testing.T) {
 		"-----BEGIN RSA PRIVATE KEY-----\nhunter2\n",
 		`value 0123456789abcdefhunter20123456789abcdef`,
 	} {
-		if got := maskText(text); strings.Contains(strings.ToLower(got), "hunter2") || !strings.Contains(got, Masked) {
-			t.Errorf("maskText(%q) = %q", text, got)
+		if got := Text(text); strings.Contains(strings.ToLower(got), "hunter2") || !strings.Contains(got, Masked) {
+			t.Errorf("Text(%q) = %q", text, got)
 		}
 	}
 	for _, text := range []string{
@@ -38,20 +38,20 @@ func TestMaskText(t *testing.T) {
 		`GET /api/v1/orders/3f2504e0-4f89-11d3-9a0c-0305e82c3301 returned 404`,
 		`id=1' OR '1'='1`,
 	} {
-		if got := maskText(text); got != text {
-			t.Errorf("maskText(%q) = %q, want no change", text, got)
+		if got := Text(text); got != text {
+			t.Errorf("Text(%q) = %q, want no change", text, got)
 		}
 	}
 }
 
-func TestMaskTextKeepsAddresses(t *testing.T) {
+func TestTextKeepsAddresses(t *testing.T) {
 	const command = `ffuf -u http://shop.example/FUZZ -w common.txt`
-	if got := maskText(command); got != command {
+	if got := Text(command); got != command {
 		t.Errorf("got %q", got)
 	}
 }
 
-func TestMaskQuery(t *testing.T) {
+func TestQuery(t *testing.T) {
 	for raw, want := range map[string]string{
 		"":                             "",
 		"id=1%27+OR+1=1&x":             "id=1%27+OR+1=1&x",
@@ -62,8 +62,8 @@ func TestMaskQuery(t *testing.T) {
 		"next=%2Fa%3Ftoken%3Dhunter2":  "next=[masked]",
 		"token=":                       "token=",
 	} {
-		if got := maskQuery(raw); got != want {
-			t.Errorf("maskQuery(%q) = %q, want %q", raw, got, want)
+		if got := Query(raw); got != want {
+			t.Errorf("Query(%q) = %q, want %q", raw, got, want)
 		}
 	}
 }

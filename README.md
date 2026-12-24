@@ -38,15 +38,41 @@ It reads the whole file, then follows it, through log rotation and restarts. Lin
 
 Behind a proxy or load balancer, make the web server log the visitor's address, for example with NGINX's `real_ip` module. Otherwise all requests appear to come from the proxy.
 
-Events go in a database in `data/`, which only your user can read. Logs can hold personal data, so events are deleted after 30 days. Change these with `-data` and `-keep`.
+Events from both kinds of log go in a database in `data/`, which only your user can read. Logs can hold personal data, so events are deleted after 30 days. Change these with `-data` and `-keep`.
 
-Search the events through the API, newest first. All filters are optional:
+## Collect application and sign-in logs
+
+A web log often doesn't say which account made a request. Have your application write one JSON object per line, and give the file to the service:
+
+```bash
+bin/artexxetra -app-log shop.example=/var/log/shop/events.log
+```
+
+```json
+{"time": "2026-12-24T19:13:12Z", "source": "192.0.2.1", "account": "sam", "action": "sign-in", "object": "", "result": "failure", "session": "abc123", "method": "POST", "path": "/login"}
+```
+
+| Field | |
+| --- | --- |
+| `time`, `source`, `action`, `result` | Required. `source` is the visitor's address. `result` is `success`, `failure` (it did not work, such as a wrong password) or `denied` (the account was not allowed to) |
+| `account`, `object`, `session` | Optional. `object` is what was acted on, such as `order/17` |
+| `method`, `path` | Optional. With them, the event links to the matching web request |
+
+Use the same name for the site in `-web-log` and `-app-log`. An event links to the closest web request within five seconds with the same source, site, method and path.
+
+Fields not listed here, including any password, are never stored. A session is stored only as a fingerprint. Secrets in the other fields, and in web log addresses, are masked before storage. Masking goes by names and known shapes, so don't rely on it: keep secrets out of your logs.
+
+Sign-in logs in other formats, such as from SSH or an identity provider, are not read yet.
+
+## Search the events
+
+Search the events through the API, newest first. All filters are optional, including `kind=app` and `account=sam`:
 
 ```bash
 curl 'http://127.0.0.1:8080/api/events?host=shop.example&source=192.0.2.0/24&path=/admin&from=2026-12-24T18:00:00Z&to=2026-12-24T19:00:00Z'
 ```
 
-A web event looks like this. Other log types will use the same outer fields, with their own details in place of `web`.
+A web event looks like this. An application event has the same outer fields, with `app` in place of `web`.
 
 ```json
 {"id": 1, "time": "2026-12-24T18:13:12Z", "kind": "web", "source": "192.0.2.1", "host": "shop.example", "web": {"method": "GET", "path": "/admin", "status": 404, "bytes": 512}}

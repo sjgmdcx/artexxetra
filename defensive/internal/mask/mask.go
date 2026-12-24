@@ -1,4 +1,5 @@
-package artex
+// Package mask hides secrets in collected text before it is stored.
+package mask
 
 import (
 	"net/url"
@@ -6,7 +7,7 @@ import (
 	"strings"
 )
 
-// Masked replaces every secret found in ARTEX's data.
+// Masked replaces every secret that is found.
 const Masked = "[masked]"
 
 const secretName = `[\w-]*(?:passw|passphrase|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|sess|jwt|credential|csrf|xsrf|otp|auth|cookie)[\w-]*`
@@ -36,9 +37,9 @@ var (
 	uuid     = regexp.MustCompile(`^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$`)
 )
 
-// maskText hides secrets in free text, such as a command. It goes by names and
+// Text hides secrets in free text, such as a command. It goes by names and
 // known shapes, so it can miss a secret that looks like an ordinary word.
-func maskText(s string) string {
+func Text(s string) string {
 	// Other tools, such as ffuf, take an address after -u. That is not a secret,
 	// and a user name inside it is masked below.
 	s = secretOption.ReplaceAllStringFunc(s, func(found string) string {
@@ -60,10 +61,10 @@ func maskText(s string) string {
 	})
 }
 
-// maskQuery hides the value of each parameter that is named like a secret, or
+// Query hides the value of each parameter that is named like a secret, or
 // that holds something shaped like one. The rest stays as it was sent, because
 // attacks are often in the query.
-func maskQuery(raw string) string {
+func Query(raw string) string {
 	if raw == "" {
 		return ""
 	}
@@ -71,7 +72,7 @@ func maskQuery(raw string) string {
 	for i, param := range params {
 		name, value, hasValue := strings.Cut(param, "=")
 		if !hasValue || value == "" {
-			params[i] = maskText(param)
+			params[i] = Text(param)
 			continue
 		}
 		plain := name
@@ -82,9 +83,9 @@ func maskQuery(raw string) string {
 			params[i] = name + "=" + Masked
 			continue
 		}
-		params[i] = name + "=" + maskText(value)
+		params[i] = name + "=" + Text(value)
 		// The value may hide the secret behind percent encoding.
-		if decoded, err := url.QueryUnescape(value); err == nil && maskText(decoded) != decoded {
+		if decoded, err := url.QueryUnescape(value); err == nil && Text(decoded) != decoded {
 			params[i] = name + "=" + Masked
 		}
 	}

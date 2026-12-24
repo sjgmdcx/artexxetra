@@ -72,7 +72,7 @@ func serverError(w http.ResponseWriter, err error) {
 }
 
 func eventQuery(v url.Values) (store.Query, error) {
-	q := store.Query{Host: v.Get("host"), Path: v.Get("path"), Limit: 100}
+	q := store.Query{Host: v.Get("host"), Path: v.Get("path"), User: v.Get("account"), Kind: event.Kind(v.Get("kind")), Limit: 100}
 	for name, into := range map[string]*time.Time{"from": &q.From, "to": &q.To} {
 		if text := v.Get(name); text != "" {
 			t, err := time.Parse(time.RFC3339, text)

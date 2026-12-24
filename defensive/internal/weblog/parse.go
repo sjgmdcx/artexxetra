@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/sjgmdcx/artexxetra/defensive/internal/event"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/mask"
 )
 
 const timeLayout = "02/Jan/2006:15:04:05 -0700"
@@ -79,7 +80,7 @@ func Parse(line string) (event.Event, error) {
 		return event.Event{}, errFormat
 	}
 
-	web := &event.Web{Status: status, Bytes: bytes, Referer: dash(referer), UserAgent: dash(agent)}
+	web := &event.Web{Status: status, Bytes: bytes, Referer: mask.Text(dash(referer)), UserAgent: dash(agent)}
 	setRequest(web, request)
 	return event.Event{
 		Time:   at.UTC(),
@@ -137,7 +138,7 @@ func quoted(s string) (value, rest string, ok bool) {
 func setRequest(web *event.Web, request string) {
 	method, target, ok := strings.Cut(request, " ")
 	if !ok || method == "" {
-		web.Malformed = dash(request)
+		web.Malformed = mask.Text(dash(request))
 		return
 	}
 	if i := strings.LastIndexByte(target, ' '); i >= 0 && strings.HasPrefix(target[i+1:], "HTTP/") {
@@ -150,7 +151,9 @@ func setRequest(web *event.Web, request string) {
 		}
 	}
 	web.Method = method
-	web.Path, web.Query, _ = strings.Cut(target, "?")
+	path, query, _ := strings.Cut(target, "?")
+	// Addresses can carry tokens and passwords, which must not be stored.
+	web.Path, web.Query = mask.Text(path), mask.Query(query)
 }
 
 func dash(s string) string {
