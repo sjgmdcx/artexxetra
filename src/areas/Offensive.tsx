@@ -31,25 +31,28 @@ export function Offensive() {
   }, []);
 
   return (
-    <section className="panel" aria-live="polite">
-      <h2>ARTEX</h2>
-      {failed && <p>The ARTEXXETRA service did not answer. Check that it is running, then reload.</p>}
-      {!failed && !status && <p>Checking ARTEX</p>}
-      {status && (
-        <>
-          <dl>
-            <dt>Status</dt>
-            <dd>{messages[status.state]}</dd>
-            <dt>Approved release</dt>
-            <dd className="mono">{status.release}</dd>
-          </dl>
-          {status.url && (
-            <a className="button" href={status.url} target="_blank" rel="noreferrer">
-              Open ARTEX
-            </a>
-          )}
-        </>
-      )}
-    </section>
+    <>
+      <h1>Offensive</h1>
+      <section className="panel" aria-live="polite">
+        <h2>ARTEX</h2>
+        {failed && <p>The ARTEXXETRA service did not answer. Check that it is running, then reload.</p>}
+        {!failed && !status && <p>Checking ARTEX</p>}
+        {status && (
+          <>
+            <dl>
+              <dt>Status</dt>
+              <dd>{messages[status.state]}</dd>
+              <dt>Approved release</dt>
+              <dd className="mono">{status.release}</dd>
+            </dl>
+            {status.url && (
+              <a className="button" href={status.url} target="_blank" rel="noreferrer">
+                Open ARTEX
+              </a>
+            )}
+          </>
+        )}
+      </section>
+    </>
   );
 }

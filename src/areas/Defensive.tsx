@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import { useApi } from "../useApi";
+import { Replay } from "./Replay";
 
 type Detection = {
   id: number;
@@ -29,9 +31,53 @@ type Run = {
   warnings: string[];
 };
 
+const pages = [
+  { id: "", name: "Replay", Page: Replay },
+  { id: "activity", name: "Activity", Page: Activity },
+] as const;
+
+const pageFromPath = () => pages.find((page) => page.id === (window.location.pathname.split("/")[2] ?? "")) ?? pages[0];
+
 export function Defensive() {
+  const [current, setCurrent] = useState(pageFromPath);
+
+  useEffect(() => {
+    const onBack = () => setCurrent(pageFromPath());
+    window.addEventListener("popstate", onBack);
+    return () => window.removeEventListener("popstate", onBack);
+  }, []);
+
   return (
     <>
+      <nav className="tabs" aria-label="Defensive pages">
+        {pages.map((page) => {
+          const href = page.id ? `/defensive/${page.id}` : "/defensive";
+          return (
+            <a
+              key={page.name}
+              href={href}
+              aria-current={page === current ? "page" : undefined}
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                if (page !== current) window.history.pushState(null, "", href);
+                setCurrent(page);
+              }}
+            >
+              {page.name}
+            </a>
+          );
+        })}
+      </nav>
+      <current.Page />
+    </>
+  );
+}
+
+function Activity() {
+  return (
+    <>
+      <h1>Activity</h1>
       <Detections />
       <Runs />
       <WebLogs />

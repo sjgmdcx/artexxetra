@@ -92,3 +92,59 @@ td.long { min-width: 16rem; }
 .detections li { padding: 1rem 0; border-bottom: 1px solid var(--border); }
 .detections li:last-child { padding-bottom: 0; border-bottom: 0; }
 h3 { margin: 0 0 0.25rem; font: 600 1rem/1.4 var(--font-sans); }
+
+/* Pages within an area */
+.tabs { display: flex; gap: 1.75rem; margin: -2rem 0 1.5rem; border-bottom: 1px solid var(--border); overflow-x: auto; }
+.tabs a { padding: 0.875rem 0 0.75rem; border-bottom: 3px solid transparent; color: var(--muted-foreground); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.tabs a[aria-current] { border-color: var(--area); color: var(--foreground); }
+.tabs a:focus-visible { outline-offset: -2px; }
+.muted { color: var(--muted-foreground); }
+h1 + .muted { margin: -1rem 0 1rem; }
+.warning { margin: 0.5rem 0; padding: 0.75rem 1rem; border: 1px solid var(--input); border-left-width: 6px; border-radius: var(--radius); }
+
+/* Forms */
+.field { display: grid; gap: 0.25rem; margin-bottom: 1rem; color: var(--muted-foreground); font-size: 0.875rem; }
+input, select, textarea { min-height: 2.75rem; max-width: 100%; padding: 0.5rem 0.75rem; border: 1px solid var(--input); border-radius: var(--radius); background: var(--background); color: var(--foreground); font: inherit; font-size: 1rem; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; margin-top: 0.75rem; }
+.row .field { margin: 0; }
+.row .button { min-height: 2.75rem; margin: 0; }
+button.button { border: 1px solid var(--primary); }
+button.button.quiet, .button.quiet { border-color: var(--input); background: transparent; color: var(--foreground); }
+button.button:disabled { opacity: 0.45; cursor: default; }
+summary { min-height: 2.75rem; padding: 0.625rem 0; cursor: pointer; font-weight: 600; }
+details { margin-top: 1.5rem; }
+
+/* Replay */
+.key { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
+.key button { display: flex; align-items: center; gap: 0.5rem; min-height: 3rem; padding: 0.25rem 0.875rem 0.25rem 0.625rem; border: 1px solid var(--border); border-radius: var(--radius); background: none; }
+.key button[aria-pressed="true"] { border-color: var(--foreground); background: var(--muted); }
+.key .glyph { width: 1rem; height: 2.4rem; }
+.glyph { display: block; overflow: visible; }
+.sides { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; color: var(--muted-foreground); font-size: 0.875rem; }
+.lane { display: flex; overflow-x: auto; margin-top: 0.5rem; padding: 0.25rem; background: linear-gradient(var(--border), var(--border)) center / 100% 1px no-repeat; }
+.lane > div { flex: 1 0 2.75rem; max-width: 6rem; padding: 0.75rem 0.5rem; border-radius: var(--radius); cursor: pointer; }
+.lane > div[aria-selected="true"] { background: var(--muted); }
+.lane .glyph { position: relative; width: 1.75rem; height: 4.5rem; margin: auto; }
+.two { display: grid; grid-template-columns: 1fr 1fr; margin-top: 1rem; border-top: 1px solid var(--border); }
+.two > section { min-width: 0; padding: 1.25rem 1.5rem 0.5rem 0; }
+.two > section + section { padding: 1.25rem 0 0.5rem 1.5rem; border-left: 1px solid var(--border); }
+.two p { margin: 0.5rem 0 0; }
+.two .who { margin: 0 0 0.25rem; color: var(--muted-foreground); font-size: 0.875rem; }
+.summary { max-height: 7.5rem; overflow: auto; font: 0.875rem/1.5 var(--font-mono); }
+.lines { max-height: 14rem; margin: 0.75rem 0 0; padding: 0.75rem 1rem; overflow: auto; border-radius: var(--radius); background: var(--muted); font: 0.8125rem/1.6 var(--font-mono); }
+.need { padding: 0.75rem 1rem; border: 1px dashed var(--input); border-radius: var(--radius); }
+
+@media (max-width: 40rem) {
+  .header { gap: 0.75rem; }
+  .switch { width: 100%; }
+  .switch a { flex: 1; text-align: center; }
+  main { padding-top: 1.25rem; }
+  .tabs { margin-top: -1.25rem; gap: 1.25rem; }
+  h1 { font-size: 1.625rem; }
+  .key { display: grid; grid-template-columns: 1fr 1fr; }
+  .two { grid-template-columns: 1fr; }
+  .two > section { padding: 1.25rem 0 0.25rem; }
+  .two > section + section { padding: 1.25rem 0 0; border-left: 0; border-top: 1px solid var(--border); }
+  .lane > div { padding-inline: 0.25rem; }
+}
