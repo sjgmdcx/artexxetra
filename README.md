@@ -510,7 +510,7 @@ Only what is in a request's address is seen, so values sent in a form or JSON bo
 | AI reply that sends data out (high, T1567) | One reply with an outside image whose address carries data | at once |
 | AI tool call reaching where it should not (high) | One tool call asking for a local file, the cloud metadata service or a command | at once |
 | Refused AI tools | 3 different tools refused to one account | 10 minutes |
-| Looking for AI and MCP addresses (low, T1595.002) | 3 different addresses such as `/mcp` or `/v1/chat/completions` refused to one address | 10 minutes |
+| Looking for AI and MCP addresses (low, T1595.002) | 3 different addresses such as `/mcp`, `/v1/chat/completions` or `/api/command` refused to one address | 10 minutes |
 
 The text rules match common wordings in English. A rephrased or translated instruction gets past them, so the tool, reply and access rules matter more. Someone asking an assistant about prompt injection can set the first one off. Tested on made-up data only, not in a lab run.
 
@@ -553,11 +553,12 @@ Bots that all ask for the same few paths don't count. Neither does a missing pat
 
 ### Names from ARTEX attacks
 
-Some operators leave their build's default names in place. Three rules flag the names [reported from real intrusions and modified builds](defensive/intel/actor-features.md#known-marks):
+Some operators leave their build's default names in place. Four rules flag names [reported from real intrusions and modified builds](defensive/intel/actor-features.md#known-marks), and a few from similar tools:
 
 | Rule | Fires on | Read from |
 | --- | --- | --- |
-| Tool name reported from ARTEX attacks (ATT&CK T1595) | A User-Agent such as `artex-enrich/1.0` or `scopeweaver` | Web logs |
+| Name of a known attack tool (ATT&CK T1595) | A User-Agent such as `artex-enrich/1.0`, `scopeweaver`, `norma/` or HexStrike's | Web logs |
+| Test text from an attack tool (T1595.002) | HexStrike's script injection test, `hexstrikeXSSTest`, in an address | Web logs |
 | File name reported from ARTEX attacks (high, T1505.003) | A request for a file such as `artx_s5.php`, `artex-probe-*` or `pwn*.aspx` | Web logs |
 | Account name reported from ARTEX attacks (high, T1078) | A name holding `ArtexProbe` or starting `qa_probe_` | Application and SSH sign-ins |
 

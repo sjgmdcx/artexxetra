@@ -23,7 +23,7 @@ const (
 )
 
 // The usual names of model and MCP addresses, as whole parts of a path.
-var aiAddress = regexp.MustCompile(`(?i)(?:^|/)(?:mcp|sse|v1/(?:chat/completions|completions|messages|models|embeddings|responses)|api/(?:chat|generate|tags)|rag|embeddings)/?$`)
+var aiAddress = regexp.MustCompile(`(?i)(?:^|/)(?:mcp|sse|v1/(?:chat/completions|completions|messages|models|embeddings|responses)|api/(?:chat|generate|tags|command|python/execute)|rag|embeddings)/?$`)
 
 func soughtAI(e store.Record) bool { return refused(e.Status) && aiAddress.MatchString(e.Path) }
 
