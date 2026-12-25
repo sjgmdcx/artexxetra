@@ -92,6 +92,11 @@ type App struct {
 	Session string `json:"session,omitempty"` // a fingerprint, never the session token
 	Method  string `json:"method,omitempty"`
 	Path    string `json:"path,omitempty"` // without the query
+	// Reason is why something was refused. Algorithm and KeyID are what a token
+	// claimed about itself, never the token.
+	Reason    string `json:"reason,omitempty"`
+	Algorithm string `json:"algorithm,omitempty"`
+	KeyID     string `json:"keyId,omitempty"`
 }
 
 // Web holds the details of one web request. Every text field was chosen by the

@@ -29,6 +29,10 @@ type line struct {
 	Session string `json:"session"`
 	Method  string `json:"method"`
 	Path    string `json:"path"`
+	// Of a token that was checked: why it was refused, and what it claimed.
+	Reason    string `json:"reason"`
+	Algorithm string `json:"algorithm"`
+	KeyID     string `json:"keyId"`
 }
 
 // Parse reads one line, such as
@@ -65,7 +69,8 @@ func Parse(text string) (event.Event, error) {
 		Source: source.Unmap().WithZone(""),
 		User:   clean(l.Account),
 		App: &event.App{Action: clean(l.Action), Object: clean(l.Object), Result: l.Result,
-			Session: fingerprint(l.Session), Method: clean(l.Method), Path: clean(path)},
+			Session: fingerprint(l.Session), Method: clean(l.Method), Path: clean(path),
+			Reason: clean(l.Reason), Algorithm: clean(l.Algorithm), KeyID: clean(l.KeyID)},
 	}, nil
 }
 

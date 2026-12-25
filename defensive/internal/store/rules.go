@@ -24,6 +24,10 @@ type Record struct {
 	Action  string     `json:"action,omitempty"`
 	Object  string     `json:"object,omitempty"`
 	Result  string     `json:"result,omitempty"`
+	// Of a checked token.
+	Reason    string `json:"reason,omitempty"`
+	Algorithm string `json:"algorithm,omitempty"`
+	KeyID     string `json:"keyId,omitempty"`
 	// Destination and Port are of a connection.
 	Destination string `json:"destination,omitempty"`
 	Port        int    `json:"port,omitempty"`
@@ -49,7 +53,8 @@ type Records struct {
 func (s *Store) Records(ctx context.Context, q Records) ([]Record, error) {
 	query := `SELECT id, time, kind, source, host, user, coalesce(details ->> 'method', ''), coalesce(path, ''), coalesce(status, 0),
 		coalesce(details ->> 'referer', ''), coalesce(details ->> 'action', ''), coalesce(details ->> 'object', ''), coalesce(details ->> 'result', ''),
-		coalesce(details ->> 'query', ''), coalesce(details ->> 'destination', ''), coalesce(details ->> 'port', 0), `
+		coalesce(details ->> 'query', ''), coalesce(details ->> 'destination', ''), coalesce(details ->> 'port', 0),
+		coalesce(details ->> 'reason', ''), coalesce(details ->> 'algorithm', ''), coalesce(details ->> 'keyId', ''), `
 	if q.Exists {
 		query += `EXISTS (SELECT 1 FROM events other WHERE other.host = events.host AND other.path = events.path AND other.status BETWEEN 200 AND 299)`
 	} else {
@@ -108,7 +113,7 @@ func (s *Store) Records(ctx context.Context, q Records) ([]Record, error) {
 		var r Record
 		var at int64
 		var source []byte
-		if err := rows.Scan(&r.ID, &at, &r.Kind, &source, &r.Host, &r.User, &r.Method, &r.Path, &r.Status, &r.Referer, &r.Action, &r.Object, &r.Result, &r.Query, &r.Destination, &r.Port, &r.Exists); err != nil {
+		if err := rows.Scan(&r.ID, &at, &r.Kind, &source, &r.Host, &r.User, &r.Method, &r.Path, &r.Status, &r.Referer, &r.Action, &r.Object, &r.Result, &r.Query, &r.Destination, &r.Port, &r.Reason, &r.Algorithm, &r.KeyID, &r.Exists); err != nil {
 			return nil, err
 		}
 		r.Time, r.Source = time.UnixMicro(at).UTC(), address(source)
