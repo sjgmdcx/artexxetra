@@ -182,3 +182,8 @@ tr.now { background: var(--muted); font-weight: 600; }
 .severity.high { color: var(--severity-high); }
 .severity.medium { color: var(--severity-medium); }
 .severity.low { color: var(--severity-low); }
+
+/* Coverage */
+.mark { display: inline-flex; align-items: center; gap: 0.5rem; white-space: nowrap; font-weight: 600; }
+.mark .glyph { width: 0.75rem; height: 1.8rem; }
+.mark.muted { font-weight: 400; }

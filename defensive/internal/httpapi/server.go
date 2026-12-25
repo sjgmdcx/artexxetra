@@ -49,6 +49,9 @@ func New(cfg Config) http.Handler {
 	mux.HandleFunc("POST /api/rules", cfg.saveRule)
 	mux.HandleFunc("POST /api/rules/test", cfg.tryRule)
 	mux.HandleFunc("POST /api/rules/{id}/restore", cfg.restoreRule)
+	mux.HandleFunc("GET /api/coverage", cfg.coverage)
+	mux.HandleFunc("POST /api/coverage", cfg.addResult)
+	mux.HandleFunc("POST /api/coverage/{id}/remove", cfg.removeResult)
 	mux.HandleFunc("GET /api/", http.NotFound)
 	mux.Handle("GET /", console(cfg.Console))
 	// Refuses changes that a browser says were started by another site.

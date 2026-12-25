@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useApi } from "../useApi";
 import { Alerts } from "./Alerts";
+import { Coverage } from "./Coverage";
 import { Replay } from "./Replay";
 import { Rules } from "./Rules";
 
@@ -32,6 +33,7 @@ const pages = [
   { id: "", name: "Replay", Page: Replay },
   { id: "alerts", name: "Alerts", Page: Alerts },
   { id: "rules", name: "Rules", Page: Rules },
+  { id: "coverage", name: "Coverage", Page: Coverage },
   { id: "activity", name: "Activity", Page: Activity },
 ] as const;
 

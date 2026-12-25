@@ -1,0 +1,25 @@
+{
+  "version": "20.2",
+  "techniques": {
+    "T1046": "Network Service Discovery",
+    "T1059.004": "Unix Shell",
+    "T1078": "Valid Accounts",
+    "T1078.001": "Default Accounts",
+    "T1078.004": "Cloud Accounts",
+    "T1090.003": "Multi-hop Proxy",
+    "T1110": "Brute Force",
+    "T1110.001": "Password Guessing",
+    "T1110.003": "Password Spraying",
+    "T1110.004": "Credential Stuffing",
+    "T1190": "Exploit Public-Facing Application",
+    "T1213": "Data from Information Repositories",
+    "T1505.003": "Web Shell",
+    "T1552": "Unsecured Credentials",
+    "T1552.001": "Credentials In Files",
+    "T1552.005": "Cloud Instance Metadata API",
+    "T1595": "Active Scanning",
+    "T1595.002": "Vulnerability Scanning",
+    "T1595.003": "Wordlist Scanning",
+    "T1657": "Financial Theft"
+  }
+}
