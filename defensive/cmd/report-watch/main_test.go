@@ -54,3 +54,9 @@ func TestSeen(t *testing.T) {
 		}
 	}
 }
+
+func TestPlainDecodesEntities(t *testing.T) {
+	if got := plain("PANDA&rsquo;s &lt;img&gt; `x`"); got != "PANDA's img x" {
+		t.Fatalf("got %q", got)
+	}
+}
