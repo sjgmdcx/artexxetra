@@ -45,6 +45,8 @@ func main() {
 			do = func() error { return watchExposure(os.Args[2:]) }
 		case "patches":
 			do = func() error { return patches(os.Args[2:]) }
+		case "import-retests":
+			do = func() error { return importRetests(os.Args[2:]) }
 		case "make-decoy":
 			do = makeDecoy
 		}
