@@ -180,6 +180,12 @@ var migrations = []string{
 		until   INTEGER NOT NULL,
 		lifted  INTEGER
 	);`,
+
+	// Alerts a person has said are not part of a linked attack.
+	`CREATE TABLE apart (
+		alert INTEGER PRIMARY KEY REFERENCES alerts ON DELETE CASCADE,
+		at    INTEGER NOT NULL
+	);`,
 }
 
 // Store is safe for use by several goroutines, and by several processes.

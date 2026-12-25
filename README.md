@@ -242,6 +242,10 @@ One alert holds the detections from one source, whichever rule or site, while ea
 
 Close an alert with a reason, and reopen it if you need to. A closed alert stays closed, and new activity from that source opens another.
 
+### Linked attacks
+
+**Attacks**, in the Defensive area, lists alerts from within a day of each other that share an account, a session, a machine or an address, and says which. An address that four or more accounts sign in from is taken to be shared, and links nothing. Split off an alert that doesn't belong. Alerts from one address within an hour are still one alert.
+
 ### Write and tune rules
 
 **Rules**, in the Defensive area, tries a rule before you save it. It shows how many attackers it catches and how many others it flags by mistake, at your limit and at others.

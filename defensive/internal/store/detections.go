@@ -35,6 +35,8 @@ type DetectionDetails struct {
 	FoundAs string `json:"foundAs,omitempty"` // the heading for Found, when it is not paths that exist
 	// Addresses are those behind a detection whose Source is not an address.
 	Addresses []string `json:"addresses,omitempty"`
+	// Machine is where a program did what was noticed.
+	Machine string `json:"machine,omitempty"`
 }
 
 // Actor is one source acting on one host.

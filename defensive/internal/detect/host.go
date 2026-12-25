@@ -122,7 +122,7 @@ func checkHost(ctx context.Context, s *store.Store, rule Rule, sites Sites) erro
 // alert and shows in a replay. Which request caused it is an inference.
 func saveHost(ctx context.Context, s *store.Store, rule Rule, look hostRule, e store.HostEvent, did string, request *store.NearRequest) error {
 	d := store.Detection{Rule: rule.ID, Source: "machine " + e.Machine, Host: e.Machine, First: e.Time, Last: e.Time, Triggered: e.Time}
-	d.Technique, d.Counted, d.FoundAs = rule.Technique, look.counted, "Then"
+	d.Technique, d.Counted, d.FoundAs, d.Machine = rule.Technique, look.counted, "Then", e.Machine
 	d.Examples, d.Found = []string{}, []string{e.Machine + ": " + did}
 	if request != nil {
 		actor := store.ActorPrefix(request.Source)

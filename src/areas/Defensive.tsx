@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useApi } from "../useApi";
 import { Alerts } from "./Alerts";
+import { Attacks } from "./Attacks";
 import { Blocks } from "./Blocks";
 import { Coverage } from "./Coverage";
 import { Replay } from "./Replay";
@@ -33,6 +34,7 @@ type Run = {
 const pages = [
   { id: "", name: "Replay", Page: Replay },
   { id: "alerts", name: "Alerts", Page: Alerts },
+  { id: "attacks", name: "Attacks", Page: Attacks },
   { id: "blocks", name: "Blocks", Page: Blocks },
   { id: "rules", name: "Rules", Page: Rules },
   { id: "coverage", name: "Coverage", Page: Coverage },
