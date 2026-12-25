@@ -13,23 +13,23 @@ A security platform in two areas. The offensive area is ARTEX, which shows what 
 
 ## Architecture
 
-One Go service with a React console. The console listens on the local machine only, and other machines can send logs to a separate address over TLS. It reads web, application and host logs, finds attacks, groups them into alerts and replays ARTEX runs against what we saw. ARTEX is a separate service: its code is linked at an approved release and never imported.
+One Go service with a React console. The console listens on the local machine only, and other machines send logs to a separate address over TLS. It reads logs from web servers and applications, machines, firewalls, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL and AI applications, finds attacks, links alerts into attacks and, when a person says so, blocks an address or contains a machine or account. It also replays ARTEX runs against what we saw, and looks for attack agents running on your own machines. ARTEX is a separate service: its code is linked at an approved release and never imported.
 
-The diagrams show the code as of 25 December 2026. Solid boxes are built and dashed ones are planned. Nothing is deployed yet.
+The diagrams show the code as of 25 December 2026. Solid boxes are built and dashed ones are planned. Nothing is deployed yet. Their source is [docs/architecture/render.cjs](docs/architecture/render.cjs).
 
-<img src="docs/architecture/1-overview.png" alt="Overview: the Go service and console, the servers whose logs it reads, and ARTEX as a separate service" width="720">
+<img src="docs/architecture/1-overview.png" alt="Overview: the Go service and console, the systems it protects, and ARTEX as a separate service" width="720">
 
 <details>
-<summary>Inside Defensive: from a log line to an alert</summary>
+<summary>Inside Defensive: from a log line to an alert, a response and a test</summary>
 
-<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored, checked by rules and grouped into alerts, and imported ARTEX runs are replayed against them" width="720">
+<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 70 built-in rules. Alerts are linked into attacks and a person can block or contain. Replay, retests, coverage, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
 
 </details>
 
 <details>
 <summary>Where it runs (planned)</summary>
 
-<img src="docs/architecture/4-deployment.png" alt="Planned deployment: GitHub, an agent machine running the service, and ARTEX in a separate virtual machine" width="720">
+<img src="docs/architecture/4-deployment.png" alt="Planned deployment: GitHub, an agent machine running the service, protected machines sending logs, and ARTEX in a separate virtual machine" width="720">
 
 </details>
 
@@ -55,7 +55,7 @@ A GitHub Projects board collects every issue labelled `defensive-backlog`:
 | Threat actor gaps | `Threat actors:` | Threat research |
 | New reports | `Check threat reports:` | The report watch |
 
-Code agents work in title order, one issue per pull request, and take report checks as they arrive. A person reviews and merges, and does the lab tests. The rules are in [AGENTS.md](AGENTS.md).
+Code agents work in title order, one issue per pull request, and take report checks as they arrive. A person reviews and merges, and does the lab tests, which are tracked as `Lab run:` issues outside the board. The rules are in [AGENTS.md](AGENTS.md).
 
 ## Run it
 
@@ -228,6 +228,20 @@ These rules read the commands that programs were started with, and writes to the
 
 Package managers may add jobs, accounts and services. Administrators do some of these things too, so list what you expect under each rule. After updating the collector, load its rules again with `-print-rules`, and again when a user gains a first SSH key. A command a shell runs by itself, such as `history -c` typed at a prompt, starts no program and is not seen, and an attacker who installs a package to stay is missed. Linux only. Tested on made-up events, not in a lab.
 
+## Find attack agents on your own machines
+
+ARTEX, HexStrike or Decepticon on a machine you did not put them on is an intruder's foothold, and HexStrike's server runs any command for anyone who can reach it. Two things look for them.
+
+The **AI attack tool started** rule reads program starts from the [host logs](#collect-host-and-outbound-logs), including a container started or pulled from an ARTEX image. It names the images reported to hold a back door. List your own lab under the rule.
+
+To look over a machine now, as root:
+
+```bash
+artexxetra-collect -find-agents
+```
+
+It reads running programs, open ports and a few known files, changes nothing, and prints each find with how sure it is. A port alone is `low`, as other software uses 8787 and 8888 too. Every one of these names can be changed, so finding nothing does not show there is nothing. Linux only. Tested on made-up data, not against the running tools.
+
 ## Search the events
 
 Search the events through the API, newest first. All filters are optional, including `kind=app`, `kind=host` and `account=sam`:
@@ -312,6 +326,27 @@ Sign-ins feed the [password rules](#password-attacks). These rules are for the d
 | Repeated anonymous sessions (low, T1087.002) | 5 from one address | 10 minutes |
 
 Leave out your directory sync account from the replication rule. Reads of groups and accounts over LDAP are not in these logs by default, so mapping the domain that way is not seen. Tested on made-up events only, not on a domain.
+
+## Watch Microsoft 365
+
+A stolen or phished Microsoft 365 account never touches your servers. Give the service Entra sign-in and audit records, and unified audit log records, one JSON object per line, as Microsoft Graph, a diagnostic export or the Management Activity API writes them:
+
+```bash
+bin/artexxetra -m365-log contoso=/var/log/m365.jsonl
+```
+
+Fetching them is up to you, with whatever already exports your logs. A shipper on another machine can post the lines to `/intake/m365`, where they are filed under the sender's name. Sign-ins, consent to applications, new application secrets and mail forwarding changes are read. Everything else is counted as skipped and not stored.
+
+Sign-ins feed the [password rules](#password-attacks), so sprays and guessing are found as on your own applications. These rules are for the rest:
+
+| Rule | Fires on |
+| --- | --- |
+| Sign-in with a device code (ATT&CK T1528) | A successful sign-in by typed code, the usual trick in device code phishing |
+| Consent given to an application (T1528) | Any consent |
+| Secret or certificate added to an application (T1098.001) | A new credential on an application or service principal |
+| Mail set to forward or redirect (T1114.003) | An inbox rule or mailbox setting that sends mail on |
+
+Meeting room screens and command line tools sign in by device code too, and many consents are honest, so leave out the accounts you expect. Forwarding inside your own organisation is flagged as well. The record formats come from Microsoft's documentation and public detections. None was tried on a real tenant.
 
 ## Collect database logs
 
@@ -489,7 +524,7 @@ Only what is in a request's address is seen, so values sent in a form or JSON bo
 | AI reply that sends data out (high, T1567) | One reply with an outside image whose address carries data | at once |
 | AI tool call reaching where it should not (high) | One tool call asking for a local file, the cloud metadata service or a command | at once |
 | Refused AI tools | 3 different tools refused to one account | 10 minutes |
-| Looking for AI and MCP addresses (low, T1595.002) | 3 different addresses such as `/mcp` or `/v1/chat/completions` refused to one address | 10 minutes |
+| Looking for AI and MCP addresses (low, T1595.002) | 3 different addresses such as `/mcp`, `/v1/chat/completions` or `/api/command` refused to one address | 10 minutes |
 
 The text rules match common wordings in English. A rephrased or translated instruction gets past them, so the tool, reply and access rules matter more. Someone asking an assistant about prompt injection can set the first one off. Tested on made-up data only, not in a lab run.
 
@@ -534,11 +569,12 @@ Bots that all ask for the same few paths don't count. Neither does a missing pat
 
 ### Names from ARTEX attacks
 
-Some operators leave their build's default names in place. Three rules flag the names [reported from real intrusions and modified builds](defensive/intel/actor-features.md#known-marks):
+Some operators leave their build's default names in place. Four rules flag names [reported from real intrusions and modified builds](defensive/intel/actor-features.md#known-marks), and a few from similar tools:
 
 | Rule | Fires on | Read from |
 | --- | --- | --- |
-| Tool name reported from ARTEX attacks (ATT&CK T1595) | A User-Agent such as `artex-enrich/1.0` or `scopeweaver` | Web logs |
+| Name of a known attack tool (ATT&CK T1595) | A User-Agent such as `artex-enrich/1.0`, `scopeweaver`, `norma/` or HexStrike's | Web logs |
+| Test text from an attack tool (T1595.002) | HexStrike's script injection test, `hexstrikeXSSTest`, in an address | Web logs |
 | File name reported from ARTEX attacks (high, T1505.003) | A request for a file such as `artx_s5.php`, `artex-probe-*` or `pwn*.aspx` | Web logs |
 | Account name reported from ARTEX attacks (high, T1078) | A name holding `ArtexProbe` or starting `qa_probe_` | Application and SSH sign-ins |
 

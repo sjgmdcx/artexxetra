@@ -10,6 +10,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -21,6 +22,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/sjgmdcx/artexxetra/defensive/internal/agents"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/audit"
 )
 
@@ -42,6 +44,7 @@ func run(args []string) error {
 	ca := flags.String("ca", "", "certificate to trust for -server, such as intake.crt")
 	out := flags.String("out", "", "file to write lines to instead, when the service runs on this machine")
 	printRules := flags.Bool("print-rules", false, "print the audit rules to load, then exit")
+	findAgents := flags.Bool("find-agents", false, "look over this machine for AI attack tools, say what was found, then exit")
 	var webRoots []string
 	flags.Func("web-root", "with -print-rules, a directory your web server serves. Repeat it for more", func(value string) error {
 		webRoots = append(webRoots, value)
@@ -49,6 +52,10 @@ func run(args []string) error {
 	})
 	if err := flags.Parse(args); err != nil {
 		return err
+	}
+	if *findAgents {
+		report(os.Stdout, "/")
+		return nil
 	}
 	if *printRules {
 		rules, err := audit.Rules(webRoots, audit.Watched("/"))
@@ -94,6 +101,20 @@ func run(args []string) error {
 			return nil
 		case <-time.After(pollEvery):
 		}
+	}
+}
+
+// report says what a look over the machine found. It changes nothing.
+func report(w io.Writer, root string) {
+	finds, partial := agents.Scan(root)
+	for _, f := range finds {
+		fmt.Fprintf(w, "%-6s  %s (%q)\n", f.Sure, f.What, f.Where)
+	}
+	if len(finds) == 0 {
+		fmt.Fprintln(w, "No sign of ARTEX, HexStrike or Decepticon with their usual names, ports and files.")
+	}
+	if partial {
+		fmt.Fprintln(w, "Some processes could not be read. Run it as root to see them all.")
 	}
 }
 

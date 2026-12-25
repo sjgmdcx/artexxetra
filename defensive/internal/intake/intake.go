@@ -19,6 +19,7 @@ import (
 	"github.com/sjgmdcx/artexxetra/defensive/internal/cloudlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/dblog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/dnslog"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/entralog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/event"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/hostlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/netlog"
@@ -68,6 +69,9 @@ func New(cfg Config) http.Handler {
 	}))
 	mux.HandleFunc("POST /intake/ad", cfg.as(func(w http.ResponseWriter, r *http.Request, sender string) {
 		cfg.receive(w, r, sender+" (ad)", sender, adlog.Parse)
+	}))
+	mux.HandleFunc("POST /intake/m365", cfg.as(func(w http.ResponseWriter, r *http.Request, sender string) {
+		cfg.receive(w, r, sender+" (m365)", sender, entralog.Parse)
 	}))
 	mux.HandleFunc("POST /intake/k8s", cfg.as(func(w http.ResponseWriter, r *http.Request, sender string) {
 		cfg.receive(w, r, sender+" (k8s)", sender, cloudlog.ParseKubernetes)
