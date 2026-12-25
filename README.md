@@ -218,6 +218,20 @@ These rules read the commands that programs were started with, and writes to the
 
 Package managers may add jobs, accounts and services. Administrators do some of these things too, so list what you expect under each rule. After updating the collector, load its rules again with `-print-rules`, and again when a user gains a first SSH key. A command a shell runs by itself, such as `history -c` typed at a prompt, starts no program and is not seen, and an attacker who installs a package to stay is missed. Linux only. Tested on made-up events, not in a lab.
 
+## Find attack agents on your own machines
+
+ARTEX, HexStrike or Decepticon on a machine you did not put them on is an intruder's foothold, and HexStrike's server runs any command for anyone who can reach it. Two things look for them.
+
+The **AI attack tool started** rule reads program starts from the [host logs](#collect-host-and-outbound-logs), including a container started or pulled from an ARTEX image. It names the images reported to hold a back door. List your own lab under the rule.
+
+To look over a machine now, as root:
+
+```bash
+artexxetra-collect -find-agents
+```
+
+It reads running programs, open ports and a few known files, changes nothing, and prints each find with how sure it is. A port alone is `low`, as other software uses 8787 and 8888 too. Every one of these names can be changed, so finding nothing does not show there is nothing. Linux only. Tested on made-up data, not against the running tools.
+
 ## Search the events
 
 Search the events through the API, newest first. All filters are optional, including `kind=app`, `kind=host` and `account=sam`:
