@@ -93,6 +93,7 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
   });
   const [practice, setPractice] = useState(true);
   const [attackers, setAttackers] = useState("");
+  const [exempt, setExempt] = useState(rule.exempt?.join(", ") ?? "");
   const [statuses, setStatuses] = useState(rule.match.statuses?.join(", ") ?? "");
   const [result, setResult] = useState<Result>();
   const [problem, setProblem] = useState("");
@@ -219,6 +220,17 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
           {rule.sources !== undefined && (
             <Field label="From at least this many addresses">
               <NumberInput value={rule.sources} max={10000} onChange={(sources) => change({ sources })} />
+            </Field>
+          )}
+          {(rule.per === "account" || rule.id === "others-records" || rule.id === "walking-records") && (
+            <Field label="Leave out these accounts, such as support staff">
+              <input
+                value={exempt}
+                onChange={(e) => {
+                  setExempt(e.target.value);
+                  change({ exempt: e.target.value.split(",").map((a) => a.trim()).filter(Boolean) });
+                }}
+              />
             </Field>
           )}
           {paths && (

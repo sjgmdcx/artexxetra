@@ -15,6 +15,7 @@ export type Rule = {
   threshold: number;
   longThreshold?: number;
   sources?: number;
+  exempt?: string[];
 };
 
 export type SavedRule = Rule & { version: number; versions: { version: number; note: string; saved: string }[] };
