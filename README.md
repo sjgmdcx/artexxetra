@@ -117,6 +117,17 @@ Paths that worked before, repeats, lists of ids and links from the site's own pa
 
 It can't see guessing on a site that answers missing pages with anything other than 404 or 410, or guessing spread thinly over many sources. A search engine that finds a moved site for the first time can look like an attack. The limits have only been tested on constructed traffic, not in a lab run.
 
+### API mapping
+
+Two rules notice someone working out what an API offers (ATT&CK T1595.002). Each counts for one address on one site, within 10 minutes:
+
+| Rule | Fires on |
+| --- | --- |
+| Looking for API documents | 4 different document addresses, such as `/openapi.json`, that were refused, or GraphQL schema questions |
+| Trying methods an API refuses | 6 different pairs of method and address answered with 405 or 501 |
+
+Reading documents that are there never counts, so developers and their tools stay quiet. A site that answers every unknown method with 404 or 200 gives the second rule nothing to see. A schema question sent in a request body does not show in a web log.
+
 ### Attacks from many addresses
 
 An attacker with rotating proxies can give each address too little to do for any rule about one source to notice. Two rules add up what a whole site received:
