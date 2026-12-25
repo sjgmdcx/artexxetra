@@ -16,6 +16,8 @@ const (
 	// KindHost is one thing a program on a machine did: started, wrote a file,
 	// looked up a name or connected out.
 	KindHost Kind = "host"
+	// KindCloud is one call that a cloud provider's audit log recorded.
+	KindCloud Kind = "cloud"
 )
 
 // Event is one thing that happened, whichever log recorded it. The top fields
@@ -34,6 +36,7 @@ type Event struct {
 	App      *App       `json:"app,omitempty"`
 	Activity *Activity  `json:"activity,omitempty"` // of a host event
 	Flow     *Flow      `json:"flow,omitempty"`     // of a net event
+	Cloud    *Cloud     `json:"cloud,omitempty"`
 	// Request is the logged web request that an application event came from,
 	// when one matches. It is found when searching, not stored.
 	Request *Request `json:"request,omitempty"`
@@ -66,6 +69,17 @@ type Activity struct {
 	Name    string `json:"name,omitempty"`    // of a lookup, or of the system connected to
 	Address string `json:"address,omitempty"` // connected to
 	Port    int    `json:"port,omitempty"`
+}
+
+// Cloud is one call to a cloud provider's API. The identity that made it is the
+// event's User, and Host is the name you gave the cloud account.
+type Cloud struct {
+	Action    string `json:"action"` // service and operation, such as iam:CreateAccessKey
+	Result    string `json:"result"`
+	Error     string `json:"error,omitempty"`
+	Region    string `json:"region,omitempty"`
+	KeyID     string `json:"keyId,omitempty"` // names the access key, and is not the secret
+	UserAgent string `json:"userAgent,omitempty"`
 }
 
 // Flow is one connection, as a firewall or flow log saw it.

@@ -19,6 +19,7 @@ import (
 
 	"github.com/sjgmdcx/artexxetra/defensive/internal/applog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/artex"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/cloudlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/detect"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/event"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/hostlog"
@@ -69,6 +70,7 @@ func serve() error {
 	logFlag(logs, "app-log", "application or sign-in log in JSON lines, as host=file. Repeat it for more logs", applog.Parse)
 	logFlag(logs, "host-log", "this machine's program activity in JSON lines, as machine=file. Repeat it for more logs", hostlog.Parse)
 	logFlag(logs, "ssh-log", "this machine's system log with SSH sign-ins, as machine=file. Repeat it for more logs", sshlog.Parse)
+	logFlag(logs, "cloud-log", "AWS CloudTrail records in JSON lines, as account=file. Repeat it for more logs", cloudlog.Parse)
 	flag.Func("net-log", "firewall or network flow log to collect. Repeat it for more logs", func(value string) error {
 		file, err := filepath.Abs(value)
 		logs[file] = collected{netlog.Network, netlog.Parse}

@@ -207,6 +207,31 @@ A web event looks like this. An application event has the same outer fields, wit
 {"id": 1, "time": "2026-12-24T18:13:12Z", "kind": "web", "source": "192.0.2.1", "host": "shop.example", "web": {"method": "GET", "path": "/admin", "status": 404, "bytes": 512}}
 ```
 
+## Collect cloud audit logs
+
+A stolen cloud key never touches your servers' logs. Give the service your AWS CloudTrail records, one JSON object per line, with a name for the cloud account:
+
+```bash
+aws s3 sync s3://YOUR-TRAIL-BUCKET/AWSLogs/ trail/
+find trail -name '*.json.gz' -newer last-run -exec zcat {} + | jq -c '.Records[]' >> /var/log/aws-prod.jsonl
+bin/artexxetra -cloud-log prod=/var/log/aws-prod.jsonl
+```
+
+Run the middle line on a schedule, with `last-run` touched after each one, or use any shipper that writes one record per line. Another machine can post them to `/intake/cloud`, where they are filed under the sender's name. A call's parameters and answer are never read, so secrets in them are not stored. Lines over 64 KiB are skipped. Other clouds are not read yet.
+
+Four rules watch each identity, which is a user, or a role whatever its session:
+
+| Rule | Fires on | Within |
+| --- | --- | --- |
+| Cloud identity doing new things from a new place (high, ATT&CK T1078.004) | 5 actions it had not used, from an address it had not used | 30 minutes |
+| Cloud credentials made from a new place (critical, T1098.001) | A new kind of credential change, such as a first `CreateAccessKey`, from a new address | at once |
+| Burst of cloud calls from a new place (high, T1078.004) | 100 calls from a new address, for an identity that has only ever used one or two | 30 minutes |
+| Cloud key refused again and again (medium, T1580) | 10 different actions refused | 10 minutes |
+
+"Had not used" means not in its calls older than a day. Three of the rules wait 7 days from an account's first record before they speak, so load older records first if you have them. History goes back as far as events are kept, 30 days by default, so a monthly job may need leaving out, under **Rules**.
+
+A deployment or scheduled job that does what it always does stays quiet from any address. An attacker who only does what the identity already does is missed, unless they do it in a burst from an identity that stays put. A brand-new identity has no past, so only refusals catch it. Tested on made-up records only.
+
 ## Collect firewall logs
 
 These show scans, which never reach a web log. Have your firewall log new incoming connections, then give the file to the service:

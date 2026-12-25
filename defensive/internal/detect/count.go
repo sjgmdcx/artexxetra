@@ -271,7 +271,9 @@ func saveCount(ctx context.Context, s *store.Store, rule Rule, g group, found ep
 			seen[e.Path] = true
 			d.Examples = append(d.Examples, e.Path)
 		}
-		address(e.Source.String())
+		if e.Source.IsValid() { // some logs don't say
+			address(e.Source.String())
+		}
 	}
 	known, err := s.Overlapping(ctx, d)
 	if err != nil {
