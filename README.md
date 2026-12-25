@@ -243,6 +243,29 @@ Four rules watch each identity, which is a user, or a role whatever its session:
 
 A deployment or scheduled job that does what it always does stays quiet from any address. An attacker who only does what the identity already does is missed, unless they do it in a burst from an identity that stays put. A brand-new identity has no past, so only refusals catch it. Tested on made-up records only.
 
+## Collect Kubernetes audit logs
+
+Give the API server an audit policy and a log file. [scripts/kubernetes-audit-policy.yaml](scripts/kubernetes-audit-policy.yaml) records what the rules use and never the contents of a secret:
+
+```bash
+kube-apiserver ... --audit-policy-file=/etc/kubernetes/audit-policy.yaml --audit-log-path=/var/log/kubernetes/audit.log
+bin/artexxetra -k8s-log prod=/var/log/kubernetes/audit.log
+```
+
+Another machine can post the lines to `/intake/k8s`, where they are filed under the sender's name. Watches, leases, health checks and unfinished requests are counted as skipped and not stored. Lines over 64 KiB are skipped too.
+
+The four cloud rules above judge each Kubernetes account as they do a cloud identity. These also fire at once:
+
+| Rule | Fires on |
+| --- | --- |
+| Service account checking what it may do (ATT&CK T1613) | A service account asking for its own permissions |
+| Service account opened a shell in a pod (high, T1609) | `exec` or `attach` by a service account |
+| Kubernetes answered someone not signed in (critical, T1190) | A request by `system:anonymous` that succeeded, other than a health check |
+| Workload given control of its node (high, T1611) | A pod or workload with a privileged container, a host path, or the host's network or processes |
+| Cluster administrator rights given (critical, T1098.006) | A binding to `cluster-admin` |
+
+Deployment tools and node agents may do some of these by design, so list their accounts under **Leave out these accounts**. The last two need the policy above, which records what was sent. The kubelet and etcd ports are not in this log: watch them with [firewall logs](#collect-firewall-logs). A managed cluster may not let you set the policy, and wraps each event in its provider's own format, which you must unwrap. Tested on made-up events only, not on a cluster.
+
 ## Collect database logs
 
 Bulk theft from a database leaves no large trace in a web log. PostgreSQL 15 or later with the [pgAudit](https://github.com/pgaudit/pgaudit) extension is read. In `postgresql.conf`, then restart:

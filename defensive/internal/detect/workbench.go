@@ -413,7 +413,11 @@ func anonymise(r Rule, events []store.Record) []store.Record {
 			}
 			*field.value = field.names[*field.value]
 		}
-		if r.exempt(user) || r.Kind == defaultAccounts && isDefaultName(user) {
+		// The Kubernetes rules judge what kind of account it was.
+		if serviceAccount(store.Record{User: user}) {
+			e.User = "system:serviceaccount:site:" + e.User
+		}
+		if r.exempt(user) || r.Kind == defaultAccounts && isDefaultName(user) || user == anonymousUser {
 			e.User = user
 		}
 		e.Referer = ""
