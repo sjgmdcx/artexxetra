@@ -38,6 +38,8 @@ type hostRule struct {
 	match func(ctx context.Context, s *store.Store, r Rule, e store.HostEvent) (string, bool, error)
 	// alone says an event counts with no web request near it. Nil means none does.
 	alone func(store.HostEvent) bool
+	// linked says which events a web request can have caused. Nil means any of them.
+	linked func(store.HostEvent) bool
 	// key names what to keep flagging once it has been flagged, when the rule
 	// remembers what is usual.
 	key     func(store.HostEvent) string
@@ -87,10 +89,12 @@ func checkHost(ctx context.Context, s *store.Store, rule Rule, sites Sites) erro
 				return err
 			}
 			if concerned {
-				window := time.Duration(rule.Window) * time.Second
-				request, err := s.RequestNear(ctx, sites.of(e.Machine), e.Time, window)
-				if err != nil {
-					return err
+				var request *store.NearRequest
+				if look.linked == nil || look.linked(e) {
+					window := time.Duration(rule.Window) * time.Second
+					if request, err = s.RequestNear(ctx, sites.of(e.Machine), e.Time, window); err != nil {
+						return err
+					}
 				}
 				if request != nil && look.key != nil {
 					if err := s.Flag(ctx, rule.ID, e.Machine, look.key(e)); err != nil {
