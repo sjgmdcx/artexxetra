@@ -18,6 +18,7 @@ import (
 	"github.com/sjgmdcx/artexxetra/defensive/internal/block"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/cloudlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/dblog"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/dnslog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/event"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/hostlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/netlog"
@@ -56,6 +57,9 @@ func New(cfg Config) http.Handler {
 			cfg.receive(w, r, sender+" ("+kind+" "+site+")", site, parse)
 		}))
 	}
+	mux.HandleFunc("POST /intake/dns", cfg.as(func(w http.ResponseWriter, r *http.Request, sender string) {
+		cfg.receive(w, r, sender+" (dns)", sender, dnslog.Parse)
+	}))
 	mux.HandleFunc("POST /intake/ssh", cfg.as(func(w http.ResponseWriter, r *http.Request, sender string) {
 		cfg.receive(w, r, sender+" (ssh)", sender, sshlog.Parse)
 	}))
