@@ -60,30 +60,35 @@ func kubeRules() []Rule {
 	}
 }
 
-func init() {
-	for id, matches := range kubeMatches {
-		kinds[id] = kind{
-			relevant: matches,
-			counted:  "calls",
-			episodes: func(r Rule, events []store.Record) ([]episode, int) {
-				episodes, peak := slide(events, time.Duration(r.Window)*time.Second, r.Threshold, func(i int, e store.Record) []any {
-					if matches(e) && !r.leftOut(e.Source) {
-						return []any{i}
-					}
-					return nil
-				})
-				for i := range episodes {
-					found := &episodes[i]
-					found.examples = []string{}
-					for _, e := range found.events {
-						if len(found.examples) < maxSamples && !slices.Contains(found.examples, e.Action) {
-							found.examples = append(found.examples, e.Action)
-						}
+// atOnce judges calls that are worth telling by themselves.
+func atOnce(matches func(store.Record) bool) kind {
+	return kind{
+		relevant: matches,
+		counted:  "calls",
+		episodes: func(r Rule, events []store.Record) ([]episode, int) {
+			episodes, peak := slide(events, time.Duration(r.Window)*time.Second, r.Threshold, func(i int, e store.Record) []any {
+				if matches(e) && !r.leftOut(e.Source) {
+					return []any{i}
+				}
+				return nil
+			})
+			for i := range episodes {
+				found := &episodes[i]
+				found.examples = []string{}
+				for _, e := range found.events {
+					if text := strings.TrimSpace(e.Action + " " + e.Path); len(found.examples) < maxSamples && !slices.Contains(found.examples, text) {
+						found.examples = append(found.examples, text)
 					}
 				}
-				return episodes, peak
-			},
-		}
+			}
+			return episodes, peak
+		},
+	}
+}
+
+func init() {
+	for id, matches := range kubeMatches {
+		kinds[id] = atOnce(matches)
 		practices[id] = func(p *practiceSet) {
 			call := func(hostile bool, at time.Duration, source, user, action string) {
 				p.add(hostile, at, source, store.Record{Kind: "cloud", User: user, Action: action, Result: event.Success})
