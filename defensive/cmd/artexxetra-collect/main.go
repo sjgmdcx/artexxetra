@@ -51,7 +51,7 @@ func run(args []string) error {
 		return err
 	}
 	if *printRules {
-		rules, err := audit.Rules(webRoots)
+		rules, err := audit.Rules(webRoots, audit.Watched("/"))
 		if err != nil {
 			return err
 		}
