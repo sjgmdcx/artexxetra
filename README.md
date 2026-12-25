@@ -180,6 +180,16 @@ bin/artexxetra -host-log web1=/var/log/web1-events.jsonl -serves web1=shop.examp
 
 `-serves` says which sites a machine runs, so that what a program did can be matched to the web request before it. Anything that writes the lines above, from eBPF or Sysmon for Linux for example, works in place of the collector.
 
+### DNS lookups
+
+A server can be made to report to an attacker through a name lookup alone, which the collector does not see. Run dnsmasq as the machine's resolver, turn on `log-queries` and `log-facility=/var/log/dnsmasq.log`, and give the service the file, with the same machine name:
+
+```bash
+bin/artexxetra -dns-log web1=/var/log/dnsmasq.log -serves web1=shop.example
+```
+
+Another machine can post the lines to `/intake/dns`. Only lookups from the machine itself are kept, so containers that ask from their own address are not seen. The resolver does not know which program asked, so the rule for new destinations shows it as `resolver`. Rotate the file with logrotate. Tested on made-up lines only.
+
 ### Send logs from other machines
 
 Senders use a separate address, over TLS only, and each needs its own token. The console stays on this machine.

@@ -99,7 +99,7 @@ const pages = {
     "2. Inside Defensive",
     "From a log line to an alert, a response and a test",
     zone("What it reads", stack(
-      row(box("Web and apps", "NGINX, Apache, app events, sign-ins", "blue"), box("Machines", "Programs, files, connections, SSH, firewall", "blue")),
+      row(box("Web and apps", "NGINX, Apache, app events, sign-ins", "blue"), box("Machines", "Programs, files, connections, DNS lookups, SSH, firewall", "blue")),
       row(box("Cloud and identity", "AWS CloudTrail, Kubernetes, Active Directory, Microsoft 365", "blue"), box("Data and AI", "PostgreSQL with pgAudit, AI apps, MCP servers", "blue")),
       box("<code>artexxetra-collect</code>", "Turns the Linux audit log into machine events", "blue"),
     )) +
@@ -130,7 +130,7 @@ const pages = {
       )) +
       gap +
       zone("Next", stack(
-        box("More from ARTEX and similar tools", "DNS resolver logs, further marks and changes to existing rules", "plan"),
+        box("More from ARTEX and similar tools", "Further marks and changes to existing rules", "plan"),
       ), "plan"),
   ],
 

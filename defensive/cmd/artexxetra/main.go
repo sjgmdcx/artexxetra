@@ -23,6 +23,7 @@ import (
 	"github.com/sjgmdcx/artexxetra/defensive/internal/cloudlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/dblog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/detect"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/dnslog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/entralog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/event"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/hostlog"
@@ -72,6 +73,7 @@ func serve() error {
 	logFlag(logs, "web-log", "web server access log to collect, as host=file. Repeat it for more logs", weblog.Parse)
 	logFlag(logs, "app-log", "application or sign-in log in JSON lines, as host=file. Repeat it for more logs", applog.Parse)
 	logFlag(logs, "host-log", "this machine's program activity in JSON lines, as machine=file. Repeat it for more logs", hostlog.Parse)
+	logFlag(logs, "dns-log", "this machine's dnsmasq query log, as machine=file. Repeat it for more logs", dnslog.Parse)
 	logFlag(logs, "ssh-log", "this machine's system log with SSH sign-ins, as machine=file. Repeat it for more logs", sshlog.Parse)
 	logFlag(logs, "cloud-log", "AWS CloudTrail records in JSON lines, as account=file. Repeat it for more logs", cloudlog.Parse)
 	logFlag(logs, "ad-log", "domain controller Security events in JSON lines, as domain=file. Repeat it for more logs", adlog.Parse)
