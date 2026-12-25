@@ -13,23 +13,23 @@ A security platform in two areas. The offensive area is ARTEX, which shows what 
 
 ## Architecture
 
-One Go service with a React console. The console listens on the local machine only, and other machines can send logs to a separate address over TLS. It reads web, application and host logs, finds attacks, groups them into alerts and replays ARTEX runs against what we saw. ARTEX is a separate service: its code is linked at an approved release and never imported.
+One Go service with a React console. The console listens on the local machine only, and other machines send logs to a separate address over TLS. It reads logs from web servers and applications, machines, firewalls, AWS, Kubernetes, Active Directory, PostgreSQL and AI applications, finds attacks, links alerts into attacks and, when a person says so, blocks an address or contains a machine or account. It also replays ARTEX runs against what we saw. ARTEX is a separate service: its code is linked at an approved release and never imported.
 
-The diagrams show the code as of 25 December 2026. Solid boxes are built and dashed ones are planned. Nothing is deployed yet.
+The diagrams show the code as of 25 December 2026. Solid boxes are built and dashed ones are planned. Nothing is deployed yet. Their source is [docs/architecture/render.cjs](docs/architecture/render.cjs).
 
-<img src="docs/architecture/1-overview.png" alt="Overview: the Go service and console, the servers whose logs it reads, and ARTEX as a separate service" width="720">
+<img src="docs/architecture/1-overview.png" alt="Overview: the Go service and console, the systems it protects, and ARTEX as a separate service" width="720">
 
 <details>
-<summary>Inside Defensive: from a log line to an alert</summary>
+<summary>Inside Defensive: from a log line to an alert, a response and a test</summary>
 
-<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored, checked by rules and grouped into alerts, and imported ARTEX runs are replayed against them" width="720">
+<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 61 built-in rules. Alerts are linked into attacks and a person can block or contain. Replay, retests, coverage, exposure checks and patch ranking sit alongside" width="720">
 
 </details>
 
 <details>
 <summary>Where it runs (planned)</summary>
 
-<img src="docs/architecture/4-deployment.png" alt="Planned deployment: GitHub, an agent machine running the service, and ARTEX in a separate virtual machine" width="720">
+<img src="docs/architecture/4-deployment.png" alt="Planned deployment: GitHub, an agent machine running the service, protected machines sending logs, and ARTEX in a separate virtual machine" width="720">
 
 </details>
 
@@ -55,7 +55,7 @@ A GitHub Projects board collects every issue labelled `defensive-backlog`:
 | Threat actor gaps | `Threat actors:` | Threat research |
 | New reports | `Check threat reports:` | The report watch |
 
-Code agents work in title order, one issue per pull request, and take report checks as they arrive. A person reviews and merges, and does the lab tests. The rules are in [AGENTS.md](AGENTS.md).
+Code agents work in title order, one issue per pull request, and take report checks as they arrive. A person reviews and merges, and does the lab tests, which are tracked as `Lab run:` issues outside the board. The rules are in [AGENTS.md](AGENTS.md).
 
 ## Run it
 
