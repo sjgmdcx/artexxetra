@@ -65,7 +65,7 @@ type Rule struct {
 
 // builtins are the rules that exist before anyone saves one, in the order shown.
 func builtins() []Rule {
-	return slices.Concat([]Rule{PathGuessing()}, mappingRules(), injectionRules(), accessRules(), passwordRules(), spreadRules(), outboundRules(), takeoverRules(), decoyRules(), scanRules(), tokenRules(), raceRules())
+	return slices.Concat([]Rule{PathGuessing()}, mappingRules(), injectionRules(), accessRules(), passwordRules(), spreadRules(), outboundRules(), takeoverRules(), decoyRules(), scanRules(), tokenRules(), raceRules(), stolenRules())
 }
 
 func builtin(id string) (Rule, bool) {
@@ -146,7 +146,7 @@ func (m Match) matches(e store.Record) bool {
 
 // fixed reports whether what a rule looks for is set by the code, or by names
 // the person gives, so there is no traffic to try it on.
-func (r Rule) fixed() bool { return r.onHost() || r.isDecoy() }
+func (r Rule) fixed() bool { return r.onHost() || r.isDecoy() || queryRules[r.Kind] != nil }
 
 // Saved is a rule with its history.
 type Saved struct {
