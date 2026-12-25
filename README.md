@@ -80,7 +80,13 @@ A web event looks like this. An application event has the same outer fields, wit
 
 ## Detections
 
-The service checks new events every ten seconds and shows what it finds in the Defensive area and at `/api/detections`. Detections are kept when their events are deleted.
+The service checks new events every ten seconds with every rule that is on. What the rules find is at `/api/detections`, and is grouped into alerts in the Defensive area. Detections and alerts are kept when their events are deleted.
+
+### Alerts
+
+One alert holds the detections from one source, whichever rule or site, while each follows the last within an hour. It shows the evidence, the highest severity among its rules and that rule's next step. An IPv6 /64 network counts as one source.
+
+Close an alert with a reason, and reopen it if you need to. A closed alert stays closed, and new activity from that source opens another.
 
 ### Write and tune rules
 

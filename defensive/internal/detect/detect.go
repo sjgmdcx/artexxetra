@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"slices"
 	"time"
 
 	"github.com/sjgmdcx/artexxetra/defensive/internal/store"
@@ -50,6 +51,13 @@ func Check(ctx context.Context, s *store.Store) error {
 		if err != nil {
 			return fmt.Errorf("rule %s: %w", rule.ID, err)
 		}
+	}
+	severity := map[string]int{}
+	for _, rule := range rules {
+		severity[rule.ID] = slices.Index(Severities, rule.Severity)
+	}
+	if err := s.GroupAlerts(ctx, severity); err != nil {
+		return fmt.Errorf("group alerts: %w", err)
 	}
 	return nil
 }

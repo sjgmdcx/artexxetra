@@ -193,6 +193,17 @@ func (s *Store) SaveDetection(ctx context.Context, d Detection, replaces []Detec
 				id = old.ID
 			}
 		}
+		// Alerts follow the id that is kept. The others may be used again.
+		for _, old := range replaces {
+			if kept, _ := id.(int64); old.ID != kept {
+				if _, err := tx.ExecContext(ctx, "UPDATE OR IGNORE alert_detections SET detection = ? WHERE detection = ?", kept, old.ID); err != nil {
+					return err
+				}
+				if _, err := tx.ExecContext(ctx, "DELETE FROM alert_detections WHERE detection = ?", old.ID); err != nil {
+					return err
+				}
+			}
+		}
 		_, err := tx.ExecContext(ctx, "INSERT INTO detections (id, rule, source, host, first, last, triggered, details) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
 			id, d.Rule, d.Source, d.Host, d.First.UnixMicro(), d.Last.UnixMicro(), d.Triggered.UnixMicro(), string(details))
 		return err

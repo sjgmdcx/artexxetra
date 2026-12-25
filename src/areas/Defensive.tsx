@@ -1,25 +1,8 @@
 import { useEffect, useState } from "react";
-import { useRuleNames } from "../rules";
 import { useApi } from "../useApi";
+import { Alerts } from "./Alerts";
 import { Replay } from "./Replay";
 import { Rules } from "./Rules";
-
-type Detection = {
-  id: number;
-  rule: string;
-  technique: string;
-  source: string;
-  host: string;
-  first: string;
-  last: string;
-  slow: boolean;
-  requests: number;
-  guesses: number;
-  count: number;
-  counted: string;
-  examples: string[];
-  found: string[];
-};
 
 type Log = { file: string; host: string; stored: number; skipped: number };
 
@@ -47,6 +30,7 @@ type Run = {
 
 const pages = [
   { id: "", name: "Replay", Page: Replay },
+  { id: "alerts", name: "Alerts", Page: Alerts },
   { id: "rules", name: "Rules", Page: Rules },
   { id: "activity", name: "Activity", Page: Activity },
 ] as const;
@@ -93,52 +77,10 @@ function Activity() {
   return (
     <>
       <h1>Activity</h1>
-      <Detections />
       <AppEvents />
       <Runs />
       <Logs />
     </>
-  );
-}
-
-function Detections() {
-  const { data: detections, failed } = useApi<Detection[]>("/api/detections");
-  const ruleName = useRuleNames();
-  return (
-    <section className="panel">
-      <h2>Detections</h2>
-      {failed && <p>The ARTEXXETRA service did not answer. Check that it is running.</p>}
-      {detections?.length === 0 && <p>Nothing detected by the rules that are on.</p>}
-      {detections && detections.length > 0 && (
-        <ul className="detections">
-          {detections.map((d) => (
-            <li key={d.id}>
-              <h3>
-                {ruleName(d.rule)} on {d.host}
-              </h3>
-              <p>
-                <span className="mono">{d.source}</span>{" "}
-                {d.rule === "path-guessing"
-                  ? `tried ${d.guesses.toLocaleString()} different paths that don't exist, in ${d.requests.toLocaleString()} requests${d.slow ? ", slowly or among normal requests" : ""}.`
-                  : `reached ${d.count.toLocaleString()} ${d.counted} within the rule's window.`}
-              </p>
-              <dl>
-                <dt>From</dt>
-                <dd>{new Date(d.first).toLocaleString()}</dd>
-                <dt>To</dt>
-                <dd>{new Date(d.last).toLocaleString()}</dd>
-                <dt>Tried</dt>
-                <dd className="mono long">{d.examples.join("  ")}</dd>
-                <dt>Found</dt>
-                <dd className="mono long">{d.found.length > 0 ? d.found.join("  ") : "Nothing"}</dd>
-                <dt>ATT&CK</dt>
-                <dd>{d.technique}</dd>
-              </dl>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
   );
 }
 
