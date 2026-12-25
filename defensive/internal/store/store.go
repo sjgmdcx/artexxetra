@@ -137,6 +137,19 @@ var migrations = []string{
 		PRIMARY KEY (detection, alert)
 	) WITHOUT ROWID;
 	CREATE INDEX alert_detections_alert ON alert_detections (alert);`,
+
+	// A result is what a person saw when a technique was tried in a lab run. The
+	// run is kept by name, so that a result outlives the imported copy.
+	`CREATE TABLE lab_results (
+		id        INTEGER PRIMARY KEY AUTOINCREMENT,
+		technique TEXT NOT NULL,
+		outcome   TEXT NOT NULL,
+		task      TEXT NOT NULL,
+		name      TEXT NOT NULL,
+		ran       INTEGER NOT NULL,
+		note      TEXT NOT NULL,
+		recorded  INTEGER NOT NULL
+	);`,
 }
 
 // Store is safe for use by several goroutines, and by several processes.

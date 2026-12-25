@@ -217,6 +217,12 @@ An attacker with rotating proxies can give each address too little to do for any
 
 Bots that all ask for the same few paths don't count. Neither does a missing path that named a referring page, so an attacker who forges one gets past the path rule, though not past path guessing if one address asks for enough. A broken sign-in system, where everyone fails, will set off the second rule. Both need your web server or application to record the visitor's real address.
 
+## ATT&CK coverage
+
+**Coverage**, in the Defensive area, lists the MITRE ATT&CK techniques we refer to, the rules that are on for each, and the latest result of testing it. A result is something a person records after an imported lab run: blocked, detected, logged only or missed. Having a rule never counts as a result, so a technique reads **Not tested** until someone has tried it.
+
+Technique names come from MITRE's data, in `defensive/internal/attack/names.json`. Refresh them after an ATT&CK release with `scripts/attack-names.sh`, which needs `jq`. It stops if a technique we use has been withdrawn.
+
 ## ARTEX
 
 Download the approved ARTEX code with `git submodule update --init`. Follow the [install guide](https://github.com/BaaRai/ARTEX/blob/v0.7.2/INSTALL.md) to run it. To show it in the console, start ARTEXXETRA with its address:
