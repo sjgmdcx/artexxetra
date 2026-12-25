@@ -146,6 +146,20 @@ Three rules watch for an account reaching records that are not its own (ATT&CK T
 
 The application knows who owns a record and we don't, so the last two are inferences, and records that three or more accounts use are treated as shared. A record only counts as someone's if they used it within the window before. Colleagues who share a few records, and people who work through their own consecutive files, can set them off. List support and admin accounts under **Leave out these accounts** on the Rules page, or raise the limit.
 
+### Password attacks
+
+Five rules read sign-ins, which are application events with the action `sign-in` (ATT&CK T1110):
+
+| Rule | Fires on | Within |
+| --- | --- | --- |
+| Password guessing against one account | 10 failures on one account | 10 minutes |
+| Password spray or reused passwords | One address failing on 8 accounts it never got into | 10 minutes |
+| Default account names tried | One address failing on 3 names such as `admin` or `root` | 1 hour |
+| Sign-in after repeated failures (high) | A success on an account after 5 failures | 10 minutes |
+| Sign-in after a password spray (critical) | A success from an address after it failed on 5 other accounts | 10 minutes |
+
+Four mistypes and then getting in stays quiet, as does an office where people mistype and then sign in. Guessing spread over many addresses is covered below, and guessing slower than these windows is not.
+
 ### Attacks from many addresses
 
 An attacker with rotating proxies can give each address too little to do for any rule about one source to notice. Two rules add up what a whole site received:
