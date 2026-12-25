@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/netip"
+	"regexp"
 	"strings"
 	"time"
 
@@ -12,9 +13,9 @@ import (
 )
 
 // parseJSON reads one request written as JSON, which can carry what the combined
-// format can't: times in milliseconds and the headers that give a body's length.
+// format can't: times in milliseconds and the headers that describe a body.
 //
-//	{"time":"2026-12-24T19:13:12.345Z","source":"192.0.2.1","method":"POST","uri":"/pay?x=1","protocol":"HTTP/1.1","status":"200","bytes":"5","contentLength":"3","transferEncoding":""}
+//	{"time":"2026-12-24T19:13:12.345Z","source":"192.0.2.1","method":"POST","uri":"/pay?x=1","protocol":"HTTP/1.1","status":"200","bytes":"5","contentLength":"3","transferEncoding":"","contentType":"application/json"}
 //
 // Numbers may be quoted, because that is how NGINX's variables are easiest to
 // write. Errors never quote the line.
@@ -32,6 +33,7 @@ func parseJSON(line string) (event.Event, error) {
 		UserAgent        string      `json:"userAgent"`
 		ContentLength    string      `json:"contentLength"`
 		TransferEncoding string      `json:"transferEncoding"`
+		ContentType      string      `json:"contentType"`
 	}
 	if err := json.Unmarshal([]byte(line), &l); err != nil {
 		return event.Event{}, errors.New("not a JSON object in the expected form")
@@ -50,7 +52,8 @@ func parseJSON(line string) (event.Event, error) {
 	}
 	size, _ := l.Bytes.Int64()
 	web := &event.Web{Status: int(status), Bytes: max(size, 0), Referer: mask.Text(dash(l.Referer)), UserAgent: dash(l.UserAgent),
-		ContentLength: header(l.ContentLength), TransferEncoding: header(l.TransferEncoding)}
+		ContentLength: header(l.ContentLength), TransferEncoding: header(l.TransferEncoding),
+		ContentType: header(boundary.ReplaceAllString(l.ContentType, `$1$2*$3`))}
 	request := l.Method + " " + l.URI
 	if l.Protocol != "" {
 		request += " " + l.Protocol
@@ -58,6 +61,10 @@ func parseJSON(line string) (event.Event, error) {
 	setRequest(web, request)
 	return event.Event{Time: at.UTC(), Kind: event.KindWeb, Source: source.Unmap().WithZone(""), User: dash(l.User), Web: web}, nil
 }
+
+// boundary finds the value of a multipart boundary, quoted or not. The rest of
+// the header is kept as written, because how it is written can matter.
+var boundary = regexp.MustCompile(`(?i)(boundary\s*=\s*)(?:(")[^"]*(")|[^;\s"]+)`)
 
 // header keeps what a client sent in a short header, masked and limited.
 func header(s string) string {
