@@ -20,7 +20,7 @@ Sources: [Upwind](https://www.upwind.io/research/artex-dissecting-the-ai-pentest
 
 ## Known marks
 
-For tripwires only. The operator or the model chooses most of these, so a miss proves nothing.
+For tripwires only. The operator or the model chooses most of these, so a miss proves nothing. The rules in `defensive/internal/detect/marks.go` flag all but the request header, so add new names there too.
 
 | Where | Mark |
 | --- | --- |

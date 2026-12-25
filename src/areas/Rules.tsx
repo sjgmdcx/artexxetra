@@ -118,7 +118,8 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
   const host = rule.match.log === "host";
   const decoy = rule.kind.startsWith("decoy-");
   const stolen = rule.kind === "stolen-credential";
-  const fixed = host || decoy || stolen;
+  const mark = rule.kind.startsWith("mark-");
+  const fixed = host || decoy || stolen || mark;
   const net = rule.match.log === "net";
   const [decoys, setDecoys] = useState(rule.decoys?.join("\n") ?? "");
   const tried = { ...rule, id: rule.id || "new", name: rule.name || "New rule", next: rule.next || "Look into it." };
@@ -270,8 +271,8 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
               </Field>
             </>
           )}
-          {(host || net || stolen || rule.kind === "race" || rule.per === "account" || rule.id === "others-records" || rule.id === "walking-records") && (
-            <Field label={stolen ? "Public paths, accounts or addresses to leave out" : rule.kind === "race" ? "Paths that may repeat, such as /api/events (end with * to match a start)" : net ? "Approved scanners and monitors, as addresses or networks" : host ? "Expected programs, files or addresses (end with * to match a start)" : "Leave out these accounts, such as support staff"}>
+          {(host || net || stolen || mark || rule.kind === "race" || rule.per === "account" || rule.id === "others-records" || rule.id === "walking-records") && (
+            <Field label={stolen ? "Public paths, accounts or addresses to leave out" : mark ? "Your own scanners, as addresses or networks, or accounts to leave out" : rule.kind === "race" ? "Paths that may repeat, such as /api/events (end with * to match a start)" : net ? "Approved scanners and monitors, as addresses or networks" : host ? "Expected programs, files or addresses (end with * to match a start)" : "Leave out these accounts, such as support staff"}>
               <input
                 value={exempt}
                 onChange={(e) => {
