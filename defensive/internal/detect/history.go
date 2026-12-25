@@ -23,7 +23,7 @@ type loader func(r Rule, fresh []store.Record, read func(from time.Time) ([]stor
 // from which the rule has learned enough to say what is new.
 func checkHistory(ctx context.Context, s *store.Store, r Rule, kind event.Kind, load loader, judge func(r Rule, learned time.Time, events []store.Record) []episode) error {
 	added := map[group][]store.Record{} // each account's new events
-	seen := map[string]time.Time{} // and each host's
+	seen := map[string]time.Time{}      // and each host's
 	after, err := s.RuleProgress(ctx, r.ID)
 	if err != nil {
 		return err
