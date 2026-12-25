@@ -123,15 +123,30 @@ Web logs show the attempt. These show whether it worked. Write one JSON object p
 
 `time`, `type` and `program` are always required. `file` events need `file`, `dns` events need `name` and `connect` events need `address`. `parent`, `command`, `account`, `port` and a connection's `name` are optional, but the rules are better with `parent`.
 
-**We don't ship a collector.** Something on the machine has to write these lines, from auditd, eBPF, Sysmon for Linux or similar. Those formats are not read directly yet.
+### The collector
 
-For this machine, name it and give the file:
+`bin/artexxetra-collect` writes these lines from the Linux audit log. It needs auditd and root, and covers 64-bit programs. It reports programs that start, network connections and files written under your web roots. It does not see DNS lookups.
+
+On the machine to watch, install auditd (`apk add audit`, `apt install auditd` or `dnf install audit`), then load the rules:
 
 ```bash
+install -m 755 artexxetra-collect /usr/local/bin/
+artexxetra-collect -print-rules -web-root /var/www > /etc/audit/rules.d/artexxetra.rules
+augenrules --load
+```
+
+Add the machine as a sender (below), put its token in `/etc/artexxetra/token` (mode 600) with `intake.crt` beside it, and run the collector as a service with [the systemd or OpenRC file](scripts/collector). Build it for another processor with `GOARCH=arm64 go build ./cmd/artexxetra-collect` in `defensive/`.
+
+It starts at the end of the audit log, remembers its place and waits while the server is away. Events are lost if auditd deletes a log before the collector has read it. Recording every program and connection fills the audit log quickly on a busy machine, so check `max_log_file` and `num_logs` in `auditd.conf`.
+
+If the service runs on the same machine, write to a file instead and rotate it with logrotate:
+
+```bash
+artexxetra-collect -out /var/log/web1-events.jsonl
 bin/artexxetra -host-log web1=/var/log/web1-events.jsonl -serves web1=shop.example
 ```
 
-`-serves` says which sites a machine runs, so that what a program did can be matched to the web request before it.
+`-serves` says which sites a machine runs, so that what a program did can be matched to the web request before it. Anything that writes the lines above, from eBPF or Sysmon for Linux for example, works in place of the collector.
 
 ### Send logs from other machines
 

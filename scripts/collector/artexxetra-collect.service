@@ -1,0 +1,16 @@
+# systemd. Copy to /etc/systemd/system/, then edit the server's address.
+[Unit]
+Description=ARTEXXETRA host collector
+After=auditd.service
+
+[Service]
+ExecStart=/usr/local/bin/artexxetra-collect -server https://artexxetra.internal:8443 -token-file /etc/artexxetra/token -ca /etc/artexxetra/intake.crt
+Restart=always
+RestartSec=5
+StateDirectory=artexxetra-collect
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target
