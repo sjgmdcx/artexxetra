@@ -80,3 +80,15 @@ func TestOrdinaryNamesCarryNoMark(t *testing.T) {
 		t.Fatalf("got %+v", got)
 	}
 }
+
+func TestMarksOfOtherToolsAreDetected(t *testing.T) {
+	var tr traffic
+	tr.add(0, "192.0.2.4", "/", 200, "")
+	tr.events[0].Web.UserAgent = "norma/0.4"
+	tr.add(time.Second, "192.0.2.5", "/search", 200, "")
+	tr.events[1].Web.Query = "q=%3ChexstrikeXSSTest123%3E"
+	got := marksIn(t, &tr)
+	if got[markAgent].Source != "192.0.2.4" || got[markText].Source != "192.0.2.5" {
+		t.Errorf("got %+v", got)
+	}
+}
