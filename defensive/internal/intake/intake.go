@@ -1,0 +1,127 @@
+// Package intake receives logs from other machines. It is served on its own
+// address, over TLS only, apart from the console, which has no login yet.
+package intake
+
+import (
+	"bufio"
+	"encoding/json"
+	"errors"
+	"io"
+	"log/slog"
+	"net/http"
+	"slices"
+	"strings"
+
+	"github.com/sjgmdcx/artexxetra/defensive/internal/applog"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/event"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/hostlog"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/store"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/weblog"
+)
+
+const (
+	maxBody = 1 << 20
+	maxLine = 64 << 10
+)
+
+// Config says who may send what.
+type Config struct {
+	Store *store.Store
+	// Sites are the sites each machine serves, and so may send web and
+	// application logs for.
+	Sites map[string][]string
+}
+
+// New returns the handler for senders. Every request must carry a sender's token.
+func New(cfg Config) http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /intake/host", cfg.as(func(w http.ResponseWriter, r *http.Request, sender string) {
+		cfg.receive(w, r, sender+" (host)", sender, hostlog.Parse)
+	}))
+	for kind, parse := range map[string]func(string) (event.Event, error){"web": weblog.Parse, "app": applog.Parse} {
+		mux.HandleFunc("POST /intake/"+kind+"/{site}", cfg.as(func(w http.ResponseWriter, r *http.Request, sender string) {
+			site := r.PathValue("site")
+			if !slices.Contains(cfg.Sites[sender], site) {
+				refuse(w, http.StatusForbidden, "this sender does not serve that site. Start the service with -serves "+sender+"=SITE")
+				return
+			}
+			cfg.receive(w, r, sender+" ("+kind+" "+site+")", site, parse)
+		}))
+	}
+	return mux
+}
+
+// as runs next for the sender whose token the request carries.
+func (cfg Config) as(next func(http.ResponseWriter, *http.Request, string)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+		sender := ""
+		if ok && token != "" {
+			var err error
+			if sender, err = cfg.Store.Sender(r.Context(), token); err != nil {
+				slog.Error("could not check a sender", "error", err)
+				refuse(w, http.StatusInternalServerError, "try again later")
+				return
+			}
+		}
+		if sender == "" {
+			w.Header().Set("WWW-Authenticate", "Bearer")
+			refuse(w, http.StatusUnauthorized, "send a sender's token")
+			return
+		}
+		next(w, r, sender)
+	}
+}
+
+// receive stores a body of log lines, or none of it, so a sender can send a
+// failed batch again. Lines that can't be read are counted and left out.
+func (cfg Config) receive(w http.ResponseWriter, r *http.Request, from, host string, parse func(string) (event.Event, error)) {
+	lines := bufio.NewScanner(http.MaxBytesReader(w, r.Body, maxBody))
+	lines.Buffer(make([]byte, 4096), maxLine)
+	var events []event.Event
+	skipped, problem := 0, ""
+	for lines.Scan() {
+		text := strings.TrimSpace(lines.Text())
+		if text == "" {
+			continue
+		}
+		e, err := parse(text)
+		if err != nil {
+			skipped++
+			problem = err.Error()
+			continue
+		}
+		e.Host = host
+		events = append(events, e)
+	}
+	if err := lines.Err(); err != nil {
+		var tooBig *http.MaxBytesError
+		if errors.As(err, &tooBig) || errors.Is(err, bufio.ErrTooLong) {
+			refuse(w, http.StatusRequestEntityTooLarge, "send at most 1 MiB at a time, in lines of up to 64 KiB")
+			return
+		}
+		if !errors.Is(err, io.ErrUnexpectedEOF) {
+			slog.Warn("could not read a batch of logs", "from", from, "error", err)
+		}
+		refuse(w, http.StatusBadRequest, "the body could not be read")
+		return
+	}
+	if err := cfg.Store.Receive(r.Context(), events, from, host, skipped); err != nil {
+		slog.Error("could not store received logs", "from", from, "error", err)
+		refuse(w, http.StatusInternalServerError, "try again later")
+		return
+	}
+	answer(w, http.StatusOK, map[string]any{"stored": len(events), "skipped": skipped, "problem": problem})
+}
+
+func refuse(w http.ResponseWriter, code int, why string) {
+	answer(w, code, map[string]string{"error": why})
+}
+
+func answer(w http.ResponseWriter, code int, body any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(code)
+	if err := json.NewEncoder(w).Encode(body); err != nil {
+		slog.Warn("could not write a response", "error", err)
+	}
+}

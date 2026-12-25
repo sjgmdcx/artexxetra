@@ -150,6 +150,14 @@ var migrations = []string{
 		note      TEXT NOT NULL,
 		recorded  INTEGER NOT NULL
 	);`,
+
+	// Senders are the machines that may send us their logs. Only a hash of each
+	// token is kept.
+	`CREATE TABLE senders (
+		name    TEXT PRIMARY KEY,
+		token   BLOB NOT NULL UNIQUE,
+		created INTEGER NOT NULL
+	) WITHOUT ROWID;`,
 }
 
 // Store is safe for use by several goroutines, and by several processes.
@@ -258,33 +266,60 @@ func (s *Store) Logs(ctx context.Context) ([]Log, error) {
 // restart neither loses nor repeats a line.
 func (s *Store) Add(ctx context.Context, events []event.Event, l Log) error {
 	return s.write(ctx, func(tx *sql.Tx) error {
-		insert, err := tx.PrepareContext(ctx, "INSERT INTO events (time, kind, source, host, user, path, status, details) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-		if err != nil {
+		if err := insert(ctx, tx, events); err != nil {
 			return err
 		}
-		defer insert.Close()
-		for _, e := range events {
-			var path, status any
-			var details any = struct{}{}
-			if e.Web != nil {
-				path, status, details = e.Web.Path, e.Web.Status, e.Web
-			}
-			if e.App != nil {
-				path, details = e.App.Path, e.App
-			}
-			raw, err := json.Marshal(details)
-			if err != nil {
-				return err
-			}
-			source := e.Source.As16()
-			if _, err := insert.ExecContext(ctx, e.Time.UnixMicro(), e.Kind, source[:], e.Host, e.User, path, status, string(raw)); err != nil {
-				return err
-			}
-		}
-		_, err = tx.ExecContext(ctx, "INSERT OR REPLACE INTO logs (file, host, offset, head, stored, skipped) VALUES (?, ?, ?, ?, ?, ?)",
+		_, err := tx.ExecContext(ctx, "INSERT OR REPLACE INTO logs (file, host, offset, head, stored, skipped) VALUES (?, ?, ?, ?, ?, ?)",
 			l.File, l.Host, l.Offset, l.Head, l.Stored, l.Skipped)
 		return err
 	})
+}
+
+// Receive saves events that were sent to us, and counts them against the name
+// they were sent under.
+func (s *Store) Receive(ctx context.Context, events []event.Event, from, host string, skipped int) error {
+	return s.write(ctx, func(tx *sql.Tx) error {
+		if err := insert(ctx, tx, events); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, `INSERT INTO logs (file, host, offset, head, stored, skipped) VALUES (?, ?, 0, NULL, ?, ?)
+			ON CONFLICT (file) DO UPDATE SET stored = stored + excluded.stored, skipped = skipped + excluded.skipped`,
+			from, host, len(events), skipped)
+		return err
+	})
+}
+
+func insert(ctx context.Context, tx *sql.Tx, events []event.Event) error {
+	statement, err := tx.PrepareContext(ctx, "INSERT INTO events (time, kind, source, host, user, path, status, details) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+	if err != nil {
+		return err
+	}
+	defer statement.Close()
+	for _, e := range events {
+		var path, status any
+		var details any = struct{}{}
+		if e.Web != nil {
+			path, status, details = e.Web.Path, e.Web.Status, e.Web
+		}
+		if e.App != nil {
+			path, details = e.App.Path, e.App
+		}
+		if e.Activity != nil {
+			details = e.Activity
+			if e.Activity.Path != "" {
+				path = e.Activity.Path
+			}
+		}
+		raw, err := json.Marshal(details)
+		if err != nil {
+			return err
+		}
+		source := e.Source.As16()
+		if _, err := statement.ExecContext(ctx, e.Time.UnixMicro(), e.Kind, source[:], e.Host, e.User, path, status, string(raw)); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Prune deletes events from before t.
@@ -371,6 +406,8 @@ func (s *Store) Search(ctx context.Context, q Query) ([]event.Event, error) {
 			err = json.Unmarshal(details, &e.Web)
 		case event.KindApp:
 			err = json.Unmarshal(details, &e.App)
+		case event.KindHost:
+			err = json.Unmarshal(details, &e.Activity)
 		}
 		if err != nil {
 			return nil, err
@@ -416,8 +453,12 @@ func (s *Store) link(ctx context.Context, e *event.Event) error {
 	return nil
 }
 
+// address reads a stored source. An event with no source is stored as all zeros.
 func address(raw []byte) netip.Addr {
 	a, _ := netip.AddrFromSlice(raw)
+	if a == netip.IPv6Unspecified() {
+		return netip.Addr{}
+	}
 	return a.Unmap()
 }
 

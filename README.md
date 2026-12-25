@@ -15,7 +15,7 @@ A security platform in two areas. The offensive area is ARTEX, which shows what 
 
 ## Architecture
 
-One Go service with a React console, listening on the local machine only. It reads web and application logs, finds attacks, groups them into alerts and replays ARTEX runs against what we saw. ARTEX is a separate service: its code is linked at an approved release and never imported.
+One Go service with a React console. The console listens on the local machine only, and other machines can send logs to a separate address over TLS. It reads web, application and host logs, finds attacks, groups them into alerts and replays ARTEX runs against what we saw. ARTEX is a separate service: its code is linked at an approved release and never imported.
 
 The diagrams show the code as of 25 December 2026. Solid boxes are built and dashed ones are planned. Nothing is deployed yet.
 
@@ -110,9 +110,56 @@ Fields not listed here, including any password, are never stored. A session is s
 
 Sign-in logs in other formats, such as from SSH or an identity provider, are not read yet.
 
+## Collect host and outbound logs
+
+Web logs show the attempt. These show whether it worked. Write one JSON object per line for each program that starts, file it writes, name it looks up and connection it makes:
+
+```json
+{"time": "2026-12-24T19:13:12Z", "type": "process", "program": "/bin/sh", "parent": "/usr/sbin/php-fpm", "command": "sh -c id", "account": "www-data"}
+{"time": "2026-12-24T19:13:12Z", "type": "file", "program": "php-fpm", "file": "/srv/www/upload/x.php"}
+{"time": "2026-12-24T19:13:13Z", "type": "dns", "program": "php-fpm", "name": "callback.example"}
+{"time": "2026-12-24T19:13:13Z", "type": "connect", "program": "php-fpm", "address": "192.0.2.9", "port": 443, "name": "callback.example"}
+```
+
+`time`, `type` and `program` are always required. `file` events need `file`, `dns` events need `name` and `connect` events need `address`. `parent`, `command`, `account`, `port` and a connection's `name` are optional, but the rules are better with `parent`.
+
+**We don't ship a collector.** Something on the machine has to write these lines, from auditd, eBPF, Sysmon for Linux or similar. Those formats are not read directly yet.
+
+For this machine, name it and give the file:
+
+```bash
+bin/artexxetra -host-log web1=/var/log/web1-events.jsonl -serves web1=shop.example
+```
+
+`-serves` says which sites a machine runs, so that what a program did can be matched to the web request before it.
+
+### Send logs from other machines
+
+Senders use a separate address, over TLS only, and each needs its own token. The console stays on this machine.
+
+```bash
+openssl req -x509 -newkey rsa:3072 -nodes -days 365 -keyout intake.key -out intake.crt \
+  -subj /CN=artexxetra -addext "subjectAltName=DNS:artexxetra.internal"
+chmod 600 intake.key
+bin/artexxetra add-sender web1
+bin/artexxetra -intake-addr :8443 -intake-cert intake.crt -intake-key intake.key -serves web1=shop.example
+```
+
+Use your machine's own name in place of `artexxetra.internal`. `add-sender` shows the token once. Running it again replaces the token, and `remove-sender web1` stops the machine sending.
+
+On the sending machine, copy `intake.crt`, put the header in a file that only you can read, and post batches of up to 1 MiB:
+
+```bash
+printf 'Authorization: Bearer %s\n' "$TOKEN" > artexxetra.header && chmod 600 artexxetra.header
+curl --cacert intake.crt -H @artexxetra.header --data-binary @events.jsonl https://artexxetra.internal:8443/intake/host
+curl --cacert intake.crt -H @artexxetra.header --data-binary @access.log https://artexxetra.internal:8443/intake/web/shop.example
+```
+
+`/intake/app/SITE` takes application logs the same way. A machine's host events are always filed under its own name, and it can only send web and application logs for sites given to it with `-serves`. A batch is stored whole or not at all. Sending the same batch twice stores it twice. A machine with a stolen token can send false events, so remove it if you lose one.
+
 ## Search the events
 
-Search the events through the API, newest first. All filters are optional, including `kind=app` and `account=sam`:
+Search the events through the API, newest first. All filters are optional, including `kind=app`, `kind=host` and `account=sam`:
 
 ```bash
 curl 'http://127.0.0.1:8080/api/events?host=shop.example&source=192.0.2.0/24&path=/admin&from=2026-12-24T18:00:00Z&to=2026-12-24T19:00:00Z'

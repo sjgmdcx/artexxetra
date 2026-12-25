@@ -80,6 +80,7 @@ function Activity() {
     <>
       <h1>Activity</h1>
       <AppEvents />
+      <HostEvents />
       <Runs />
       <Logs />
     </>
@@ -111,6 +112,50 @@ function AppEvents() {
                   "No matching web request."
                 )}
               </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+type HostEvent = {
+  id: number;
+  time: string;
+  host: string;
+  activity: { type: string; program: string; parent?: string; command?: string; file?: string; name?: string; address?: string; port?: number };
+};
+
+function did({ activity: a }: HostEvent) {
+  switch (a.type) {
+    case "process":
+      return `started by ${a.parent || "an unknown program"}: ${a.command || a.program}`;
+    case "file":
+      return `wrote ${a.file}`;
+    case "dns":
+      return `looked up ${a.name}`;
+    default:
+      return `connected to ${a.name ? `${a.name} (${a.address})` : a.address}${a.port ? ` port ${a.port}` : ""}`;
+  }
+}
+
+function HostEvents() {
+  const { data, failed } = useApi<{ events: HostEvent[] }>("/api/events?kind=host&limit=50");
+  const events = data?.events;
+  return (
+    <section className="panel">
+      <h2>Host and outbound events</h2>
+      {failed && <p>The ARTEXXETRA service did not answer. Check that it is running.</p>}
+      {events?.length === 0 && <p>None collected yet. Start the service with -host-log, or have a machine send its events.</p>}
+      {events && events.length > 0 && (
+        <ul className="events" tabIndex={0} aria-label="Host and outbound events">
+          {events.map((e) => (
+            <li key={e.id}>
+              <p className="long">
+                <b>{e.host}</b>: <span className="mono">{e.activity.program}</span> {did(e)}
+              </p>
+              <p>{new Date(e.time).toLocaleString()}</p>
             </li>
           ))}
         </ul>
