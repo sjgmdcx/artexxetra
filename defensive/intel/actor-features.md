@@ -1,0 +1,32 @@
+# Added behaviour, and what we would see
+
+Checked 25 December 2026. "Planned" means a backlog issue exists, not that we detect it.
+
+| Added | What a defender sees | Seen in attacks? | Our cover |
+| --- | --- | --- | --- |
+| Proxy rotation, User-Agent rotation, paced traffic, browser TLS impersonation | One campaign spread thinly over many addresses, looking like browsers | Actors swap User-Agents (FBI) and fall back to open proxies (Wiz, via Google). The rest only shown in public builds | **Gap: #61** |
+| Cloud playbooks and key abuse | Web shell, then bursts of cloud API calls | Yes: AntiFox, several actors | **Gap: #63** |
+| Credential theft and cracking (mimikatz, browser stealers, Responder, hydra, hashcat) | New processes on hosts, password sprays, DPAPI and browser store reads | Credential theft yes. These bundled tools only shown in public builds | Planned: #35, #37, #45. Host process detail needs checking in 3.1 |
+| Web shells and encrypted implants | Web server writes a script file or starts a shell | Yes | Planned: #39 |
+| Extra backdoors and C2 (AdaptixC2, vshell, WISP, BLOODALCHEMY, ZQAgent) | Unexpected outbound connections, new services, new SSH keys | Yes, deployed alongside ARTEX rather than built in | Planned: #38 |
+| Tunnels (chisel, ligolo-ng, frp) | Long outbound connections, new listeners | Only shown in public builds | Planned: #38 |
+| New CVEs pushed into running tasks, saved exploits reused | New exploits tried soon after publication | Only shown in public builds | Planned: #49 |
+| Fast rewriting after a block | New variants of a blocked request within minutes | Yes (Eye Security) | Partly #33, #40 |
+| Android and binary analysis | Mostly offline work on your app files. Little to see | One operator | Not covered |
+
+Sources: [Upwind](https://www.upwind.io/research/artex-dissecting-the-ai-pentest-agent-attackers-adopted), [Google and Mandiant](https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks), [FBI](https://www.ic3.gov/PSA/2026/PSA261205), [ThreatDefence](https://threatdefence.com/article/artex-agentic-attack-framework-detection-hunting), [Gurucul](https://gurucul.com/latest-threats/artex-leads-to-persistent-zqagent-backdoor/), [Sophos](https://www.sophos.com/en-us/blog/backstage-at-an-artex-financial-campaign).
+
+## Known marks
+
+For tripwires only. The operator or the model chooses most of these, so a miss proves nothing.
+
+| Where | Mark |
+| --- | --- |
+| User-Agent | `artex-enrich/1.0`, `antifox-enrich/1.0`, `antifox-selfupdate`, `scopeweaver`, `artex-auth-pentest`, `Mozilla/5.0 (spa-api-recon)`, `Mozilla/5.0 (artex-recon)` |
+| Request header | `X-ARTX-KEY` |
+| Files on a web server | `artex-probe-*`, `pwn*.aspx`, `artx_s5.php`, `cl1217.jsp`, `f1219a.jsp`, `z1219.jsp` |
+| Accounts | names containing `ArtexProbe`, `qa_probe_*` |
+
+From [ThreatDefence](https://threatdefence.com/article/artex-agentic-attack-framework-detection-hunting), [Google and Mandiant](https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks) and [Unit 42](https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-15-ARTEX-use-in-CL-CRI-1331-activity.txt).
+
+The community list [dale-sapalonah/artex-threat-intel](https://github.com/dale-sapalonah/artex-threat-intel) collects many more indicators. It is one anonymous maintainer's work, so check a claim against its source before relying on it.

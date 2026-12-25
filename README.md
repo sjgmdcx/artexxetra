@@ -197,6 +197,10 @@ Set up the board before the first run, because GitHub does not add existing issu
 
 A code agent can work from these issues. Its rules are in [AGENTS.md](AGENTS.md).
 
+### Threat reports
+
+Threat actors modify ARTEX, and most of their versions are private. A second check, also on Monday, Wednesday and Friday, reads published security reports and lists new ones in a `Check threat reports:` issue. What is known so far, and what this can't see, is in [defensive/intel](defensive/intel/README.md).
+
 ## Licence
 
 [AGPL-3.0](LICENSE). ARTEX is AGPL-3.0 and keeps its own notices. The fonts in `src/brand/fonts` use the SIL Open Font Licence.
