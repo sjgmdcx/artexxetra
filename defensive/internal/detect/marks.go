@@ -12,8 +12,8 @@ import (
 )
 
 // Some operators leave the default names of their ARTEX build in place. These
-// are the names reported from intrusions and modified builds, listed with their
-// sources in defensive/intel/actor-features.md. A match is a strong lead. No
+// are the names reported from intrusions and modified builds, or found in
+// ARTEX's own source, listed with their sources in defensive/intel/actor-features.md. A match is a strong lead. No
 // match means nothing, because every one is easy to change, so these rules sit
 // beside the behaviour rules and never replace them.
 //
@@ -35,7 +35,9 @@ var (
 	// Each is matched anywhere in the User-Agent, whatever its case.
 	markAgents = []string{"artex-enrich/", "antifox-enrich/", "antifox-selfupdate", "scopeweaver",
 		"artex-auth-pentest", "(spa-api-recon)", "(artex-recon)",
-		"norma/", "hexstrike-http-framework/", "(compatible exploit)"}
+		"norma/", "hexstrike-http-framework/", "(compatible exploit)",
+		// ARTEX main checks a banned site again with this one.
+		"artex-health-check"}
 	// HexStrike's test for script injection, matched in the path or query.
 	markPayload = "hexstrikexsstest"
 	// Names of files on a web server, matched against a whole part of the path.

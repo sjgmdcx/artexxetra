@@ -573,7 +573,7 @@ Some operators leave their build's default names in place. Four rules flag names
 
 | Rule | Fires on | Read from |
 | --- | --- | --- |
-| Name of a known attack tool (ATT&CK T1595) | A User-Agent such as `artex-enrich/1.0`, `scopeweaver`, `norma/` or HexStrike's | Web logs |
+| Name of a known attack tool (ATT&CK T1595) | A User-Agent such as `artex-enrich/1.0`, `scopeweaver`, `norma/` or HexStrike's, or `artex-health-check`, which unreleased ARTEX sends when it checks again on a site that banned it | Web logs |
 | Test text from an attack tool (T1595.002) | HexStrike's script injection test, `hexstrikeXSSTest`, in an address | Web logs |
 | File name reported from ARTEX attacks (high, T1505.003) | A request for a file such as `artx_s5.php`, `artex-probe-*` or `pwn*.aspx` | Web logs |
 | Account name reported from ARTEX attacks (high, T1078) | A name holding `ArtexProbe` or starting `qa_probe_` | Application and SSH sign-ins |

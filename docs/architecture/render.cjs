@@ -130,7 +130,6 @@ const pages = {
       )) +
       gap +
       zone("Next", stack(
-        box("More from ARTEX and similar tools", "Further marks and changes to existing rules", "plan"),
       ), "plan"),
   ],
 
