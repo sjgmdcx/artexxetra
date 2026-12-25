@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"net/netip"
 	"time"
+
+	"github.com/sjgmdcx/artexxetra/defensive/internal/event"
 )
 
 // Record is one event as the rules see it.
@@ -67,7 +69,11 @@ func (s *Store) Records(ctx context.Context, q Records) ([]Record, error) {
 		query += "0"
 	}
 	query += " AS found FROM events"
-	if q.Source.IsValid() {
+	// An audit log's account has its own index.
+	account := (q.Kind == string(event.KindCloud) || q.Kind == "db") && q.Host != "" && q.User != ""
+	if account {
+		query += " INDEXED BY events_account"
+	} else if q.Source.IsValid() {
 		// Otherwise SQLite may read everything in the time range to find one address.
 		query += " INDEXED BY events_source"
 	}
@@ -96,11 +102,17 @@ func (s *Store) Records(ctx context.Context, q Records) ([]Record, error) {
 		first, last := sourceRange(q.Source)
 		add("source BETWEEN ? AND ?", first, last)
 	}
-	if q.User != "" {
-		add("+user = ?", q.User)
-	}
-	if q.Host != "" {
-		add("+host = ?", q.Host)
+	if account {
+		add("kind IN ('cloud', 'db')") // as the index says
+		add("host = ?", q.Host)
+		add("user = ?", q.User)
+	} else {
+		if q.User != "" {
+			add("+user = ?", q.User)
+		}
+		if q.Host != "" {
+			add("+host = ?", q.Host)
+		}
 	}
 	if q.MissingOnly {
 		add(`source IN (SELECT source FROM events WHERE host = ? AND time BETWEEN ? AND ? AND status IN (404, 410))`,

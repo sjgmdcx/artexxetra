@@ -48,6 +48,21 @@ func cloudRules() []Rule {
 	}
 }
 
+// cloudLoad reads an identity's history only for the rules, and the calls, that
+// need it.
+func cloudLoad(r Rule, fresh []store.Record, read func(time.Time) ([]store.Record, error)) ([]store.Record, error) {
+	switch {
+	case r.Kind == cloudRefused:
+		if !slices.ContainsFunc(fresh, func(e store.Record) bool { return e.Result == event.Denied }) {
+			return nil, nil
+		}
+		return read(fresh[0].Time.Add(-time.Duration(r.Window) * time.Second))
+	case r.Kind == cloudNewCredential && !slices.ContainsFunc(fresh, func(e store.Record) bool { return slices.Contains(makesCredential, e.Action) }):
+		return nil, nil
+	}
+	return read(time.Time{})
+}
+
 // cloudEpisodes judges one identity's calls, which must be in time order.
 func cloudEpisodes(r Rule, learned time.Time, events []store.Record) []episode {
 	places, actions := map[netip.Prefix]bool{}, map[string]bool{}
@@ -110,7 +125,7 @@ func init() {
 	} {
 		kinds[id] = kind{counted: counted}
 		queryRules[id] = func(ctx context.Context, s *store.Store, r Rule) error {
-			return checkHistory(ctx, s, r, event.KindCloud, cloudEpisodes)
+			return checkHistory(ctx, s, r, event.KindCloud, cloudLoad, cloudEpisodes)
 		}
 	}
 }

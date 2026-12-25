@@ -210,6 +210,9 @@ var migrations = []string{
 		finished INTEGER,
 		PRIMARY KEY (run, finding)
 	) WITHOUT ROWID;`,
+
+	// Rules on audit logs read one account's history at a time.
+	`CREATE INDEX events_account ON events (host, user, time) WHERE kind IN ('cloud', 'db');`,
 }
 
 // Store is safe for use by several goroutines, and by several processes.
