@@ -36,8 +36,8 @@ func (s Sites) of(machine string) []string {
 type hostRule struct {
 	// match returns what the program did, in words, when the rule is concerned.
 	match func(ctx context.Context, s *store.Store, r Rule, e store.HostEvent) (string, bool, error)
-	// needsRequest drops an event that no web request came just before.
-	needsRequest bool
+	// alone says an event counts with no web request near it. Nil means none does.
+	alone func(store.HostEvent) bool
 	// key names what to keep flagging once it has been flagged, when the rule
 	// remembers what is usual.
 	key     func(store.HostEvent) string
@@ -97,7 +97,7 @@ func checkHost(ctx context.Context, s *store.Store, rule Rule, sites Sites) erro
 						return err
 					}
 				}
-				if request != nil || !look.needsRequest {
+				if request != nil || look.alone != nil && look.alone(e) {
 					if err := saveHost(ctx, s, rule, look, e, did, request); err != nil {
 						return err
 					}

@@ -277,6 +277,21 @@ The alert goes to the source of the closest web request. On a busy site that is 
 
 Events are judged a minute after they happen, to let the web log arrive, so send web logs at least that often and before host events. Whatever a machine did while the rule was learning counts as usual, including an attack. A server whose destinations change often, such as one behind a content network with no `name` on its connections, will raise false alarms. To test in a lab, set the learning days to 0 or let it learn first. Tested on constructed data only, not in a lab run.
 
+### Server takeover
+
+Two more rules read host events. Each is tied to the closest web request within 30 seconds:
+
+| Rule | Fires on |
+| --- | --- |
+| Web server started a shell (critical, ATT&CK T1059.004) | A program that serves the web starting a shell, or `id`, `whoami`, `uname`, `curl`, `wget`, `nc` and the like |
+| Web server wrote a file it can run (high, T1505.003) | A program that serves the web writing a script, such as a `.php` or `.jsp` file |
+
+Web servers such as NGINX, Apache and PHP-FPM count at any time. Runtimes that also run deployment tools, such as Python, Node and Java, count only with a web request near, so a deployment during busy hours can still set them off. Deployments and scheduled jobs run by other programs stay quiet.
+
+An application that shells out by design, such as to convert images, will raise this. List its command as expected on the Rules page, such as `sh -c convert /srv/uploads/*`. An entry ending in `*` matches a start, so keep it as long as you can: an attacker who can add to the end of such a command would be let through.
+
+A program run directly by the application, without a shell and not on the list, is not seen, nor is code that runs inside the web server itself. Tested on constructed data only, not in a lab run.
+
 ## ATT&CK coverage
 
 **Coverage**, in the Defensive area, lists the MITRE ATT&CK techniques we refer to, the rules that are on for each, and the latest result of testing it. A result is something a person records after an imported lab run: blocked, detected, logged only or missed. Having a rule never counts as a result, so a technique reads **Not tested** until someone has tried it.

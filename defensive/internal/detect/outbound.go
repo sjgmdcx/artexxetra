@@ -110,8 +110,8 @@ func init() {
 		}
 	}
 	for id, rule := range map[string]hostRule{
-		newDestination: {match: outbound(false), needsRequest: true, counted: "connections or lookups to somewhere new"},
-		metadataAccess: {match: outbound(true), needsRequest: true, counted: "requests for cloud metadata"},
+		newDestination: {match: outbound(false), counted: "connections or lookups to somewhere new"},
+		metadataAccess: {match: outbound(true), counted: "requests for cloud metadata"},
 	} {
 		rule.key = usualKey
 		hostRules[id] = rule
