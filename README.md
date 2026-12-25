@@ -479,6 +479,8 @@ Three rules watch for an account reaching records that are not its own (ATT&CK T
 
 The application knows who owns a record and we don't, so the last two are inferences, and records that three or more accounts use are treated as shared. A record only counts as someone's if they used it within the window before. Colleagues who share a few records, and people who work through their own consecutive files, can set them off. List support and admin accounts under **Leave out these accounts** on the Rules page, or raise the limit.
 
+**One request tried under several identities** (high, ATT&CK T1078) fires when one address tries 3 records under more than one identity within 5 minutes, and someone is turned away each time. That is how a tool tests access control: as the owner, with no sign-in, then as other accounts. Log requests with no sign-in with an empty `account`, or this sees less. Where no `object` is logged, the method and path are used. A tester, or two people sharing one screen, can set it off.
+
 ### Password attacks
 
 Five rules read sign-ins, which are application events with the action `sign-in` (ATT&CK T1110):
