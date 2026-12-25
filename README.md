@@ -232,6 +232,37 @@ Four rules watch each identity, which is a user, or a role whatever its session:
 
 A deployment or scheduled job that does what it always does stays quiet from any address. An attacker who only does what the identity already does is missed, unless they do it in a burst from an identity that stays put. A brand-new identity has no past, so only refusals catch it. Tested on made-up records only.
 
+## Collect database logs
+
+Bulk theft from a database leaves no large trace in a web log. PostgreSQL 15 or later with the [pgAudit](https://github.com/pgaudit/pgaudit) extension is read. In `postgresql.conf`, then restart:
+
+```conf
+shared_preload_libraries = 'pgaudit'
+pgaudit.log = 'read, write, ddl'
+pgaudit.log_rows = on
+logging_collector = on
+log_destination = 'jsonlog'
+log_timezone = 'UTC'
+log_filename = 'postgresql'
+```
+
+Run `CREATE EXTENSION pgaudit;` once, then give the service the file, with a name for the server:
+
+```bash
+bin/artexxetra -db-log db1=/var/lib/postgresql/data/log/postgresql.json
+```
+
+Rotate it with logrotate, so that the name stays the same. Another machine can post lines to `/intake/db`, where they are filed under the sender's name. Lines pgAudit did not write are skipped and counted. Auditing every read makes large logs, and statements in them can hold personal data, so protect the file. We keep the command, table, row count and account, but no statement unless it reads like a ransom note.
+
+| Rule | Fires on | Within |
+| --- | --- | --- |
+| Database gave up far more records than usual (high, ATT&CK T1213) | An account reading 100,000 rows or more, from a new address or more than twice its usual biggest | 10 minutes |
+| Ransom note written into the database (critical, T1657) | A written or created text that asks for payment, or a table named like `readme_to_recover` | at once |
+
+The first rule waits 7 days from a server's first record. What an account usually reads is taken from records older than a day, back as far as events are kept, so a backup or report that runs less often than that may need leaving out, under **Rules**.
+
+A thief who reads no more than twice the usual, with the usual account from the usual place, is missed, as is one who spreads the reading over hours. A ransom note sent as a query parameter is only seen with `pgaudit.log_parameter = on`, which also logs every other parameter. Keep `pgaudit.log_relation` off, or joins are counted more than once. Tested on made-up records only.
+
 ## Collect firewall logs
 
 These show scans, which never reach a web log. Have your firewall log new incoming connections, then give the file to the service:

@@ -12,7 +12,7 @@ Checked 25 December 2026. "Planned" means a backlog issue exists, not that we de
 | Tunnels (chisel, ligolo-ng, frp) | Long outbound connections, new listeners | Only shown in public builds | Planned: #38 |
 | New CVEs pushed into running tasks, saved exploits reused | New exploits tried soon after publication | Only shown in public builds | Planned: #49 |
 | Fast rewriting after a block | New variants of a blocked request within minutes | Yes (Eye Security) | Partly #33, #40 |
-| Bulk database export, ransom note written into the database | Huge reads from one account, a new table or row demanding payment | Yes (Microsoft, 23 December) | **Gap: #65** |
+| Bulk database export, ransom note written into the database | Huge reads from one account, a new table or row demanding payment | Yes (Microsoft, 23 December) | Built #65, PostgreSQL with pgAudit only |
 | Credentials added to cloud apps and service principals, mailbox searches (framework not named) | Entra audit and sign-in logs, Graph activity logs | Yes (Microsoft, Storm-3429) | **Gap**: Entra logs are not read |
 | Android and binary analysis | Mostly offline work on your app files. Little to see | One operator | Not covered |
 
