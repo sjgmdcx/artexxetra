@@ -157,7 +157,7 @@ Web logs show the attempt. These show whether it worked. Write one JSON object p
 
 ### The collector
 
-`bin/artexxetra-collect` writes these lines from the Linux audit log. It needs auditd and root, and covers 64-bit programs. It reports programs that start, network connections and files written under your web roots. It does not see DNS lookups.
+`bin/artexxetra-collect` writes these lines from the Linux audit log. It needs auditd and root, and covers 64-bit programs. It reports programs that start, network connections, and files written under your web roots and in the places [an intruder changes](#what-an-intruder-does-next). It does not see DNS lookups.
 
 On the machine to watch, install auditd (`apk add audit`, `apt install auditd` or `dnf install audit`), then load the rules:
 
@@ -213,6 +213,20 @@ curl --cacert intake.crt -H @artexxetra.header --data-binary @access.log https:/
 ```
 
 `/intake/app/SITE` takes application logs the same way. A machine's host events are always filed under its own name, and it can only send web and application logs for sites given to it with `-serves`. A batch is stored whole or not at all. Sending the same batch twice stores it twice. A machine with a stolen token can send false events, so remove it if you lose one.
+
+### What an intruder does next
+
+These rules read the commands that programs were started with, and writes to the account, key, job, service and `sudo` files:
+
+| Rule | Fires on |
+| --- | --- |
+| Password or key file read (ATT&CK T1003.008) | `/etc/shadow`, private keys, cloud and Kubernetes credentials read by a copying or printing program, or a password cracking tool |
+| Something set to run again later (T1053.003) | A new or changed cron job, service or start-up script |
+| New way to sign in to a machine (T1098.004) | A new account, or a change to `authorized_keys`, `/etc/passwd` or the SSH server's settings |
+| New way to become root (T1548) | A setuid file, a powerful capability, a change to `sudoers`, or an account added to a group such as `sudo` or `docker` |
+| Logs or security tools wiped or stopped (T1070) | Removed logs or shell history, or auditd, syslog or our collector stopped |
+
+Package managers may add jobs, accounts and services. Administrators do some of these things too, so list what you expect under each rule. After updating the collector, load its rules again with `-print-rules`, and again when a user gains a first SSH key. A command a shell runs by itself, such as `history -c` typed at a prompt, starts no program and is not seen, and an attacker who installs a package to stay is missed. Linux only. Tested on made-up events, not in a lab.
 
 ## Search the events
 

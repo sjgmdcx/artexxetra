@@ -9,7 +9,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/netip"
+	"os"
 	"path"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -34,9 +36,46 @@ const (
 	maxCommand  = 4000
 )
 
+// Where an intruder sets up a way back in or takes more rights.
+var sensitive = []string{
+	"/etc/passwd", "/etc/sudoers", "/etc/sudoers.d/", "/etc/ssh/sshd_config", "/etc/ssh/sshd_config.d/",
+	"/etc/crontab", "/etc/cron.d/", "/etc/cron.daily/", "/etc/cron.hourly/", "/etc/cron.weekly/", "/etc/cron.monthly/",
+	"/etc/periodic/", "/var/spool/cron/", "/etc/systemd/system/", "/usr/local/lib/systemd/", "/etc/init.d/",
+	"/etc/local.d/", "/etc/rc.local", "/etc/profile", "/etc/profile.d/", "/etc/ld.so.preload",
+}
+
+// Watched returns which of the files and directories worth watching are on this
+// machine. A directory ends in a slash. root is the top of the file system, and
+// is only different in tests. auditd refuses a rule for a directory that is not
+// there, so a home that gains its first key later needs the rules loaded again.
+func Watched(root string) []string {
+	var found []string
+	for _, name := range sensitive {
+		// A file that does not exist yet can be watched if its directory does.
+		at := filepath.Join(root, name)
+		if !strings.HasSuffix(name, "/") {
+			at = filepath.Dir(at)
+		}
+		if info, err := os.Stat(at); err == nil && info.IsDir() {
+			found = append(found, name)
+		}
+	}
+	homes, _ := filepath.Glob(filepath.Join(root, "home", "*", ".ssh"))
+	for _, dir := range append([]string{filepath.Join(root, "root", ".ssh")}, homes...) {
+		if info, err := os.Lstat(dir); err != nil || !info.IsDir() {
+			continue
+		}
+		name, err := filepath.Rel(root, dir)
+		if err == nil && !strings.ContainsAny(name, " \t\r\n\"'") {
+			found = append(found, "/"+filepath.ToSlash(name)+"/")
+		}
+	}
+	return found
+}
+
 // Rules returns the audit rules the collector needs, with a watch on each web
-// root for files written there.
-func Rules(webRoots []string) (string, error) {
+// root for files written there, and on each of watched.
+func Rules(webRoots, watched []string) (string, error) {
 	var b strings.Builder
 	b.WriteString("# Audit rules for the ARTEXXETRA collector. They cover 64-bit programs.\n")
 	fmt.Fprintf(&b, "-a always,exit -F arch=b64 -S execve,execveat -F key=%s\n", keyExec)
@@ -46,6 +85,13 @@ func Rules(webRoots []string) (string, error) {
 			return "", fmt.Errorf("a web root must be a full path without spaces or quotes: %q", root)
 		}
 		fmt.Fprintf(&b, "-a always,exit -F arch=b64 -F dir=%s -F perm=wa -F success=1 -F key=%s\n", path.Clean(root), keyWrite)
+	}
+	for _, name := range watched {
+		field := "path"
+		if strings.HasSuffix(name, "/") {
+			field = "dir"
+		}
+		fmt.Fprintf(&b, "-a always,exit -F arch=b64 -F %s=%s -F perm=wa -F success=1 -F key=%s\n", field, path.Clean(name), keyWrite)
 	}
 	return b.String(), nil
 }
