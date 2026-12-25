@@ -2,6 +2,9 @@ package audit
 
 import (
 	"encoding/hex"
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -131,13 +134,37 @@ func TestUnfinished(t *testing.T) {
 }
 
 func TestRules(t *testing.T) {
-	rules, err := Rules([]string{"/var/www/"})
+	rules, err := Rules([]string{"/var/www/"}, []string{"/etc/passwd", "/etc/cron.d/"})
 	if err != nil || !strings.Contains(rules, "-F dir=/var/www -F perm=wa") {
 		t.Fatal(rules, err)
 	}
 	for _, bad := range []string{"www", "/var/www -S all", "/a\n-D"} {
-		if _, err := Rules([]string{bad}); err == nil {
+		if _, err := Rules([]string{bad}, nil); err == nil {
 			t.Errorf("accepted %q", bad)
 		}
+	}
+}
+
+func TestWatchedNamesOnlyWhatIsThere(t *testing.T) {
+	root := t.TempDir()
+	for _, dir := range []string{"etc/cron.d", "root/.ssh", "home/sam/.ssh", "home/odd name/.ssh"} {
+		if err := os.MkdirAll(filepath.Join(root, dir), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got := Watched(root)
+	for _, want := range []string{"/etc/passwd", "/etc/cron.d/", "/root/.ssh/", "/home/sam/.ssh/"} {
+		if !slices.Contains(got, want) {
+			t.Errorf("%s is not watched: %v", want, got)
+		}
+	}
+	for _, not := range []string{"/etc/sudoers.d/", "/var/spool/cron/", "/home/odd name/.ssh/"} {
+		if slices.Contains(got, not) {
+			t.Errorf("%s is watched", not)
+		}
+	}
+	rules, err := Rules(nil, got)
+	if err != nil || !strings.Contains(rules, "-F path=/etc/passwd ") || !strings.Contains(rules, "-F dir=/etc/cron.d ") {
+		t.Fatal(rules, err)
 	}
 }
