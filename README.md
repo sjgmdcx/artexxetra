@@ -22,7 +22,7 @@ The diagrams show the code as of 25 December 2026. Solid boxes are built and das
 <details>
 <summary>Inside Defensive: from a log line to an alert, a response and a test</summary>
 
-<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 69 built-in rules. Alerts are linked into attacks and a person can block or contain. Replay, retests, coverage, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
+<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 70 built-in rules. Alerts are linked into attacks and a person can block or contain. Replay, retests, coverage, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
 
 </details>
 
@@ -494,6 +494,8 @@ Two rules notice someone working out what an API offers (ATT&CK T1595.002). Each
 | Trying methods an API refuses | 6 different pairs of method and address answered with 405 or 501 |
 
 Reading documents that are there never counts, so developers and their tools stay quiet. A site that answers every unknown method with 404 or 200 gives the second rule nothing to see. A schema question sent in a request body does not show in a web log.
+
+**Probing what an API accepts** (low) fires when one address has 12 `POST`, `PUT` or `PATCH` requests to one path refused with 400 or 422 within 5 minutes. That is how a tool learns which fields and types an API takes. If the log has `contentLength`, as in the JSON format above, the bodies must also come in 4 or more lengths, so a broken client repeating one request stays quiet. Without it, such a client sets the rule off.
 
 ### Injection probing
 
