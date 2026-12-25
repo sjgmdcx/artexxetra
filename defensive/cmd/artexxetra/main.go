@@ -23,6 +23,7 @@ import (
 	"github.com/sjgmdcx/artexxetra/defensive/internal/cloudlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/dblog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/detect"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/entralog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/event"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/hostlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/httpapi"
@@ -74,6 +75,7 @@ func serve() error {
 	logFlag(logs, "ssh-log", "this machine's system log with SSH sign-ins, as machine=file. Repeat it for more logs", sshlog.Parse)
 	logFlag(logs, "cloud-log", "AWS CloudTrail records in JSON lines, as account=file. Repeat it for more logs", cloudlog.Parse)
 	logFlag(logs, "ad-log", "domain controller Security events in JSON lines, as domain=file. Repeat it for more logs", adlog.Parse)
+	logFlag(logs, "m365-log", "Microsoft 365 sign-in and audit records in JSON lines, as tenant=file. Repeat it for more logs", entralog.Parse)
 	logFlag(logs, "k8s-log", "Kubernetes audit log, as cluster=file. Repeat it for more logs", cloudlog.ParseKubernetes)
 	logFlag(logs, "db-log", "PostgreSQL JSON log with pgAudit entries, as server=file. Repeat it for more logs", dblog.Parse)
 	flag.Func("net-log", "firewall or network flow log to collect. Repeat it for more logs", func(value string) error {

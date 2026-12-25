@@ -317,6 +317,27 @@ Sign-ins feed the [password rules](#password-attacks). These rules are for the d
 
 Leave out your directory sync account from the replication rule. Reads of groups and accounts over LDAP are not in these logs by default, so mapping the domain that way is not seen. Tested on made-up events only, not on a domain.
 
+## Watch Microsoft 365
+
+A stolen or phished Microsoft 365 account never touches your servers. Give the service Entra sign-in and audit records, and unified audit log records, one JSON object per line, as Microsoft Graph, a diagnostic export or the Management Activity API writes them:
+
+```bash
+bin/artexxetra -m365-log contoso=/var/log/m365.jsonl
+```
+
+Fetching them is up to you, with whatever already exports your logs. A shipper on another machine can post the lines to `/intake/m365`, where they are filed under the sender's name. Sign-ins, consent to applications, new application secrets and mail forwarding changes are read. Everything else is counted as skipped and not stored.
+
+Sign-ins feed the [password rules](#password-attacks), so sprays and guessing are found as on your own applications. These rules are for the rest:
+
+| Rule | Fires on |
+| --- | --- |
+| Sign-in with a device code (ATT&CK T1528) | A successful sign-in by typed code, the usual trick in device code phishing |
+| Consent given to an application (T1528) | Any consent |
+| Secret or certificate added to an application (T1098.001) | A new credential on an application or service principal |
+| Mail set to forward or redirect (T1114.003) | An inbox rule or mailbox setting that sends mail on |
+
+Meeting room screens and command line tools sign in by device code too, and many consents are honest, so leave out the accounts you expect. Forwarding inside your own organisation is flagged as well. The record formats come from Microsoft's documentation and public detections. None was tried on a real tenant.
+
 ## Collect database logs
 
 Bulk theft from a database leaves no large trace in a web log. PostgreSQL 15 or later with the [pgAudit](https://github.com/pgaudit/pgaudit) extension is read. In `postgresql.conf`, then restart:
