@@ -98,3 +98,30 @@ func (s *Store) Flag(ctx context.Context, rule, machine, key string) error {
 	_, err := s.db.ExecContext(ctx, "UPDATE usual SET flagged = 1 WHERE rule = ? AND machine = ? AND key = ?", rule, machine, key)
 	return err
 }
+
+// Seen is something a rule has remembered.
+type Seen struct {
+	Machine, Key string
+	First        time.Time
+}
+
+// Remembered returns what a rule first saw between two times.
+func (s *Store) Remembered(ctx context.Context, rule string, from, to time.Time) ([]Seen, error) {
+	rows, err := s.db.QueryContext(ctx, "SELECT machine, key, first FROM usual WHERE rule = ? AND first BETWEEN ? AND ? ORDER BY first, machine, key",
+		rule, from.UnixMicro(), to.UnixMicro())
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var seen []Seen
+	for rows.Next() {
+		var r Seen
+		var first int64
+		if err := rows.Scan(&r.Machine, &r.Key, &first); err != nil {
+			return nil, err
+		}
+		r.First = time.UnixMicro(first).UTC()
+		seen = append(seen, r)
+	}
+	return seen, rows.Err()
+}

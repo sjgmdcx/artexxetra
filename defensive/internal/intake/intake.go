@@ -18,6 +18,7 @@ import (
 	"github.com/sjgmdcx/artexxetra/defensive/internal/event"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/hostlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/netlog"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/sshlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/store"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/weblog"
 )
@@ -52,6 +53,9 @@ func New(cfg Config) http.Handler {
 			cfg.receive(w, r, sender+" ("+kind+" "+site+")", site, parse)
 		}))
 	}
+	mux.HandleFunc("POST /intake/ssh", cfg.as(func(w http.ResponseWriter, r *http.Request, sender string) {
+		cfg.receive(w, r, sender+" (ssh)", sender, sshlog.Parse)
+	}))
 	// A firewall's log covers connections to many places, so it is filed under
 	// the network, with no site to check.
 	mux.HandleFunc("POST /intake/net", cfg.as(func(w http.ResponseWriter, r *http.Request, sender string) {

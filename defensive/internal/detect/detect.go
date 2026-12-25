@@ -46,6 +46,8 @@ func Check(ctx context.Context, s *store.Store, sites Sites) error {
 			continue
 		}
 		switch {
+		case queryRules[rule.Kind] != nil:
+			err = queryRules[rule.Kind](ctx, s, rule)
 		case rule.onHost():
 			err = checkHost(ctx, s, rule, sites)
 		case rule.Kind == KindPaths:

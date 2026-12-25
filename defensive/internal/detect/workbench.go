@@ -259,7 +259,7 @@ func Try(ctx context.Context, s *store.Store, r Rule, t Traffic) (*Result, error
 		return nil, InputError{err.Error()}
 	}
 	if r.fixed() {
-		return nil, InputError{"Rules on host events and decoys can't be tried on traffic."}
+		return nil, InputError{"This rule can't be tried on traffic."}
 	}
 	events, attack, warnings, err := t.load(ctx, s, r)
 	if err != nil {

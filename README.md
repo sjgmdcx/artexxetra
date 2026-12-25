@@ -127,7 +127,9 @@ To catch forged tokens, also log each token you refuse, with `action` set to `to
 
 Fields not listed here, including any password, are never stored. A session is stored only as a fingerprint. Secrets in the other fields, and in web log addresses, are masked before storage. Masking goes by names and known shapes, so don't rely on it: keep secrets out of your logs.
 
-Sign-in logs in other formats, such as from SSH or an identity provider, are not read yet.
+SSH sign-ins are read from the system log with `-ssh-log web1=/var/log/auth.log` (`/var/log/messages` on Alpine), or posted to `/intake/ssh`. Logs from an identity provider are not read yet.
+
+SSH and application sign-ins, together with web logs, also drive the rule for stolen credentials: a sign-in from a new place within seven days of a secrets file, such as `.env`, being served.
 
 ## Collect host and outbound logs
 
