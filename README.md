@@ -22,7 +22,7 @@ The diagrams show the code as of 25 December 2026. Solid boxes are built and das
 <details>
 <summary>Inside Defensive: from a log line to an alert, a response and a test</summary>
 
-<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 67 built-in rules. Alerts are linked into attacks and a person can block or contain. Replay, retests, coverage, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
+<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 68 built-in rules. Alerts are linked into attacks and a person can block or contain. Replay, retests, coverage, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
 
 </details>
 
@@ -500,6 +500,8 @@ Reading documents that are there never counts, so developers and their tools sta
 One address tries 3 different altered values on one parameter within an hour, or 9 across several (ATT&CK T1190). Values are decoded before they are checked, up to three layers, so the same attack written another way counts again. The alert lists any that the server answered normally.
 
 Only what is in a request's address is seen, so values sent in a form or JSON body are not, and nor is a value in a parameter named like a secret, which is masked. The patterns cover common shapes of SQL, script, file path, template and command injection, not all of them.
+
+**Quote checks on a parameter** fires when one address sends one parameter the same value with 2 different endings within 10 minutes, such as `7'` and `7''` or `shoes'` and `shoes"`, and one of them is a lone quote. Someone testing by hand, or typing a measurement such as `12''` into a search box, can set it off. Like injection probing it reads only the request's address.
 
 ### AI applications and MCP servers
 
