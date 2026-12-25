@@ -186,6 +186,18 @@ A web event looks like this. An application event has the same outer fields, wit
 {"id": 1, "time": "2026-12-24T18:13:12Z", "kind": "web", "source": "192.0.2.1", "host": "shop.example", "web": {"method": "GET", "path": "/admin", "status": 404, "bytes": 512}}
 ```
 
+## Decoys
+
+A decoy is a file, account or record that no real user has a reason to touch, so one use of it raises an alert. You put it in place, and it then answers like everything around it.
+
+```bash
+bin/artexxetra make-decoy > settings.old
+```
+
+That writes a made-up settings file with an account that doesn't exist. Serve it from your site under a path you don't link to. Then, under **Rules**, add the path to **Decoy file requested** and the account name to **Decoy password used**. For **Decoy record opened**, pick a record number that belongs to nobody. Sign-ins and record use come from your [application log](#collect-application-and-sign-in-logs), so the first rule alone works with web logs only.
+
+List the addresses or accounts of your backups, crawlers and scanners on each rule, so that they stay quiet. They are matched by address, never by User-Agent. Paths and records must match exactly.
+
 ## Detections
 
 The service checks new events every ten seconds with every rule that is on. What the rules find is at `/api/detections`, and is grouped into alerts in the Defensive area. Detections and alerts are kept when their events are deleted.

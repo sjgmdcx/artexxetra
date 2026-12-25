@@ -17,6 +17,7 @@ export type Rule = {
   sources?: number;
   learnDays?: number;
   exempt?: string[];
+  decoys?: string[];
 };
 
 export type SavedRule = Rule & { version: number; versions: { version: number; note: string; saved: string }[] };

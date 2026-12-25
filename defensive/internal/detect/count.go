@@ -161,7 +161,7 @@ func checkCount(ctx context.Context, s *store.Store, rule Rule) error {
 		for _, e := range fresh {
 			g, ok := rule.groupOf(e)
 			// Only an event that could add to a detection is worth looking back from.
-			if !ok || !rule.Match.matches(e) || kind.relevant != nil && !kind.relevant(e) {
+			if !ok || !rule.Match.matches(e) || kind.relevant != nil && !kind.relevant(e) || kind.relevantTo != nil && !kind.relevantTo(rule, e) {
 				continue
 			}
 			span, seen := spans[g]

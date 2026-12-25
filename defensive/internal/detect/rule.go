@@ -59,11 +59,13 @@ type Rule struct {
 	// support staff. On a host rule they are expected programs, files and
 	// destinations.
 	Exempt []string `json:"exempt,omitempty"`
+	// Decoys are the paths, accounts or records that a decoy rule watches.
+	Decoys []string `json:"decoys,omitempty"`
 }
 
 // builtins are the rules that exist before anyone saves one, in the order shown.
 func builtins() []Rule {
-	return slices.Concat([]Rule{PathGuessing()}, mappingRules(), injectionRules(), accessRules(), passwordRules(), spreadRules(), outboundRules(), takeoverRules())
+	return slices.Concat([]Rule{PathGuessing()}, mappingRules(), injectionRules(), accessRules(), passwordRules(), spreadRules(), outboundRules(), takeoverRules(), decoyRules())
 }
 
 func builtin(id string) (Rule, bool) {
@@ -127,6 +129,8 @@ func (r Rule) Validate() error {
 		return errors.New("a filter is too long")
 	case len(r.Exempt) > 100 || slices.ContainsFunc(r.Exempt, func(a string) bool { return !short(a, 200) }):
 		return errors.New("name up to 100 exempt accounts")
+	case len(r.Decoys) > 100 || slices.ContainsFunc(r.Decoys, func(a string) bool { return !short(a, 200) }):
+		return errors.New("name up to 100 decoys")
 	}
 	return nil
 }
@@ -139,6 +143,10 @@ func (m Match) matches(e store.Record) bool {
 		(m.Action == "" || e.Action == m.Action) &&
 		(m.Result == "" || e.Result == m.Result)
 }
+
+// fixed reports whether what a rule looks for is set by the code, or by names
+// the person gives, so there is no traffic to try it on.
+func (r Rule) fixed() bool { return r.onHost() || r.isDecoy() }
 
 // Saved is a rule with its history.
 type Saved struct {

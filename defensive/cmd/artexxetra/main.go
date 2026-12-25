@@ -39,6 +39,8 @@ func main() {
 			do = func() error { return importRun(os.Args[2:]) }
 		case "add-sender", "remove-sender":
 			do = func() error { return sender(os.Args[1], os.Args[2:]) }
+		case "make-decoy":
+			do = makeDecoy
 		}
 	}
 	if err := do(); err != nil {
