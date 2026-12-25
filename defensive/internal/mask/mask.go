@@ -4,6 +4,7 @@ package mask
 import (
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -54,11 +55,19 @@ func Text(s string) string {
 		s = m.pattern.ReplaceAllString(s, m.replace)
 	}
 	return longText.ReplaceAllStringFunc(s, func(text string) string {
-		if uuid.MatchString(text) || !strings.ContainsAny(text, "0123456789") || strings.Trim(text, "0123456789-_=+") == "" {
+		if uuid.MatchString(text) || isPhrase(text) || !strings.ContainsAny(text, "0123456789") || strings.Trim(text, "0123456789-_=+") == "" {
 			return text
 		}
 		return Masked
 	})
+}
+
+// isPhrase reports whether a long run is words joined by plus signs, as spaces
+// are in a query. An attack written that way must still be seen. A secret in
+// base64 has plus signs too, but long stretches between them.
+func isPhrase(text string) bool {
+	words := strings.Split(text, "+")
+	return len(words) >= 4 && !slices.ContainsFunc(words, func(w string) bool { return len(w) > 20 })
 }
 
 // Query hides the value of each parameter that is named like a secret, or

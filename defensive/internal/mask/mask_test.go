@@ -67,3 +67,14 @@ func TestQuery(t *testing.T) {
 		}
 	}
 }
+
+func TestLongAttacksAreNotMistakenForSecrets(t *testing.T) {
+	const attack = "id=1+AND+1234=1234+AND+5678=5678+AND+x"
+	if got := Query(attack); got != attack {
+		t.Errorf("got %s", got)
+	}
+	// Base64 keeps long stretches, so it stays hidden.
+	if got := Query("v=QmFzZTY0U2VjcmV0VmFsdWUx+MjM0NTY3ODkwYWJjZGVmZ2hp"); got != "v="+Masked {
+		t.Errorf("got %s", got)
+	}
+}

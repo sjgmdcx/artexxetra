@@ -128,6 +128,12 @@ Two rules notice someone working out what an API offers (ATT&CK T1595.002). Each
 
 Reading documents that are there never counts, so developers and their tools stay quiet. A site that answers every unknown method with 404 or 200 gives the second rule nothing to see. A schema question sent in a request body does not show in a web log.
 
+### Injection probing
+
+One address tries 3 different altered values on one parameter within an hour, or 9 across several (ATT&CK T1190). Values are decoded before they are checked, up to three layers, so the same attack written another way counts again. The alert lists any that the server answered normally.
+
+Only what is in a request's address is seen, so values sent in a form or JSON body are not, and nor is a value in a parameter named like a secret, which is masked. The patterns cover common shapes of SQL, script, file path, template and command injection, not all of them.
+
 ### Attacks from many addresses
 
 An attacker with rotating proxies can give each address too little to do for any rule about one source to notice. Two rules add up what a whole site received:
