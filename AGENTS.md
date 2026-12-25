@@ -10,4 +10,9 @@
 - Never import ARTEX's Go packages or copy its code. Reach it only through `defensive/internal/artex`.
 - Add tests that show a detection catches the attack and stays quiet on normal traffic.
 - Before opening a pull request, run `scripts/check-pin.sh`, `scripts/build.sh`, and in `defensive/`, `go vet ./...` and `go test -race ./...`.
+- End every commit message with a blank line and then these two trailers, so that GitHub shows both as authors:
+
+      Co-authored-by: Simon <60239548+sjgmdcx@users.noreply.github.com>
+      Co-authored-by: Claude <noreply@anthropic.com>
+
 - A person reviews and merges every pull request.
