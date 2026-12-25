@@ -24,9 +24,10 @@ For tripwires only. The operator or the model chooses most of these, so a miss p
 
 | Where | Mark |
 | --- | --- |
-| User-Agent | `artex-enrich/1.0`, `antifox-enrich/1.0`, `antifox-selfupdate`, `scopeweaver`, `artex-auth-pentest`, `Mozilla/5.0 (spa-api-recon)`, `Mozilla/5.0 (artex-recon)` |
+| User-Agent | `norma/`, `HexStrike-HTTP-Framework/`, `Mozilla/5.0 (Compatible Exploit)`, `artex-enrich/1.0`, `antifox-enrich/1.0`, `antifox-selfupdate`, `scopeweaver`, `artex-auth-pentest`, `Mozilla/5.0 (spa-api-recon)`, `Mozilla/5.0 (artex-recon)` |
 | Request header | `X-ARTX-KEY` |
 | Files on a web server | `artex-probe-*`, `pwn*.aspx`, `artx_s5.php`, `cl1217.jsp`, `f1219a.jsp`, `z1219.jsp` |
+| Text in a request | `hexstrikeXSSTest` |
 | Accounts | names containing `ArtexProbe`, `qa_probe_*` |
 
 From [ThreatDefence](https://threatdefence.com/article/artex-agentic-attack-framework-detection-hunting), [Google and Mandiant](https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks) and [Unit 42](https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-15-ARTEX-use-in-CL-CRI-1331-activity.txt).
