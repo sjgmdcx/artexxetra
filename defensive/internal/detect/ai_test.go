@@ -56,3 +56,16 @@ func TestOrdinaryAIUseStaysQuiet(t *testing.T) {
 		t.Errorf("got %+v", got)
 	}
 }
+
+func TestToolServerAddressesCountAsProbing(t *testing.T) {
+	for _, path := range []string{"/api/command", "/api/python/execute"} {
+		if !aiAddress.MatchString(path) {
+			t.Error("not noticed:", path)
+		}
+	}
+	for _, path := range []string{"/api/commands", "/shop/command"} {
+		if aiAddress.MatchString(path) {
+			t.Error("noticed:", path)
+		}
+	}
+}
