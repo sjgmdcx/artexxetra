@@ -13,6 +13,52 @@ A security platform in two areas. The offensive area is ARTEX, which shows what 
 | `defensive/` | The Go backend: API, ARTEX client and all defensive work |
 | Root | The React console, build scripts and checks |
 
+## Architecture
+
+One Go service with a React console, listening on the local machine only. It reads web and application logs, finds attacks, groups them into alerts and replays ARTEX runs against what we saw. ARTEX is a separate service: its code is linked at an approved release and never imported.
+
+The diagrams show the code as of 25 December 2026. Solid boxes are built and dashed ones are planned. Nothing is deployed yet.
+
+<img src="docs/architecture/1-overview.png" alt="Overview: the Go service and console, the servers whose logs it reads, and ARTEX as a separate service" width="720">
+
+<details>
+<summary>Inside Defensive: from a log line to an alert</summary>
+
+<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored, checked by rules and grouped into alerts, and imported ARTEX runs are replayed against them" width="720">
+
+</details>
+
+<details>
+<summary>Where it runs (planned)</summary>
+
+<img src="docs/architecture/4-deployment.png" alt="Planned deployment: GitHub, an agent machine running the service, and ARTEX in a separate virtual machine" width="720">
+
+</details>
+
+## GitHub workflows and project board
+
+<img src="docs/architecture/3-automation.png" alt="New ARTEX features and threat reports become issues, then project board items, pull requests and reviewed merges. New ARTEX releases become upgrade pull requests" width="720">
+
+| Workflow | Runs (UTC) | What it does | Can write |
+| --- | --- | --- | --- |
+| [CI](.github/workflows/ci.yml) | Every pull request and every push to `main` | Checks the ARTEX pin, Go formatting and vet, race tests and the full build | Nothing |
+| [ARTEX release check](.github/workflows/artex-release.yml) | Daily 06:17, or by hand | Proposes a newer ARTEX release. See [Upgrades](#upgrades) | Branches, pull requests, issues |
+| [ARTEX backlog feed](.github/workflows/artex-backlog.yml) | Monday, Wednesday and Friday 06:43, or by hand | Opens an issue for each new feature in ARTEX's attack code. See [Defensive backlog](#defensive-backlog) | Issues |
+| [Threat report watch](.github/workflows/threat-reports.yml) | Monday, Wednesday and Friday 06:53, or by hand. Preview only on pull requests that change the watcher | Lists new security reports about ARTEX from 12 feeds. See [Threat reports](#threat-reports) | Issues |
+
+None of them runs ARTEX.
+
+A GitHub Projects board collects every issue labelled `defensive-backlog`:
+
+| Kind of issue | Title starts with | Raised by |
+| --- | --- | --- |
+| Our features | A number, such as `2.8` | The features list |
+| ARTEX changes | `Check defences:` | The backlog feed |
+| Threat actor gaps | `Threat actors:` | Threat research |
+| New reports | `Check threat reports:` | The report watch |
+
+Code agents work in title order, one issue per pull request, and take report checks as they arrive. A person reviews and merges, and does the lab tests. The rules are in [AGENTS.md](AGENTS.md).
+
 ## Run it
 
 You need Go 1.26 or later and Node 22 or later. You don't need ARTEX to start the console.
