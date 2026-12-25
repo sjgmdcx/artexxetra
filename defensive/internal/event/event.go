@@ -18,6 +18,8 @@ const (
 	KindHost Kind = "host"
 	// KindCloud is one call that a cloud provider's audit log recorded.
 	KindCloud Kind = "cloud"
+	// KindDB is one statement that a database's audit log recorded.
+	KindDB Kind = "db"
 )
 
 // Event is one thing that happened, whichever log recorded it. The top fields
@@ -37,6 +39,7 @@ type Event struct {
 	Activity *Activity  `json:"activity,omitempty"` // of a host event
 	Flow     *Flow      `json:"flow,omitempty"`     // of a net event
 	Cloud    *Cloud     `json:"cloud,omitempty"`
+	DB       *DB        `json:"db,omitempty"`
 	// Request is the logged web request that an application event came from,
 	// when one matches. It is found when searching, not stored.
 	Request *Request `json:"request,omitempty"`
@@ -80,6 +83,18 @@ type Cloud struct {
 	Region    string `json:"region,omitempty"`
 	KeyID     string `json:"keyId,omitempty"` // names the access key, and is not the secret
 	UserAgent string `json:"userAgent,omitempty"`
+}
+
+// DB is one statement a database ran. The account is the event's User, and Host
+// is the name you gave the database server. The statement itself is not kept.
+type DB struct {
+	Action   string `json:"action"` // the command, such as SELECT or COPY
+	Class    string `json:"class"`  // read, write or ddl, as the audit log sorts them
+	Object   string `json:"object,omitempty"`
+	Database string `json:"database,omitempty"`
+	Rows     int64  `json:"rows,omitempty"` // read or changed
+	// Note is the start of a text that reads like a ransom demand.
+	Note string `json:"note,omitempty"`
 }
 
 // Flow is one connection, as a firewall or flow log saw it.

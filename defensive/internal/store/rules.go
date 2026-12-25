@@ -28,6 +28,9 @@ type Record struct {
 	Result  string     `json:"result,omitempty"`
 	// UserAgent is what a web client called itself. Anyone can set it.
 	UserAgent string `json:"userAgent,omitempty"`
+	// Rows and Note are of a database statement.
+	Rows int64  `json:"rows,omitempty"`
+	Note string `json:"note,omitempty"`
 	// Length headers of a web request.
 	ContentLength    string `json:"contentLength,omitempty"`
 	TransferEncoding string `json:"transferEncoding,omitempty"`
@@ -62,7 +65,7 @@ func (s *Store) Records(ctx context.Context, q Records) ([]Record, error) {
 		coalesce(details ->> 'referer', ''), coalesce(details ->> 'action', ''), coalesce(details ->> 'object', ''), coalesce(details ->> 'result', ''),
 		coalesce(details ->> 'query', ''), coalesce(details ->> 'destination', ''), coalesce(details ->> 'port', 0),
 		coalesce(details ->> 'reason', ''), coalesce(details ->> 'algorithm', ''), coalesce(details ->> 'keyId', ''),
-		coalesce(details ->> 'contentLength', ''), coalesce(details ->> 'transferEncoding', ''), coalesce(details ->> 'userAgent', ''), `
+		coalesce(details ->> 'contentLength', ''), coalesce(details ->> 'transferEncoding', ''), coalesce(details ->> 'userAgent', ''), coalesce(details ->> 'rows', 0), coalesce(details ->> 'note', ''), `
 	if q.Exists {
 		query += `EXISTS (SELECT 1 FROM events other WHERE other.host = events.host AND other.path = events.path AND other.status BETWEEN 200 AND 299)`
 	} else {
@@ -70,7 +73,7 @@ func (s *Store) Records(ctx context.Context, q Records) ([]Record, error) {
 	}
 	query += " AS found FROM events"
 	// An audit log's account has its own index.
-	account := (q.Kind == string(event.KindCloud) || q.Kind == "db") && q.Host != "" && q.User != ""
+	account := (q.Kind == string(event.KindCloud) || q.Kind == string(event.KindDB)) && q.Host != "" && q.User != ""
 	if account {
 		query += " INDEXED BY events_account"
 	} else if q.Source.IsValid() {
@@ -131,7 +134,7 @@ func (s *Store) Records(ctx context.Context, q Records) ([]Record, error) {
 		var r Record
 		var at int64
 		var source []byte
-		if err := rows.Scan(&r.ID, &at, &r.Kind, &source, &r.Host, &r.User, &r.Method, &r.Path, &r.Status, &r.Referer, &r.Action, &r.Object, &r.Result, &r.Query, &r.Destination, &r.Port, &r.Reason, &r.Algorithm, &r.KeyID, &r.ContentLength, &r.TransferEncoding, &r.UserAgent, &r.Exists); err != nil {
+		if err := rows.Scan(&r.ID, &at, &r.Kind, &source, &r.Host, &r.User, &r.Method, &r.Path, &r.Status, &r.Referer, &r.Action, &r.Object, &r.Result, &r.Query, &r.Destination, &r.Port, &r.Reason, &r.Algorithm, &r.KeyID, &r.ContentLength, &r.TransferEncoding, &r.UserAgent, &r.Rows, &r.Note, &r.Exists); err != nil {
 			return nil, err
 		}
 		r.Time, r.Source = time.UnixMicro(at).UTC(), address(source)

@@ -371,6 +371,9 @@ func insert(ctx context.Context, tx *sql.Tx, events []event.Event) error {
 		if e.Cloud != nil {
 			details = e.Cloud
 		}
+		if e.DB != nil {
+			details = e.DB
+		}
 		raw, err := json.Marshal(details)
 		if err != nil {
 			return err
@@ -473,6 +476,8 @@ func (s *Store) Search(ctx context.Context, q Query) ([]event.Event, error) {
 			err = json.Unmarshal(details, &e.Flow)
 		case event.KindCloud:
 			err = json.Unmarshal(details, &e.Cloud)
+		case event.KindDB:
+			err = json.Unmarshal(details, &e.DB)
 		}
 		if err != nil {
 			return nil, err
