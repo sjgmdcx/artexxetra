@@ -3,8 +3,6 @@
   <img src="src/brand/artexxetra-banner-on-light.svg" alt="ARTEXXETRA" width="100%">
 </picture>
 
-# ARTEXXETRA
-
 A security platform in two areas. The offensive area is ARTEX, which shows what an attacker can do. The defensive area is our own code, which learns to detect and stop it.
 
 | Path | Contents |
