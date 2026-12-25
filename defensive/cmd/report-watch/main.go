@@ -10,6 +10,7 @@ import (
 	"encoding/xml"
 	"flag"
 	"fmt"
+	"html"
 	"io"
 	"net/http"
 	"net/url"
@@ -113,6 +114,9 @@ func clean(link, site string) string {
 var unsafe = regexp.MustCompile(`[^A-Za-z0-9 .,:;'?&/+-]+`)
 
 func plain(s string) string {
+	// Some feeds escape twice, which leaves entities such as &rsquo; behind.
+	s = html.UnescapeString(s)
+	s = strings.ReplaceAll(s, "’", "'")
 	s = strings.Join(strings.Fields(unsafe.ReplaceAllString(s, " ")), " ")
 	if len(s) > 150 {
 		s = s[:150]

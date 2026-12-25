@@ -12,9 +12,11 @@ Checked 25 December 2026. "Planned" means a backlog issue exists, not that we de
 | Tunnels (chisel, ligolo-ng, frp) | Long outbound connections, new listeners | Only shown in public builds | Planned: #38 |
 | New CVEs pushed into running tasks, saved exploits reused | New exploits tried soon after publication | Only shown in public builds | Planned: #49 |
 | Fast rewriting after a block | New variants of a blocked request within minutes | Yes (Eye Security) | Partly #33, #40 |
+| Bulk database export, ransom note written into the database | Huge reads from one account, a new table or row demanding payment | Yes (Microsoft, 23 December) | **Gap: #65** |
+| Credentials added to cloud apps and service principals, mailbox searches (framework not named) | Entra audit and sign-in logs, Graph activity logs | Yes (Microsoft, Storm-3429) | **Gap: #63** |
 | Android and binary analysis | Mostly offline work on your app files. Little to see | One operator | Not covered |
 
-Sources: [Upwind](https://www.upwind.io/research/artex-dissecting-the-ai-pentest-agent-attackers-adopted), [Google and Mandiant](https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks), [FBI](https://www.ic3.gov/PSA/2026/PSA261205), [ThreatDefence](https://threatdefence.com/article/artex-agentic-attack-framework-detection-hunting), [Gurucul](https://gurucul.com/latest-threats/artex-leads-to-persistent-zqagent-backdoor/), [Sophos](https://www.sophos.com/en-us/blog/backstage-at-an-artex-financial-campaign).
+Sources: [Upwind](https://www.upwind.io/research/artex-dissecting-the-ai-pentest-agent-attackers-adopted), [Google and Mandiant](https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks), [FBI](https://www.ic3.gov/PSA/2026/PSA261205), [ThreatDefence](https://threatdefence.com/article/artex-agentic-attack-framework-detection-hunting), [Gurucul](https://gurucul.com/latest-threats/artex-leads-to-persistent-zqagent-backdoor/), [Sophos](https://www.sophos.com/en-us/blog/backstage-at-an-artex-financial-campaign), Microsoft on [agent conversations](https://www.microsoft.com/en-us/security/blog/2026/12/23/behind-the-prompts-what-agentic-attackers-own-conversations-reveal/) and [Storm-3429](https://www.microsoft.com/en-us/security/blog/2026/12/22/storm-3429-aofs-targets-ivanti-integration-credentials-microsoft-graph-reconnaissance-mailbox-access/).
 
 ## Known marks
 
