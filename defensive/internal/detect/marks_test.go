@@ -56,6 +56,18 @@ func TestKnownARTEXMarksAreDetected(t *testing.T) {
 	}
 }
 
+func TestTheCheckAfterABanIsDetected(t *testing.T) {
+	var tr traffic
+	tr.add(0, "192.0.2.4", "/", 403, "")
+	tr.events[0].Web.UserAgent = "artex-health-check"
+	tr.add(time.Second, "192.0.2.5", "/health", 200, "")
+	tr.events[1].Web.UserAgent = "kube-probe/1.33"
+	got := marksIn(t, &tr)
+	if d := got[markAgent]; d.Source != "192.0.2.4" || len(got) != 1 {
+		t.Fatalf("got %+v", got)
+	}
+}
+
 func TestOrdinaryNamesCarryNoMark(t *testing.T) {
 	var tr traffic
 	for i, path := range []string{"/downloads/pwn.html", "/artex-probes.html", "/js/z1219.js", "/blog/artex", "/own.aspx"} {

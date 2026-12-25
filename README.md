@@ -524,7 +524,7 @@ Some operators leave their build's default names in place. Three rules flag the 
 
 | Rule | Fires on | Read from |
 | --- | --- | --- |
-| Tool name reported from ARTEX attacks (ATT&CK T1595) | A User-Agent such as `artex-enrich/1.0` or `scopeweaver` | Web logs |
+| Tool name reported from ARTEX attacks (ATT&CK T1595) | A User-Agent such as `artex-enrich/1.0` or `scopeweaver`, or `artex-health-check`, which unreleased ARTEX sends when it checks again on a site that banned it | Web logs |
 | File name reported from ARTEX attacks (high, T1505.003) | A request for a file such as `artx_s5.php`, `artex-probe-*` or `pwn*.aspx` | Web logs |
 | Account name reported from ARTEX attacks (high, T1078) | A name holding `ArtexProbe` or starting `qa_probe_` | Application and SSH sign-ins |
 
