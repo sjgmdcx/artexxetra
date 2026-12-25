@@ -26,6 +26,10 @@ func Parse(line string) (event.Event, error) {
 	// Logs can hold any bytes, but the store and the API need valid text.
 	line = strings.ToValidUTF8(line, "\uFFFD")
 
+	if strings.HasPrefix(line, "{") {
+		return parseJSON(line)
+	}
+
 	address, rest, ok := strings.Cut(line, " ")
 	if !ok {
 		return event.Event{}, errFormat
