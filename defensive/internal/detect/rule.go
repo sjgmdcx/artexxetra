@@ -54,11 +54,14 @@ type Rule struct {
 	Threshold     int `json:"threshold"`
 	LongThreshold int `json:"longThreshold,omitempty"` // path guessing over 24 hours
 	Sources       int `json:"sources,omitempty"`       // addresses that must take part, for a rule about many of them
+	// Exempt are accounts that are meant to work across many records, such as
+	// support staff.
+	Exempt []string `json:"exempt,omitempty"`
 }
 
 // builtins are the rules that exist before anyone saves one, in the order shown.
 func builtins() []Rule {
-	return slices.Concat([]Rule{PathGuessing()}, mappingRules(), injectionRules(), spreadRules())
+	return slices.Concat([]Rule{PathGuessing()}, mappingRules(), injectionRules(), accessRules(), spreadRules())
 }
 
 func builtin(id string) (Rule, bool) {
@@ -118,6 +121,8 @@ func (r Rule) Validate() error {
 		return errors.New("the number of addresses must be from 2 to 10,000")
 	case len(r.Match.Statuses) > 20 || !short(r.Match.Action, 80) || !short(r.Match.PathContains, 200) || !short(r.Match.Method, 20) || !short(r.Match.Result, 20):
 		return errors.New("a filter is too long")
+	case len(r.Exempt) > 100 || slices.ContainsFunc(r.Exempt, func(a string) bool { return !short(a, 200) }):
+		return errors.New("name up to 100 exempt accounts")
 	}
 	return nil
 }

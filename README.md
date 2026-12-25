@@ -134,6 +134,18 @@ One address tries 3 different altered values on one parameter within an hour, or
 
 Only what is in a request's address is seen, so values sent in a form or JSON body are not, and nor is a value in a parameter named like a secret, which is masked. The patterns cover common shapes of SQL, script, file path, template and command injection, not all of them.
 
+### Access control abuse
+
+Three rules watch for an account reaching records that are not its own (ATT&CK T1190 and T1078). They read application logs, so each event needs `account`, `object` (such as `order/17`) and `result`.
+
+| Rule | Fires on | Within |
+| --- | --- | --- |
+| Refused other records | 5 different records refused (`denied`) to one account | 10 minutes |
+| Walking through record numbers | 15 records with neighbouring numbers, such as `order/101` and `order/102`, opened by one account. Records that three or more accounts use don't count | 10 minutes |
+| Using other accounts' records (high) | 5 records opened by an account when only one other account had used them before | 24 hours |
+
+The application knows who owns a record and we don't, so the last two are inferences, and records that three or more accounts use are treated as shared. A record only counts as someone's if they used it within the window before. Colleagues who share a few records, and people who work through their own consecutive files, can set them off. List support and admin accounts under **Leave out these accounts** on the Rules page, or raise the limit.
+
 ### Attacks from many addresses
 
 An attacker with rotating proxies can give each address too little to do for any rule about one source to notice. Two rules add up what a whole site received:

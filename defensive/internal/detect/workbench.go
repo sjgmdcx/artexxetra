@@ -384,6 +384,7 @@ func anonymise(r Rule, events []store.Record) []store.Record {
 			sources[e.Source] = netip.AddrFrom4([4]byte{10, byte(n >> 16), byte(n >> 8), byte(n)})
 		}
 		e.Source = sources[e.Source]
+		user := e.User
 		for _, field := range []struct {
 			value  *string
 			names  map[string]string
@@ -396,6 +397,9 @@ func anonymise(r Rule, events []store.Record) []store.Record {
 				field.names[*field.value] = fmt.Sprintf("%s-%d", field.prefix, len(field.names)+1)
 			}
 			*field.value = field.names[*field.value]
+		}
+		if r.exempt(user) {
+			e.User = user
 		}
 		e.Referer = ""
 		if keep := kinds[r.Kind].keepQuery; keep != nil {

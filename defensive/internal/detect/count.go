@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"net/netip"
+	"slices"
 	"time"
 
 	"github.com/sjgmdcx/artexxetra/defensive/internal/store"
@@ -68,7 +69,7 @@ type episode struct {
 // when there are no episodes.
 func countEpisodes(r Rule, events []store.Record) (episodes []episode, peak int) {
 	return slide(events, time.Duration(r.Window)*time.Second, r.Threshold, func(i int, e store.Record) []any {
-		if !r.Match.matches(e) {
+		if !r.Match.matches(e) || e.User != "" && r.exempt(e.User) {
 			return nil
 		}
 		if key, ok := r.counted(e, i); ok {
@@ -123,12 +124,15 @@ func slide(events []store.Record, window time.Duration, threshold int, keys func
 	return episodes, peak
 }
 
+// exempt reports whether the rule is told to leave this account alone.
+func (r Rule) exempt(user string) bool { return slices.Contains(r.Exempt, user) }
+
 // run runs a rule that is not path guessing over one group's events.
 func (r Rule) run(events []store.Record) ([]episode, int) {
 	if k, ok := kinds[r.Kind]; ok {
 		matching := make([]store.Record, 0, len(events))
 		for _, e := range events {
-			if r.Match.matches(e) {
+			if r.Match.matches(e) && !(e.User != "" && r.exempt(e.User)) {
 				matching = append(matching, e)
 			}
 		}
