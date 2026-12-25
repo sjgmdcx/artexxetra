@@ -61,6 +61,9 @@ func New(cfg Config) http.Handler {
 	mux.HandleFunc("POST /intake/cloud", cfg.as(func(w http.ResponseWriter, r *http.Request, sender string) {
 		cfg.receive(w, r, sender+" (cloud)", sender, cloudlog.Parse)
 	}))
+	mux.HandleFunc("POST /intake/k8s", cfg.as(func(w http.ResponseWriter, r *http.Request, sender string) {
+		cfg.receive(w, r, sender+" (k8s)", sender, cloudlog.ParseKubernetes)
+	}))
 	mux.HandleFunc("POST /intake/db", cfg.as(func(w http.ResponseWriter, r *http.Request, sender string) {
 		cfg.receive(w, r, sender+" (db)", sender, dblog.Parse)
 	}))

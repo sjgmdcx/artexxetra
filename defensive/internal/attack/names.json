@@ -9,6 +9,7 @@
     "T1078.004": "Cloud Accounts",
     "T1090.003": "Multi-hop Proxy",
     "T1098.001": "Additional Cloud Credentials",
+    "T1098.006": "Additional Container Cluster Roles",
     "T1110": "Brute Force",
     "T1110.001": "Password Guessing",
     "T1110.003": "Password Spraying",
@@ -27,6 +28,9 @@
     "T1595.002": "Vulnerability Scanning",
     "T1595.003": "Wordlist Scanning",
     "T1606": "Forge Web Credentials",
+    "T1609": "Container Administration Command",
+    "T1611": "Escape to Host",
+    "T1613": "Container and Resource Discovery",
     "T1657": "Financial Theft"
   }
 }

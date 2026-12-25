@@ -1,0 +1,34 @@
+# What the Kubernetes rules need. The first rule that matches a request decides.
+# Secrets, config maps and tokens are recorded without their contents.
+apiVersion: audit.k8s.io/v1
+kind: Policy
+omitStages:
+  - RequestReceived
+rules:
+  - level: None
+    verbs: [watch]
+  - level: None
+    resources:
+      - group: coordination.k8s.io
+        resources: [leases]
+      - group: ""
+        resources: [events]
+  - level: None
+    nonResourceURLs: [/healthz*, /livez*, /readyz*, /version]
+  - level: Metadata
+    resources:
+      - group: ""
+        resources: [secrets, configmaps, serviceaccounts/token]
+  # What was sent shows a privileged workload or a cluster-admin binding.
+  - level: Request
+    verbs: [create, update, patch]
+    resources:
+      - group: ""
+        resources: [pods]
+      - group: apps
+        resources: [deployments, daemonsets, statefulsets, replicasets]
+      - group: batch
+        resources: [jobs, cronjobs]
+      - group: rbac.authorization.k8s.io
+        resources: [rolebindings, clusterrolebindings]
+  - level: Metadata
