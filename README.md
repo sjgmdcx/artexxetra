@@ -86,6 +86,17 @@ Behind a proxy or load balancer, make the web server log the visitor's address, 
 
 Events from both kinds of log go in a database in `data/`, which only your user can read. Logs can hold personal data, so events are deleted after 30 days. Change these with `-data` and `-keep`.
 
+To catch races and request smuggling, the log needs times in milliseconds and the request's length headers. The combined format has neither, so write JSON instead. For NGINX:
+
+```nginx
+log_format artexxetra escape=json '{"time":"$time_iso8601","source":"$remote_addr","user":"$remote_user",'
+  '"method":"$request_method","uri":"$request_uri","protocol":"$server_protocol","status":"$status",'
+  '"bytes":"$body_bytes_sent","referer":"$http_referer","userAgent":"$http_user_agent",'
+  '"contentLength":"$http_content_length","transferEncoding":"$http_transfer_encoding"}';
+```
+
+`$time_iso8601` has whole seconds. For milliseconds, which the race rule needs to be exact, build `time` with a `map` or `njs`, or use a proxy that writes them.
+
 ## Collect application and sign-in logs
 
 A web log often doesn't say which account made a request. Have your application write one JSON object per line, and give the file to the service:

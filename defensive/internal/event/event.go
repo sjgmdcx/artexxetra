@@ -110,6 +110,9 @@ type Web struct {
 	Bytes     int64  `json:"bytes"`
 	Referer   string `json:"referer,omitempty"`
 	UserAgent string `json:"userAgent,omitempty"`
+	// The headers that give the length of the request body, when the log has them.
+	ContentLength    string `json:"contentLength,omitempty"`
+	TransferEncoding string `json:"transferEncoding,omitempty"`
 	// Malformed holds the request line when it was not valid HTTP. Method and Path are then empty.
 	Malformed string `json:"malformed,omitempty"`
 }

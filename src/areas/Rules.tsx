@@ -269,8 +269,8 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
               </Field>
             </>
           )}
-          {(host || net || rule.per === "account" || rule.id === "others-records" || rule.id === "walking-records") && (
-            <Field label={net ? "Approved scanners and monitors, as addresses or networks" : host ? "Expected programs, files or addresses (end with * to match a start)" : "Leave out these accounts, such as support staff"}>
+          {(host || net || rule.kind === "race" || rule.per === "account" || rule.id === "others-records" || rule.id === "walking-records") && (
+            <Field label={rule.kind === "race" ? "Paths that may repeat, such as /api/events (end with * to match a start)" : net ? "Approved scanners and monitors, as addresses or networks" : host ? "Expected programs, files or addresses (end with * to match a start)" : "Leave out these accounts, such as support staff"}>
               <input
                 value={exempt}
                 onChange={(e) => {
