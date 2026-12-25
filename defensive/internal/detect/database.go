@@ -60,8 +60,7 @@ func bulkEpisodes(r Rule, learned time.Time, events []store.Record) []episode {
 	window := time.Duration(r.Window) * time.Second
 	var read []store.Record
 	for _, e := range events {
-		// Statements that changed rows are not theft.
-		if e.Rows > 0 && (e.Action == "SELECT" || e.Action == "COPY" || e.Action == "FETCH") {
+		if isRead(e) {
 			read = append(read, e)
 		}
 	}
@@ -106,6 +105,41 @@ func bulkEpisodes(r Rule, learned time.Time, events []store.Record) []episode {
 	return episodes
 }
 
+// dbLoad reads an account's history only when its new statements could matter.
+// An application runs a great many, so most checks must cost little.
+func dbLoad(r Rule, fresh []store.Record, read func(time.Time) ([]store.Record, error)) ([]store.Record, error) {
+	window := time.Duration(r.Window) * time.Second
+	from := fresh[0].Time.Add(-window)
+	if r.Kind == ransomNote {
+		if !slices.ContainsFunc(fresh, func(e store.Record) bool { return e.Note != "" }) {
+			return nil, nil
+		}
+		return read(from)
+	}
+	if !slices.ContainsFunc(fresh, isRead) {
+		return nil, nil
+	}
+	recent, err := read(from)
+	if err != nil {
+		return nil, err
+	}
+	now := reads{window: window}
+	for _, e := range recent {
+		if !isRead(e) {
+			continue
+		}
+		if now.add(e); now.rows >= int64(r.Threshold)*thousand {
+			return read(time.Time{})
+		}
+	}
+	return nil, nil
+}
+
+// isRead reports whether a statement handed rows out. Changing rows is not theft.
+func isRead(e store.Record) bool {
+	return e.Rows > 0 && (e.Action == "SELECT" || e.Action == "COPY" || e.Action == "FETCH")
+}
+
 func ransomEpisodes(r Rule, _ time.Time, events []store.Record) []episode {
 	episodes, _ := slide(events, time.Duration(r.Window)*time.Second, r.Threshold, func(_ int, e store.Record) []any {
 		if e.Note == "" || r.leftOut(e.Source) {
@@ -133,7 +167,7 @@ func init() {
 		}
 		kinds[id] = kind{counted: counted}
 		queryRules[id] = func(ctx context.Context, s *store.Store, r Rule) error {
-			return checkHistory(ctx, s, r, event.KindDB, judge)
+			return checkHistory(ctx, s, r, event.KindDB, dbLoad, judge)
 		}
 	}
 }
