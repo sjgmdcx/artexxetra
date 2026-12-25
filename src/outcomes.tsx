@@ -20,10 +20,10 @@ export function Glyph({ outcome }: { outcome: Outcome }) {
       {outcome === "none" ? (
         <path d={up} fill="none" stroke="var(--muted-foreground)" strokeWidth="3.4" strokeDasharray="9 8" />
       ) : (
-        <path d={up} fill="var(--brand-blue)" />
+        <path d={up} fill="var(--brand-red)" />
       )}
-      {(outcome === "blocked" || outcome === "detected") && <path d={down} fill="var(--brand-red)" />}
-      {outcome === "logged" && <path d={outline} fill="none" stroke="var(--brand-red)" strokeWidth="3.4" />}
+      {(outcome === "blocked" || outcome === "detected") && <path d={down} fill="var(--brand-blue)" />}
+      {outcome === "logged" && <path d={outline} fill="none" stroke="var(--brand-blue)" strokeWidth="3.4" />}
       {outcome === "blocked" && <rect x="-2" y="70.5" width="64" height="9" fill="var(--foreground)" />}
     </svg>
   );
