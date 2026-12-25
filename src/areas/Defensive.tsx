@@ -4,6 +4,7 @@ import { Alerts } from "./Alerts";
 import { Attacks } from "./Attacks";
 import { Blocks } from "./Blocks";
 import { Coverage } from "./Coverage";
+import { Fixes } from "./Fixes";
 import { Replay } from "./Replay";
 import { Rules } from "./Rules";
 
@@ -37,6 +38,7 @@ const pages = [
   { id: "attacks", name: "Attacks", Page: Attacks },
   { id: "blocks", name: "Blocks", Page: Blocks },
   { id: "rules", name: "Rules", Page: Rules },
+  { id: "fixes", name: "Fixes", Page: Fixes },
   { id: "coverage", name: "Coverage", Page: Coverage },
   { id: "activity", name: "Activity", Page: Activity },
 ] as const;

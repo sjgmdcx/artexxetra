@@ -198,6 +198,18 @@ var migrations = []string{
 		until   INTEGER NOT NULL,
 		lifted  INTEGER
 	);`,
+
+	// The latest retest of each finding of an imported run.
+	`CREATE TABLE retests (
+		run      INTEGER NOT NULL REFERENCES runs ON DELETE CASCADE,
+		finding  TEXT NOT NULL,
+		retest   INTEGER NOT NULL,
+		status   TEXT NOT NULL,
+		verdict  TEXT NOT NULL,
+		started  INTEGER,
+		finished INTEGER,
+		PRIMARY KEY (run, finding)
+	) WITHOUT ROWID;`,
 }
 
 // Store is safe for use by several goroutines, and by several processes.
