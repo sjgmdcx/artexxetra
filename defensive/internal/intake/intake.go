@@ -17,6 +17,7 @@ import (
 	"github.com/sjgmdcx/artexxetra/defensive/internal/block"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/event"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/hostlog"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/netlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/store"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/weblog"
 )
@@ -51,6 +52,11 @@ func New(cfg Config) http.Handler {
 			cfg.receive(w, r, sender+" ("+kind+" "+site+")", site, parse)
 		}))
 	}
+	// A firewall's log covers connections to many places, so it is filed under
+	// the network, with no site to check.
+	mux.HandleFunc("POST /intake/net", cfg.as(func(w http.ResponseWriter, r *http.Request, sender string) {
+		cfg.receive(w, r, sender+" (net)", netlog.Network, netlog.Parse)
+	}))
 	// The list of sources to refuse, for a machine's firewall to apply.
 	mux.HandleFunc("GET /intake/blocklist", cfg.as(func(w http.ResponseWriter, r *http.Request, _ string) {
 		list, err := block.List(r.Context(), cfg.Store, cfg.NeverBlock)

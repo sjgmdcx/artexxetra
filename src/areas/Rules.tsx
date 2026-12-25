@@ -118,6 +118,7 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
   const host = rule.match.log === "host";
   const decoy = rule.kind.startsWith("decoy-");
   const fixed = host || decoy;
+  const net = rule.match.log === "net";
   const [decoys, setDecoys] = useState(rule.decoys?.join("\n") ?? "");
   const tried = { ...rule, id: rule.id || "new", name: rule.name || "New rule", next: rule.next || "Look into it." };
   const asked = JSON.stringify({ rule: tried, traffic });
@@ -268,8 +269,8 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
               </Field>
             </>
           )}
-          {(host || rule.per === "account" || rule.id === "others-records" || rule.id === "walking-records") && (
-            <Field label={host ? "Expected programs, files or addresses (end with * to match a start)" : "Leave out these accounts, such as support staff"}>
+          {(host || net || rule.per === "account" || rule.id === "others-records" || rule.id === "walking-records") && (
+            <Field label={net ? "Approved scanners and monitors, as addresses or networks" : host ? "Expected programs, files or addresses (end with * to match a start)" : "Leave out these accounts, such as support staff"}>
               <input
                 value={exempt}
                 onChange={(e) => {

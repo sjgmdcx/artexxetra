@@ -65,7 +65,7 @@ type Rule struct {
 
 // builtins are the rules that exist before anyone saves one, in the order shown.
 func builtins() []Rule {
-	return slices.Concat([]Rule{PathGuessing()}, mappingRules(), injectionRules(), accessRules(), passwordRules(), spreadRules(), outboundRules(), takeoverRules(), decoyRules())
+	return slices.Concat([]Rule{PathGuessing()}, mappingRules(), injectionRules(), accessRules(), passwordRules(), spreadRules(), outboundRules(), takeoverRules(), decoyRules(), scanRules())
 }
 
 func builtin(id string) (Rule, bool) {
@@ -107,7 +107,7 @@ func (r Rule) Validate() error {
 		return errors.New("an ATT&CK technique looks like T1110 or T1110.003")
 	case strings.TrimSpace(r.Next) == "" || !short(r.Next, 200):
 		return errors.New("suggest one next step, in up to 200 characters")
-	case r.Match.Log != string(event.KindWeb) && r.Match.Log != string(event.KindApp) && !(custom && built.Match.Log == string(event.KindHost)):
+	case r.Match.Log != string(event.KindWeb) && r.Match.Log != string(event.KindApp) && !(custom && built.Match.Log == r.Match.Log):
 		return errors.New("choose web or application events")
 	case custom && (r.Per != built.Per || r.Match.Log != built.Match.Log):
 		return errors.New("that cannot be changed for this rule")

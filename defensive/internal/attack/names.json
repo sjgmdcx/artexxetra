@@ -1,6 +1,7 @@
 {
   "version": "20.2",
   "techniques": {
+    "T1021.004": "SSH",
     "T1046": "Network Service Discovery",
     "T1059.004": "Unix Shell",
     "T1078": "Valid Accounts",
@@ -14,12 +15,15 @@
     "T1190": "Exploit Public-Facing Application",
     "T1213": "Data from Information Repositories",
     "T1505.003": "Web Shell",
+    "T1550.001": "Application Access Token",
     "T1552": "Unsecured Credentials",
     "T1552.001": "Credentials In Files",
     "T1552.005": "Cloud Instance Metadata API",
     "T1595": "Active Scanning",
+    "T1595.001": "Scanning IP Blocks",
     "T1595.002": "Vulnerability Scanning",
     "T1595.003": "Wordlist Scanning",
+    "T1606": "Forge Web Credentials",
     "T1657": "Financial Theft"
   }
 }
