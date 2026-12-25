@@ -26,6 +26,7 @@ export type Alert = {
     examples: string[];
     found: string[];
     addresses?: string[];
+    foundAs?: string;
   }[];
 };
 
@@ -119,7 +120,9 @@ function Card({ alert, onChange }: { alert: Alert; onChange: () => void }) {
     <article className="panel alert">
       <Severity of={alert.severity} />
       <h2 className="long">
-        {alert.rules[0] ?? "Activity"} from {alert.source}
+        {alert.rules[0] ?? "Activity"}
+        {/* A rule about a whole site names no one address, and the site is said below. */}
+        {!alert.source.startsWith("several addresses") && ` from ${alert.source}`}
       </h2>
       <p className="long">
         On {hosts.join(", ")}. {new Date(alert.first).toLocaleString()} to {new Date(alert.last).toLocaleTimeString()}.
@@ -144,9 +147,10 @@ function Card({ alert, onChange }: { alert: Alert; onChange: () => void }) {
                 <b>{ruleName(d.rule)}</b> on {d.host}: {(d.count || d.guesses).toLocaleString()} {d.counted || "paths that don't exist"}, in{" "}
                 {d.requests.toLocaleString()} events. {new Date(d.first).toLocaleString()} to {new Date(d.last).toLocaleTimeString()}.
               </p>
-              {d.addresses && <p className="mono long">From {d.addresses.join(", ")}</p>}
+              {d.addresses && <p className="mono long">From {d.addresses.slice(0, 10).join(", ")}
+                {d.addresses.length > 10 && ` and ${(d.addresses.length - 10).toLocaleString()} more`}</p>}
               {d.examples.length > 0 && <p className="mono long">Tried {d.examples.join("  ")}</p>}
-              {d.found.length > 0 && <p className="mono long">Found {d.found.join("  ")}</p>}
+              {d.found.length > 0 && <p className="mono long">{d.foundAs || "Found"} {d.found.join("  ")}</p>}
             </li>
           ))}
         </ul>

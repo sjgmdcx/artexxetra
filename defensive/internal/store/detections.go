@@ -32,7 +32,8 @@ type DetectionDetails struct {
 	// Count and Counted say what reached the rule's limit.
 	Count   int    `json:"count"`
 	Counted string `json:"counted"`
-	// Addresses are those behind a detection whose Source is an account.
+	FoundAs string `json:"foundAs,omitempty"` // the heading for Found, when it is not paths that exist
+	// Addresses are those behind a detection whose Source is not an address.
 	Addresses []string `json:"addresses,omitempty"`
 }
 

@@ -19,6 +19,7 @@ import (
 const (
 	KindPaths = "paths" // path guessing, which is built in
 	KindCount = "count" // one actor does something too often
+	// Every other kind is built in, and is listed in kinds.
 )
 
 // Severities, least first.
@@ -52,6 +53,21 @@ type Rule struct {
 
 	Threshold     int `json:"threshold"`
 	LongThreshold int `json:"longThreshold,omitempty"` // path guessing over 24 hours
+	Sources       int `json:"sources,omitempty"`       // addresses that must take part, for a rule about many of them
+}
+
+// builtins are the rules that exist before anyone saves one, in the order shown.
+func builtins() []Rule {
+	return slices.Concat([]Rule{PathGuessing()}, spreadRules())
+}
+
+func builtin(id string) (Rule, bool) {
+	all := builtins()
+	i := slices.IndexFunc(all, func(r Rule) bool { return r.ID == id })
+	if i < 0 {
+		return Rule{}, false
+	}
+	return all[i], true
 }
 
 // PathGuessing is the built-in rule as it is before anyone tunes it.
@@ -71,10 +87,12 @@ var technique = regexp.MustCompile(`^(T[0-9]{4}(\.[0-9]{3})?)?$`)
 // Validate reports what is wrong with a rule, in words for the person writing it.
 func (r Rule) Validate() error {
 	short := func(s string, most int) bool { return utf8.RuneCountInString(s) <= most }
+	built, isBuiltin := builtin(r.ID)
+	_, custom := kinds[r.Kind]
 	switch {
 	case strings.TrimSpace(r.Name) == "" || !short(r.Name, 80):
 		return errors.New("give the rule a name of up to 80 characters")
-	case r.Kind != KindCount && r.Kind != KindPaths, r.Kind == KindPaths && r.ID != pathGuessing, r.ID == pathGuessing && r.Kind != KindPaths:
+	case r.Kind != KindCount && r.Kind != KindPaths && !custom, isBuiltin && r.Kind != built.Kind, !isBuiltin && r.Kind != KindCount:
 		return errors.New("that kind of rule is not known")
 	case !slices.Contains(Severities, r.Severity):
 		return errors.New("severity must be low, medium, high or critical")
@@ -84,7 +102,9 @@ func (r Rule) Validate() error {
 		return errors.New("suggest one next step, in up to 200 characters")
 	case r.Match.Log != string(event.KindWeb) && r.Match.Log != string(event.KindApp):
 		return errors.New("choose web or application events")
-	case r.Per != "source" && r.Per != "account":
+	case custom && (r.Per != built.Per || r.Match.Log != built.Match.Log):
+		return errors.New("that cannot be changed for this rule")
+	case !custom && r.Per != "source" && r.Per != "account":
 		return errors.New("count per source or per account")
 	case !slices.Contains([]string{"events", "paths", "accounts", "objects"}, r.Count):
 		return errors.New("count events, paths, accounts or objects")
@@ -94,6 +114,8 @@ func (r Rule) Validate() error {
 		return errors.New("the limit must be from 1 to 10,000")
 	case r.Kind == KindPaths && (r.LongThreshold < 1 || r.LongThreshold > 10000):
 		return errors.New("the 24 hour limit must be from 1 to 10,000")
+	case built.Sources > 0 && (r.Sources < 2 || r.Sources > 10000):
+		return errors.New("the number of addresses must be from 2 to 10,000")
 	case len(r.Match.Statuses) > 20 || !short(r.Match.Action, 80) || !short(r.Match.PathContains, 200) || !short(r.Match.Method, 20) || !short(r.Match.Result, 20):
 		return errors.New("a filter is too long")
 	}
@@ -123,8 +145,12 @@ func Catalog(ctx context.Context, s *store.Store) ([]Saved, error) {
 	if err != nil {
 		return nil, err
 	}
-	all := []Saved{{Rule: PathGuessing(), Versions: []store.RuleVersion{}}}
-	place := map[string]int{pathGuessing: 0}
+	all := []Saved{}
+	place := map[string]int{}
+	for _, rule := range builtins() {
+		place[rule.ID] = len(all)
+		all = append(all, Saved{Rule: rule, Versions: []store.RuleVersion{}})
+	}
 	for _, v := range versions {
 		i, ok := place[v.Rule]
 		if !ok {
