@@ -130,6 +130,18 @@ SSH sign-ins are read from the system log with `-ssh-log web1=/var/log/auth.log`
 
 SSH and application sign-ins, together with web logs, also drive the rule for stolen credentials: a sign-in from a new place within seven days of a secrets file, such as `.env`, being served.
 
+### AI applications and MCP servers
+
+Have an application with a model behind it, or an MCP server, write the same kind of line for what the model was given, what it answered and each tool it ran:
+
+```json
+{"time": "2026-12-25T10:00:00Z", "source": "192.0.2.1", "account": "sam", "action": "prompt", "result": "success", "prompt": "..."}
+{"time": "2026-12-25T10:00:02Z", "source": "192.0.2.1", "account": "sam", "action": "tool", "object": "read_file", "result": "success", "arguments": "{\"uri\": \"...\"}"}
+{"time": "2026-12-25T10:00:03Z", "source": "192.0.2.1", "account": "sam", "action": "reply", "result": "success", "reply": "..."}
+```
+
+`prompt`, `reply` and `arguments` are checked and then dropped. Only the few words that showed a problem are stored, masked, and for a reply only the address it sends to. Put retrieved documents and web pages in `prompt` too, as that is where planted instructions arrive. Lines over 64 KiB are skipped, so shorten long texts.
+
 ## Collect host and outbound logs
 
 Web logs show the attempt. These show whether it worked. Write one JSON object per line for each program that starts, file it writes, name it looks up and connection it makes:
@@ -393,6 +405,19 @@ Reading documents that are there never counts, so developers and their tools sta
 One address tries 3 different altered values on one parameter within an hour, or 9 across several (ATT&CK T1190). Values are decoded before they are checked, up to three layers, so the same attack written another way counts again. The alert lists any that the server answered normally.
 
 Only what is in a request's address is seen, so values sent in a form or JSON body are not, and nor is a value in a parameter named like a secret, which is masked. The patterns cover common shapes of SQL, script, file path, template and command injection, not all of them.
+
+### AI applications and MCP servers
+
+| Rule | Fires on | Within |
+| --- | --- | --- |
+| Attempts to take over an AI model (ATT&CK T1190) | 3 prompts from one address with words such as "ignore previous instructions" | 10 minutes |
+| Hidden text sent to an AI model | One prompt with characters a person can't see | at once |
+| AI reply that sends data out (high, T1567) | One reply with an outside image whose address carries data | at once |
+| AI tool call reaching where it should not (high) | One tool call asking for a local file, the cloud metadata service or a command | at once |
+| Refused AI tools | 3 different tools refused to one account | 10 minutes |
+| Looking for AI and MCP addresses (low, T1595.002) | 3 different addresses such as `/mcp` or `/v1/chat/completions` refused to one address | 10 minutes |
+
+The text rules match common wordings in English. A rephrased or translated instruction gets past them, so the tool, reply and access rules matter more. Someone asking an assistant about prompt injection can set the first one off. Tested on made-up data only, not in a lab run.
 
 ### Access control abuse
 

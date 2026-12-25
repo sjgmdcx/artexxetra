@@ -20,6 +20,7 @@
     "T1552": "Unsecured Credentials",
     "T1552.001": "Credentials In Files",
     "T1552.005": "Cloud Instance Metadata API",
+    "T1567": "Exfiltration Over Web Service",
     "T1580": "Cloud Infrastructure Discovery",
     "T1595": "Active Scanning",
     "T1595.001": "Scanning IP Blocks",
