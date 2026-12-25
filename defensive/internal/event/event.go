@@ -142,6 +142,9 @@ type Web struct {
 	// The headers that give the length of the request body, when the log has them.
 	ContentLength    string `json:"contentLength,omitempty"`
 	TransferEncoding string `json:"transferEncoding,omitempty"`
+	// ContentType is what the client said the body was. A multipart boundary is
+	// left out, because it is different every time.
+	ContentType string `json:"contentType,omitempty"`
 	// Malformed holds the request line when it was not valid HTTP. Method and Path are then empty.
 	Malformed string `json:"malformed,omitempty"`
 }

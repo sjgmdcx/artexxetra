@@ -84,13 +84,14 @@ Behind a proxy or load balancer, make the web server log the visitor's address, 
 
 Events from both kinds of log go in a database in `data/`, which only your user can read. Logs can hold personal data, so events are deleted after 30 days. Change these with `-data` and `-keep`.
 
-To catch races and request smuggling, the log needs times in milliseconds and the request's length headers. The combined format has neither, so write JSON instead. For NGINX:
+To catch races, request smuggling and firewall bypass rewrites, the log needs times in milliseconds and the headers that describe the request body. The combined format has neither, so write JSON instead. For NGINX:
 
 ```nginx
 log_format artexxetra escape=json '{"time":"$time_iso8601","source":"$remote_addr","user":"$remote_user",'
   '"method":"$request_method","uri":"$request_uri","protocol":"$server_protocol","status":"$status",'
   '"bytes":"$body_bytes_sent","referer":"$http_referer","userAgent":"$http_user_agent",'
-  '"contentLength":"$http_content_length","transferEncoding":"$http_transfer_encoding"}';
+  '"contentLength":"$http_content_length","transferEncoding":"$http_transfer_encoding",'
+  '"contentType":"$http_content_type"}';
 ```
 
 `$time_iso8601` has whole seconds. For milliseconds, which the race rule needs to be exact, build `time` with a `map` or `njs`, or use a proxy that writes them.
@@ -469,6 +470,12 @@ Web servers such as NGINX, Apache and PHP-FPM count at any time. Runtimes that a
 An application that shells out by design, such as to convert images, will raise this. List its command as expected on the Rules page, such as `sh -c convert /srv/uploads/*`. An entry ending in `*` matches a start, so keep it as long as you can: an attacker who can add to the end of such a command would be let through.
 
 A program run directly by the application, without a shell and not on the list, is not seen, nor is code that runs inside the web server itself. Tested on constructed data only, not in a lab run.
+
+### Firewall bypass rewrites
+
+A web application firewall that refuses a request can sometimes be passed by writing it another way. **Refused request rewritten** fires when, within 10 minutes of a 403 or 406, one source sends the same method and path in 6 or more forms that are packaged in more than one way: another content type or character set, a different transfer encoding, or a repeated parameter. What got an answer of success is listed under Got through. **Unusual character set in a request** fires on one request in EBCDIC, UTF-7 or UTF-32, which browsers don't send. If a system of yours does, add its address to the rule.
+
+The log needs `contentType`, as in the JSON format above. It holds headers and not bodies, so chunk extensions, JSON escapes on their own and headers inside a multipart body are not seen. A user who switches format after a real refusal many times could also set it off. The limits have not been tuned on a lab run.
 
 ## Block a source
 
