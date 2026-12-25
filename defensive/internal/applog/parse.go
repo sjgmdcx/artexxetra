@@ -33,6 +33,11 @@ type line struct {
 	Reason    string `json:"reason"`
 	Algorithm string `json:"algorithm"`
 	KeyID     string `json:"keyId"`
+	// Of an AI application: what went into the model, what it answered and what
+	// it passed to a tool. They are judged and then dropped.
+	Prompt    string `json:"prompt"`
+	Reply     string `json:"reply"`
+	Arguments string `json:"arguments"`
 }
 
 // Parse reads one line, such as
@@ -63,6 +68,12 @@ func Parse(text string) (event.Event, error) {
 		return event.Event{}, errors.New("action is missing")
 	}
 	path, _, _ := strings.Cut(l.Path, "?")
+	// A tool is what was acted on, but many accounts share it, so it is not an
+	// object that the access rules could take for somebody's record.
+	if l.Action == "tool" && l.Object != "" {
+		path, l.Object = l.Object, ""
+	}
+	flag, note := judge(l)
 	return event.Event{
 		Time:   at.UTC(),
 		Kind:   event.KindApp,
@@ -70,7 +81,8 @@ func Parse(text string) (event.Event, error) {
 		User:   clean(l.Account),
 		App: &event.App{Action: clean(l.Action), Object: clean(l.Object), Result: l.Result,
 			Session: fingerprint(l.Session), Method: clean(l.Method), Path: clean(path),
-			Reason: clean(l.Reason), Algorithm: clean(l.Algorithm), KeyID: clean(l.KeyID)},
+			Reason: clean(l.Reason), Algorithm: clean(l.Algorithm), KeyID: clean(l.KeyID),
+			Flag: flag, Note: clean(note)},
 	}, nil
 }
 

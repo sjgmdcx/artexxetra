@@ -417,6 +417,10 @@ func anonymise(r Rule, events []store.Record) []store.Record {
 			e.User = user
 		}
 		e.Referer = ""
+		// The part of a prompt or reply that gave it away can be personal.
+		if e.Flag != "" {
+			e.Note = ""
+		}
 		if keep := kinds[r.Kind].keepQuery; keep != nil {
 			e.Query = keep(e.Query)
 		} else {

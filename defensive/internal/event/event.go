@@ -126,6 +126,10 @@ type App struct {
 	Reason    string `json:"reason,omitempty"`
 	Algorithm string `json:"algorithm,omitempty"`
 	KeyID     string `json:"keyId,omitempty"`
+	// Flag says what was wrong with a text an AI application recorded, and Note
+	// is the part that showed it. The rest of the text is not kept.
+	Flag string `json:"flag,omitempty"`
+	Note string `json:"note,omitempty"`
 }
 
 // Web holds the details of one web request. Every text field was chosen by the
