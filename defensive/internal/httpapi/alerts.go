@@ -1,12 +1,16 @@
 package httpapi
 
 import (
+	"context"
+	"maps"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/sjgmdcx/artexxetra/defensive/internal/detect"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/store"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/story"
 )
 
 type alert struct {
@@ -18,15 +22,24 @@ type alert struct {
 }
 
 func (cfg Config) alerts(w http.ResponseWriter, r *http.Request) {
-	rules, err := detect.Rules(r.Context(), cfg.Store)
-	if err != nil {
-		serverError(w, err)
-		return
-	}
 	found, err := cfg.Store.Alerts(r.Context(), store.MaxResults)
 	if err != nil {
 		serverError(w, err)
 		return
+	}
+	out, err := cfg.described(r.Context(), found)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// described adds to each alert the rules that fired and what to do.
+func (cfg Config) described(ctx context.Context, found []store.Alert) ([]alert, error) {
+	rules, err := detect.Rules(ctx, cfg.Store)
+	if err != nil {
+		return nil, err
 	}
 	out := make([]alert, len(found))
 	for i, a := range found {
@@ -47,7 +60,44 @@ func (cfg Config) alerts(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	writeJSON(w, http.StatusOK, out)
+	return out, nil
+}
+
+// stories joins alerts that look like steps of one attack.
+func (cfg Config) stories(w http.ResponseWriter, r *http.Request) {
+	found, err := cfg.Store.Alerts(r.Context(), store.MaxResults)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	linked, err := story.Link(r.Context(), cfg.Store, found)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	apart, err := cfg.Store.Apart(r.Context())
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	alerts, err := cfg.described(r.Context(), found)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"stories": linked, "alerts": alerts, "apart": append([]int64{}, slices.Sorted(maps.Keys(apart))...)})
+}
+
+func (cfg Config) setApart(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Apart bool `json:"apart"`
+	}
+	id, ok := alertID(w, r)
+	if !ok || !readJSON(w, r, &in) {
+		return
+	}
+	done, err := cfg.Store.SetApart(r.Context(), id, in.Apart)
+	changedAlert(w, done, err)
 }
 
 func (cfg Config) closeAlert(w http.ResponseWriter, r *http.Request) {
