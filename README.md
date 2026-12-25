@@ -266,6 +266,29 @@ The four cloud rules above judge each Kubernetes account as they do a cloud iden
 
 Deployment tools and node agents may do some of these by design, so list their accounts under **Leave out these accounts**. The last two need the policy above, which records what was sent. The kubelet and etcd ports are not in this log: watch them with [firewall logs](#collect-firewall-logs). A managed cluster may not let you set the policy, and wraps each event in its provider's own format, which you must unwrap. Tested on made-up events only, not on a cluster.
 
+## Watch Active Directory
+
+Give the service your domain controllers' Security events, one JSON object per line, as Winlogbeat or NXLog writes them. Turn on the audit policies for logon, account logon (Kerberos), security group management and directory service access.
+
+```bash
+bin/artexxetra -ad-log corp=/var/log/dc1-security.jsonl
+```
+
+A shipper on another machine can post the lines to `/intake/ad`, where they are filed under the sender's name. Events 4624, 4625, 4662, 4728, 4732, 4756, 4768, 4769 and 4771 are read. The rest, machine accounts' own traffic included, are counted as skipped and not stored. Times must be like `2026-12-25T10:00:00Z`.
+
+Sign-ins feed the [password rules](#password-attacks). These rules are for the domain itself:
+
+| Rule | Fires on | Within |
+| --- | --- | --- |
+| Kerberos tickets asked for in the old cipher (high, ATT&CK T1558.003) | One account asking for RC4 tickets for 3 different services | 10 minutes |
+| Kerberos tickets for many services (T1558.003) | One account asking for tickets for 10 different services | 5 minutes |
+| Tickets given without a password check (high, T1558.004) | One address getting them for 2 accounts | 1 hour |
+| Account copying directory passwords (critical, T1003.006) | Replication rights used by an account that isn't a domain controller | at once |
+| Member added to an administrator group (high, T1098) | An addition to a group such as Domain Admins | at once |
+| Repeated anonymous sessions (low, T1087.002) | 5 from one address | 10 minutes |
+
+Leave out your directory sync account from the replication rule. Reads of groups and accounts over LDAP are not in these logs by default, so mapping the domain that way is not seen. Tested on made-up events only, not on a domain.
+
 ## Collect database logs
 
 Bulk theft from a database leaves no large trace in a web log. PostgreSQL 15 or later with the [pgAudit](https://github.com/pgaudit/pgaudit) extension is read. In `postgresql.conf`, then restart:
