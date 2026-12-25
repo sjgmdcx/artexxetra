@@ -12,6 +12,7 @@ type Kind string
 const (
 	KindWeb Kind = "web" // one request in a web server or reverse proxy access log
 	KindApp Kind = "app" // one action an application recorded, such as a sign-in
+	KindNet Kind = "net" // one connection that a firewall or flow log saw
 	// KindHost is one thing a program on a machine did: started, wrote a file,
 	// looked up a name or connected out.
 	KindHost Kind = "host"
@@ -32,6 +33,7 @@ type Event struct {
 	Web      *Web       `json:"web,omitempty"`
 	App      *App       `json:"app,omitempty"`
 	Activity *Activity  `json:"activity,omitempty"` // of a host event
+	Flow     *Flow      `json:"flow,omitempty"`     // of a net event
 	// Request is the logged web request that an application event came from,
 	// when one matches. It is found when searching, not stored.
 	Request *Request `json:"request,omitempty"`
@@ -64,6 +66,14 @@ type Activity struct {
 	Name    string `json:"name,omitempty"`    // of a lookup, or of the system connected to
 	Address string `json:"address,omitempty"` // connected to
 	Port    int    `json:"port,omitempty"`
+}
+
+// Flow is one connection, as a firewall or flow log saw it.
+type Flow struct {
+	Destination string `json:"destination"`
+	Port        int    `json:"port"`
+	Protocol    string `json:"protocol"`
+	Action      string `json:"action,omitempty"` // allowed or dropped, when the log says
 }
 
 // Results of an application event.

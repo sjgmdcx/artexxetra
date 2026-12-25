@@ -24,6 +24,7 @@ import (
 	"github.com/sjgmdcx/artexxetra/defensive/internal/hostlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/httpapi"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/intake"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/netlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/store"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/weblog"
 )
@@ -60,6 +61,11 @@ func serve() error {
 	logFlag(logs, "web-log", "web server access log to collect, as host=file. Repeat it for more logs", weblog.Parse)
 	logFlag(logs, "app-log", "application or sign-in log in JSON lines, as host=file. Repeat it for more logs", applog.Parse)
 	logFlag(logs, "host-log", "this machine's program activity in JSON lines, as machine=file. Repeat it for more logs", hostlog.Parse)
+	flag.Func("net-log", "firewall or network flow log to collect. Repeat it for more logs", func(value string) error {
+		file, err := filepath.Abs(value)
+		logs[file] = collected{netlog.Network, netlog.Parse}
+		return err
+	})
 	sites := map[string][]string{} // by machine
 	flag.Func("serves", "a site a machine serves, as machine=site. Repeat it for more", func(value string) error {
 		machine, site, ok := strings.Cut(value, "=")

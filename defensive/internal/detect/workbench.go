@@ -380,13 +380,25 @@ func checked(r Rule, t Tests) (Tests, error) {
 func anonymise(r Rule, events []store.Record) []store.Record {
 	sources, users, hosts := map[netip.Addr]netip.Addr{}, map[string]string{}, map[string]string{}
 	out := slices.Clone(events)
+	places := map[string]string{}
 	for i := range out {
 		e := &out[i]
-		if _, ok := sources[e.Source]; !ok {
+		if _, ok := sources[e.Source]; !ok && !r.leftOut(e.Source) {
 			n := len(sources) + 1
 			sources[e.Source] = netip.AddrFrom4([4]byte{10, byte(n >> 16), byte(n >> 8), byte(n)})
 		}
-		e.Source = sources[e.Source]
+		// An address the rule is told to leave alone must still be left alone.
+		if !r.leftOut(e.Source) {
+			e.Source = sources[e.Source]
+		} else {
+			e.Source = events[i].Source
+		}
+		if e.Destination != "" {
+			if places[e.Destination] == "" {
+				places[e.Destination] = fmt.Sprintf("machine-%d", len(places)+1)
+			}
+			e.Destination = places[e.Destination]
+		}
 		user := e.User
 		for _, field := range []struct {
 			value  *string

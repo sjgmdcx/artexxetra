@@ -24,6 +24,9 @@ type Record struct {
 	Action  string     `json:"action,omitempty"`
 	Object  string     `json:"object,omitempty"`
 	Result  string     `json:"result,omitempty"`
+	// Destination and Port are of a connection.
+	Destination string `json:"destination,omitempty"`
+	Port        int    `json:"port,omitempty"`
 	// Exists says the host has answered this path successfully, to anyone. It is
 	// only filled in when asked for.
 	Exists bool `json:"exists,omitempty"`
@@ -46,7 +49,7 @@ type Records struct {
 func (s *Store) Records(ctx context.Context, q Records) ([]Record, error) {
 	query := `SELECT id, time, kind, source, host, user, coalesce(details ->> 'method', ''), coalesce(path, ''), coalesce(status, 0),
 		coalesce(details ->> 'referer', ''), coalesce(details ->> 'action', ''), coalesce(details ->> 'object', ''), coalesce(details ->> 'result', ''),
-		coalesce(details ->> 'query', ''), `
+		coalesce(details ->> 'query', ''), coalesce(details ->> 'destination', ''), coalesce(details ->> 'port', 0), `
 	if q.Exists {
 		query += `EXISTS (SELECT 1 FROM events other WHERE other.host = events.host AND other.path = events.path AND other.status BETWEEN 200 AND 299)`
 	} else {
@@ -105,7 +108,7 @@ func (s *Store) Records(ctx context.Context, q Records) ([]Record, error) {
 		var r Record
 		var at int64
 		var source []byte
-		if err := rows.Scan(&r.ID, &at, &r.Kind, &source, &r.Host, &r.User, &r.Method, &r.Path, &r.Status, &r.Referer, &r.Action, &r.Object, &r.Result, &r.Query, &r.Exists); err != nil {
+		if err := rows.Scan(&r.ID, &at, &r.Kind, &source, &r.Host, &r.User, &r.Method, &r.Path, &r.Status, &r.Referer, &r.Action, &r.Object, &r.Result, &r.Query, &r.Destination, &r.Port, &r.Exists); err != nil {
 			return nil, err
 		}
 		r.Time, r.Source = time.UnixMicro(at).UTC(), address(source)

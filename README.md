@@ -186,6 +186,19 @@ A web event looks like this. An application event has the same outer fields, wit
 {"id": 1, "time": "2026-12-24T18:13:12Z", "kind": "web", "source": "192.0.2.1", "host": "shop.example", "web": {"method": "GET", "path": "/admin", "status": 404, "bytes": 512}}
 ```
 
+## Collect firewall logs
+
+These show scans, which never reach a web log. Have your firewall log new incoming connections, then give the file to the service:
+
+```bash
+nft add rule inet filter input ct state new log
+bin/artexxetra -net-log /var/log/messages
+```
+
+The first command assumes your ruleset has an `input` chain in the `inet filter` table. Kernel log lines from iptables or nftables are read, and so is JSON with `time`, `source`, `destination`, `port`, `protocol` and `action`. Other machines can post theirs to `/intake/net`. Log new connections only, because replies would look like a scan.
+
+Add your approved scanners and monitoring to the two scan rules, under **Rules**.
+
 ## Decoys
 
 A decoy is a file, account or record that no real user has a reason to touch, so one use of it raises an alert. You put it in place, and it then answers like everything around it.

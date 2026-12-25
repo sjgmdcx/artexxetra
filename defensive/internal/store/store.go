@@ -332,6 +332,9 @@ func insert(ctx context.Context, tx *sql.Tx, events []event.Event) error {
 				path = e.Activity.Path
 			}
 		}
+		if e.Flow != nil {
+			details = e.Flow
+		}
 		raw, err := json.Marshal(details)
 		if err != nil {
 			return err
@@ -430,6 +433,8 @@ func (s *Store) Search(ctx context.Context, q Query) ([]event.Event, error) {
 			err = json.Unmarshal(details, &e.App)
 		case event.KindHost:
 			err = json.Unmarshal(details, &e.Activity)
+		case event.KindNet:
+			err = json.Unmarshal(details, &e.Flow)
 		}
 		if err != nil {
 			return nil, err
