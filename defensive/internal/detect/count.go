@@ -1,6 +1,7 @@
 package detect
 
 import (
+	"cmp"
 	"context"
 	"net/netip"
 	"time"
@@ -15,9 +16,13 @@ type group struct {
 	host   string
 }
 
+// A rule that counts per host looks at everyone on the site together.
 func (r Rule) groupOf(e store.Record) (group, bool) {
-	if r.Per == "account" {
+	switch r.Per {
+	case "account":
 		return group{user: e.User, host: e.Host}, e.User != ""
+	case "host":
+		return group{host: e.Host}, true
 	}
 	return group{source: store.ActorPrefix(e.Source), host: e.Host}, true
 }
@@ -26,6 +31,8 @@ func (g group) name() string {
 	switch {
 	case g.user != "":
 		return "account " + g.user
+	case !g.source.IsValid():
+		return "several addresses on " + g.host
 	case g.source.IsSingleIP():
 		return g.source.Addr().String()
 	}
@@ -50,37 +57,55 @@ type episode struct {
 	first, last, triggered time.Time
 	count                  int // the most reached in one window
 	events                 []store.Record
+	// These are set by rules that need other than the usual.
+	user     string   // the account, when the group is a whole host
+	examples []string // in place of the paths of the events
+	found    []string // what the attacker got
 }
 
 // countEpisodes runs a count rule over one group's events, which must be in time
 // order. It also returns the most that any window held, which is under the limit
 // when there are no episodes.
 func countEpisodes(r Rule, events []store.Record) (episodes []episode, peak int) {
-	window := time.Duration(r.Window) * time.Second
+	return slide(events, time.Duration(r.Window)*time.Second, r.Threshold, func(i int, e store.Record) []any {
+		if !r.Match.matches(e) {
+			return nil
+		}
+		if key, ok := r.counted(e, i); ok {
+			return []any{key}
+		}
+		return nil
+	})
+}
+
+// slide finds the stretches in which the events of one window hold at least
+// threshold different keys. An event with no keys is not looked at.
+func slide(events []store.Record, window time.Duration, threshold int, keys func(int, store.Record) []any) (episodes []episode, peak int) {
 	type kept struct {
 		event store.Record
-		key   any
+		keys  []any
 	}
 	var recent []kept
 	held := map[any]int{}
 	for i, e := range events {
-		if !r.Match.matches(e) {
+		found := keys(i, e)
+		if len(found) == 0 {
 			continue
 		}
-		key, ok := r.counted(e, i)
-		if !ok {
-			continue
+		recent = append(recent, kept{e, found})
+		for _, key := range found {
+			held[key]++
 		}
-		recent = append(recent, kept{e, key})
-		held[key]++
 		for e.Time.Sub(recent[0].event.Time) > window {
-			if held[recent[0].key]--; held[recent[0].key] == 0 {
-				delete(held, recent[0].key)
+			for _, key := range recent[0].keys {
+				if held[key]--; held[key] == 0 {
+					delete(held, key)
+				}
 			}
 			recent = recent[1:]
 		}
 		peak = max(peak, len(held))
-		if len(held) < r.Threshold {
+		if len(held) < threshold {
 			continue
 		}
 		if n := len(episodes); n > 0 && !recent[0].event.Time.After(episodes[n-1].last) {
@@ -89,13 +114,27 @@ func countEpisodes(r Rule, events []store.Record) (episodes []episode, peak int)
 			episodes[n-1].events = append(episodes[n-1].events, e)
 			continue
 		}
-		found := episode{first: recent[0].event.Time, last: e.Time, triggered: e.Time, count: len(held)}
+		next := episode{first: recent[0].event.Time, last: e.Time, triggered: e.Time, count: len(held)}
 		for _, k := range recent {
-			found.events = append(found.events, k.event)
+			next.events = append(next.events, k.event)
 		}
-		episodes = append(episodes, found)
+		episodes = append(episodes, next)
 	}
 	return episodes, peak
+}
+
+// run runs a rule that is not path guessing over one group's events.
+func (r Rule) run(events []store.Record) ([]episode, int) {
+	if k, ok := kinds[r.Kind]; ok {
+		matching := make([]store.Record, 0, len(events))
+		for _, e := range events {
+			if r.Match.matches(e) {
+				matching = append(matching, e)
+			}
+		}
+		return k.episodes(r, matching)
+	}
+	return countEpisodes(r, events)
 }
 
 func checkCount(ctx context.Context, s *store.Store, rule Rule) error {
@@ -113,10 +152,12 @@ func checkCount(ctx context.Context, s *store.Store, rule Rule) error {
 		if err != nil {
 			return err
 		}
+		kind := kinds[rule.Kind]
 		spans := map[group][2]time.Time{}
 		for _, e := range fresh {
 			g, ok := rule.groupOf(e)
-			if !ok || !rule.Match.matches(e) {
+			// Only an event that could add to a detection is worth looking back from.
+			if !ok || !rule.Match.matches(e) || kind.relevant != nil && !kind.relevant(e) {
 				continue
 			}
 			span, seen := spans[g]
@@ -126,14 +167,16 @@ func checkCount(ctx context.Context, s *store.Store, rule Rule) error {
 			span[1] = e.Time // records are in time order
 			spans[g] = span
 		}
-		window := time.Duration(rule.Window) * time.Second
+		events, err := lookBack(ctx, s, rule, spans)
+		if err != nil {
+			return err
+		}
 		for g, span := range spans {
-			events, err := s.Records(ctx, store.Records{Kind: rule.Match.Log, Source: g.source, User: g.user, Host: g.host,
-				From: span[0].Add(-window), To: span[1].Add(window)})
+			found, err := events(g)
 			if err != nil {
 				return err
 			}
-			episodes, _ := countEpisodes(rule, events)
+			episodes, _ := rule.run(found)
 			for _, found := range episodes {
 				if found.last.Before(span[0]) { // saved by an earlier check
 					continue
@@ -151,21 +194,80 @@ func checkCount(ctx context.Context, s *store.Store, rule Rule) error {
 	return nil
 }
 
+// Above this many groups, one read shared between them is quicker than one each.
+const readEachGroup = 20
+
+// lookBack returns a way to get each group's earlier events, from a window
+// before its new ones to a window after.
+func lookBack(ctx context.Context, s *store.Store, rule Rule, spans map[group][2]time.Time) (func(group) ([]store.Record, error), error) {
+	window := time.Duration(rule.Window) * time.Second
+	read := func(g group, from, to time.Time) ([]store.Record, error) {
+		query := store.Records{Kind: rule.Match.Log, Source: g.source, User: g.user, Host: g.host, From: from.Add(-window), To: to.Add(window)}
+		if narrow := kinds[rule.Kind].query; narrow != nil {
+			narrow(&query)
+		}
+		return s.Records(ctx, query)
+	}
+	if len(spans) <= readEachGroup || rule.Per == "host" {
+		return func(g group) ([]store.Record, error) { return read(g, spans[g][0], spans[g][1]) }, nil
+	}
+	hosts := map[string][2]time.Time{}
+	for g, span := range spans {
+		all, seen := hosts[g.host]
+		if !seen {
+			all = span
+		}
+		all[0] = earliest(all[0], span[0])
+		if span[1].After(all[1]) {
+			all[1] = span[1]
+		}
+		hosts[g.host] = all
+	}
+	grouped := map[group][]store.Record{}
+	for host, span := range hosts {
+		events, err := read(group{host: host}, span[0], span[1])
+		if err != nil {
+			return nil, err
+		}
+		for _, e := range events {
+			if g, ok := rule.groupOf(e); ok {
+				if _, wanted := spans[g]; wanted {
+					grouped[g] = append(grouped[g], e)
+				}
+			}
+		}
+	}
+	return func(g group) ([]store.Record, error) { return grouped[g], nil }, nil
+}
+
 // saveCount joins a stretch with those already known, as savePathGuessing does.
 func saveCount(ctx context.Context, s *store.Store, rule Rule, g group, found episode) error {
+	kind := kinds[rule.Kind]
+	if found.user != "" {
+		g.user = found.user
+	}
 	d := store.Detection{Rule: rule.ID, Source: g.name(), Host: g.host, First: found.first, Last: found.last, Triggered: found.triggered}
-	d.Technique, d.Requests, d.Count, d.Counted = rule.Technique, len(found.events), found.count, rule.Count
-	d.Examples, d.Found = []string{}, []string{}
+	d.Technique, d.Requests, d.Count, d.Counted = rule.Technique, len(found.events), found.count, cmp.Or(kind.counted, rule.Count)
+	d.Examples, d.Found, d.FoundAs = append([]string{}, found.examples...), append([]string{}, found.found...), kind.foundAs
+	// A replay marks a request as detected by its address, so a rule about many
+	// addresses keeps them all.
+	addresses := maxSamples
+	if rule.Per == "host" {
+		addresses = maxAddresses
+	}
 	seen := map[string]bool{}
-	for _, e := range found.events {
-		if e.Path != "" && !seen[e.Path] && len(d.Examples) < maxSamples {
-			seen[e.Path] = true
-			d.Examples = append(d.Examples, e.Path)
-		}
-		if a := e.Source.String(); g.user != "" && !seen["from "+a] && len(d.Addresses) < maxSamples {
+	address := func(a string) {
+		if (g.user != "" || rule.Per == "host") && !seen["from "+a] && len(d.Addresses) < addresses {
 			seen["from "+a] = true
 			d.Addresses = append(d.Addresses, a)
 		}
+	}
+	for _, e := range found.events {
+		if found.examples == nil && e.Path != "" && !seen[e.Path] && len(d.Examples) < maxSamples {
+			seen[e.Path] = true
+			d.Examples = append(d.Examples, e.Path)
+		}
+		address(e.Source.String())
 	}
 	known, err := s.Overlapping(ctx, d)
 	if err != nil {
@@ -178,6 +280,11 @@ func saveCount(ctx context.Context, s *store.Store, rule Rule, g group, found ep
 			d.Last = old.Last
 		}
 		d.Count, d.Requests = max(d.Count, old.Count), max(d.Requests, old.Requests)
+		if rule.Per == "host" {
+			for _, a := range old.Addresses {
+				address(a)
+			}
+		}
 	}
 	return s.SaveDetection(ctx, d, known)
 }

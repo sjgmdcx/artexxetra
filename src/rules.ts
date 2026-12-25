@@ -3,17 +3,18 @@ import { useApi } from "./useApi";
 export type Rule = {
   id: string;
   name: string;
-  kind: "paths" | "count";
+  kind: string;
   enabled: boolean;
   severity: string;
   technique?: string;
   next: string;
   match: { log: string; method?: string; pathContains?: string; statuses?: number[]; action?: string; result?: string };
-  per: "source" | "account";
+  per: "source" | "account" | "host";
   count: "events" | "paths" | "accounts" | "objects";
   window: number;
   threshold: number;
   longThreshold?: number;
+  sources?: number;
 };
 
 export type SavedRule = Rule & { version: number; versions: { version: number; note: string; saved: string }[] };

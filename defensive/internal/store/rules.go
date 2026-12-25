@@ -19,10 +19,14 @@ type Record struct {
 	Method  string     `json:"method,omitempty"`
 	Path    string     `json:"path,omitempty"`
 	Status  int        `json:"status,omitempty"`
+	Query   string     `json:"query,omitempty"`
 	Referer string     `json:"referer,omitempty"`
 	Action  string     `json:"action,omitempty"`
 	Object  string     `json:"object,omitempty"`
 	Result  string     `json:"result,omitempty"`
+	// Exists says the host has answered this path successfully, to anyone. It is
+	// only filled in when asked for.
+	Exists bool `json:"exists,omitempty"`
 }
 
 // Records selects events for the rules. Zero fields match everything.
@@ -33,13 +37,27 @@ type Records struct {
 	Source      netip.Prefix
 	User, Host  string
 	Limit       int // keeps the newest
+	Exists      bool
+	// MissingOnly keeps the addresses that asked the host for something missing in this time.
+	MissingOnly bool
 }
 
 // Records returns matching events, oldest first.
 func (s *Store) Records(ctx context.Context, q Records) ([]Record, error) {
 	query := `SELECT id, time, kind, source, host, user, coalesce(details ->> 'method', ''), coalesce(path, ''), coalesce(status, 0),
-		coalesce(details ->> 'referer', ''), coalesce(details ->> 'action', ''), coalesce(details ->> 'object', ''), coalesce(details ->> 'result', '')
-		FROM events WHERE 1`
+		coalesce(details ->> 'referer', ''), coalesce(details ->> 'action', ''), coalesce(details ->> 'object', ''), coalesce(details ->> 'result', ''),
+		coalesce(details ->> 'query', ''), `
+	if q.Exists {
+		query += `EXISTS (SELECT 1 FROM events other WHERE other.host = events.host AND other.path = events.path AND other.status BETWEEN 200 AND 299)`
+	} else {
+		query += "0"
+	}
+	query += " AS found FROM events"
+	if q.Source.IsValid() {
+		// Otherwise SQLite may read everything in the time range to find one address.
+		query += " INDEXED BY events_source"
+	}
+	query += " WHERE 1"
 	var args []any
 	add := func(condition string, values ...any) {
 		query += " AND " + condition
@@ -70,6 +88,10 @@ func (s *Store) Records(ctx context.Context, q Records) ([]Record, error) {
 	if q.Host != "" {
 		add("+host = ?", q.Host)
 	}
+	if q.MissingOnly {
+		add(`source IN (SELECT source FROM events WHERE host = ? AND time BETWEEN ? AND ? AND status IN (404, 410))`,
+			q.Host, q.From.UnixMicro(), q.To.UnixMicro())
+	}
 	if q.Limit <= 0 {
 		q.Limit = 1_000_000
 	}
@@ -83,7 +105,7 @@ func (s *Store) Records(ctx context.Context, q Records) ([]Record, error) {
 		var r Record
 		var at int64
 		var source []byte
-		if err := rows.Scan(&r.ID, &at, &r.Kind, &source, &r.Host, &r.User, &r.Method, &r.Path, &r.Status, &r.Referer, &r.Action, &r.Object, &r.Result); err != nil {
+		if err := rows.Scan(&r.ID, &at, &r.Kind, &source, &r.Host, &r.User, &r.Method, &r.Path, &r.Status, &r.Referer, &r.Action, &r.Object, &r.Result, &r.Query, &r.Exists); err != nil {
 			return nil, err
 		}
 		r.Time, r.Source = time.UnixMicro(at).UTC(), address(source)

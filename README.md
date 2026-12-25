@@ -117,6 +117,17 @@ Paths that worked before, repeats, lists of ids and links from the site's own pa
 
 It can't see guessing on a site that answers missing pages with anything other than 404 or 410, or guessing spread thinly over many sources. A search engine that finds a moved site for the first time can look like an attack. The limits have only been tested on constructed traffic, not in a lab run.
 
+### Attacks from many addresses
+
+An attacker with rotating proxies can give each address too little to do for any rule about one source to notice. Two rules add up what a whole site received:
+
+| Rule | Fires on | Within |
+| --- | --- | --- |
+| Path sweep from many addresses (ATT&CK T1090.003) | 60 different missing paths, each asked by only one or two addresses, from 10 or more addresses that got nothing else | 6 hours |
+| Sign-in spray from many addresses (T1110.003) | 30 accounts failing to sign in, from 10 or more addresses that never got in, when they are at least a fifth of all accounts trying | 1 hour |
+
+Bots that all ask for the same few paths don't count. Neither does a missing path that named a referring page, so an attacker who forges one gets past the path rule, though not past path guessing if one address asks for enough. A broken sign-in system, where everyone fails, will set off the second rule. Both need your web server or application to record the visitor's real address.
+
 ## ARTEX
 
 Download the approved ARTEX code with `git submodule update --init`. Follow the [install guide](https://github.com/BaaRai/ARTEX/blob/v0.7.2/INSTALL.md) to run it. To show it in the console, start ARTEXXETRA with its address:

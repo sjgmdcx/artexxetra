@@ -27,13 +27,15 @@ const (
 	workbenchDays   = 7
 	workbenchEvents = 200_000
 	testEvents      = 500
+	// A rule about a whole site needs more, to show many addresses.
+	hostTestEvents = 2000
 )
 
 // load returns the events to try a rule on, and which of them are attacks.
-func (t Traffic) load(ctx context.Context, s *store.Store) (events []store.Record, attack []bool, warnings []string, err error) {
+func (t Traffic) load(ctx context.Context, s *store.Store, r Rule) (events []store.Record, attack []bool, warnings []string, err error) {
 	warnings = []string{}
 	if t.Practice {
-		events, attack = Practice()
+		events, attack = practiceFor(r.ID)
 		slices.SortStableFunc(events, func(a, b store.Record) int { return a.Time.Compare(b.Time) })
 		// Sorting moved the events, and ids say where each one was.
 		ordered := make([]bool, len(attack))
@@ -53,7 +55,7 @@ func (t Traffic) load(ctx context.Context, s *store.Store) (events []store.Recor
 		}
 		networks = append(networks, p.Masked())
 	}
-	events, err = s.Records(ctx, store.Records{From: time.Now().Add(-workbenchDays * 24 * time.Hour), Limit: workbenchEvents})
+	events, err = s.Records(ctx, store.Records{From: time.Now().Add(-workbenchDays * 24 * time.Hour), Limit: workbenchEvents, Exists: true})
 	if err != nil {
 		return nil, nil, nil, err
 	}
@@ -110,12 +112,16 @@ type judged struct {
 // judgeAll runs a rule over every group that has events it looks at.
 func judgeAll(r Rule, events []store.Record, attack []bool) []judged {
 	exists := map[[2]string]bool{}
-	if r.Kind == KindPaths {
-		for _, e := range events {
-			if e.Kind == "web" && e.Status >= 200 && e.Status < 300 {
-				exists[[2]string{e.Host, e.Path}] = true
-			}
+	for _, e := range events {
+		if e.Kind == "web" && e.Status >= 200 && e.Status < 300 {
+			exists[[2]string{e.Host, e.Path}] = true
 		}
+	}
+	// Our own logs already say which paths have worked. Made-up and saved
+	// traffic is worked out from itself.
+	events = slices.Clone(events)
+	for i, e := range events {
+		events[i].Exists = e.Exists || exists[[2]string{e.Host, e.Path}]
 	}
 	var all []*judged
 	groups := map[group]*judged{}
@@ -139,17 +145,60 @@ func judgeAll(r Rule, events []store.Record, attack []bool) []judged {
 			requests := make([]store.Request, len(j.events))
 			for k, e := range j.events {
 				requests[k] = store.Request{Time: e.Time, Path: e.Path, Referer: e.Referer, Status: e.Status,
-					Exists: e.Status >= 200 && e.Status < 300 || e.Status == 304 || exists[[2]string{e.Host, e.Path}]}
+					Exists: e.Status >= 200 && e.Status < 300 || e.Status == 304 || e.Exists}
 			}
 			for _, found := range findPathGuessing(requests, r.limits()) {
 				j.episodes = append(j.episodes, episode{first: found.first, last: found.last, triggered: found.triggered})
 			}
 		} else {
-			j.episodes, j.peak = countEpisodes(r, j.events)
+			j.episodes, j.peak = r.run(j.events)
 		}
 		out[i] = *j
 	}
+	if r.Per == "host" {
+		return split(r, out, attack, events)
+	}
 	return out
+}
+
+// split judges a rule about a whole site by the addresses or accounts on it: an
+// actor is caught when an episode holds any of its events.
+func split(r Rule, hosts []judged, attack []bool, events []store.Record) []judged {
+	by := Rule{Per: cmp.Or(kinds[r.Kind].actor, "source")}
+	hostile := map[int64]bool{}
+	for i, e := range events {
+		hostile[e.ID] = attack[i]
+	}
+	var out []*judged
+	for _, host := range hosts {
+		actors := map[group]*judged{}
+		for _, e := range host.events {
+			g, ok := by.groupOf(e)
+			if !ok {
+				continue
+			}
+			if actors[g] == nil {
+				actors[g] = &judged{group: g}
+				out = append(out, actors[g])
+			}
+			actors[g].events = append(actors[g].events, e)
+			actors[g].hostile = actors[g].hostile || hostile[e.ID]
+		}
+		for _, found := range host.episodes {
+			counted := map[group]bool{}
+			for _, e := range found.events {
+				if g, ok := by.groupOf(e); ok && !counted[g] && actors[g] != nil {
+					counted[g] = true
+					actors[g].episodes = append(actors[g].episodes, found)
+				}
+			}
+		}
+	}
+	all := make([]judged, len(out))
+	for i, j := range out {
+		all[i] = *j
+	}
+	return all
 }
 
 // Point is what the rule would do at one limit.
@@ -209,7 +258,7 @@ func Try(ctx context.Context, s *store.Store, r Rule, t Traffic) (*Result, error
 	if err := r.Validate(); err != nil {
 		return nil, InputError{err.Error()}
 	}
-	events, attack, warnings, err := t.load(ctx, s)
+	events, attack, warnings, err := t.load(ctx, s, r)
 	if err != nil {
 		return nil, err
 	}
@@ -272,13 +321,51 @@ func makeTests(r Rule, all []judged) (Tests, error) {
 			}
 		}
 	}
+	return checked(r, t)
+}
+
+// testsFrom takes a rule's tests from traffic. A rule about a whole site needs
+// everyone's events, not one actor's.
+func testsFrom(r Rule, events []store.Record, attack []bool) (Tests, error) {
+	all := judgeAll(r, events, attack)
+	if r.Per != "host" {
+		return makeTests(r, all)
+	}
+	var t Tests
+	var caught judged
+	for _, j := range all {
+		if j.hostile && len(j.episodes) > 0 {
+			caught = j
+			break
+		}
+	}
+	if len(caught.episodes) > 0 {
+		var normal []store.Record
+		for i, e := range events {
+			if e.Host == caught.group.host && e.Kind == r.Match.Log {
+				if !e.Time.After(caught.episodes[0].triggered) {
+					t.Attack = append(t.Attack, e)
+				}
+				if !attack[i] {
+					normal = append(normal, e)
+				}
+			}
+		}
+		t.Attack = t.Attack[max(0, len(t.Attack)-hostTestEvents):]
+		t.Normal = normal[max(0, len(normal)-hostTestEvents):]
+	}
+	return checked(r, t)
+}
+
+// checked anonymises tests and makes sure the rule passes them.
+func checked(r Rule, t Tests) (Tests, error) {
 	switch {
 	case t.Attack == nil:
 		return t, InputError{"Not saved. The rule catches no attack in this traffic, so it cannot be given an attack test."}
 	case t.Normal == nil:
 		return t, InputError{"Not saved. There is no normal traffic that the rule leaves alone, so it cannot be given a normal test."}
 	}
-	t.Attack, t.Normal = anonymise(t.Attack), anonymise(t.Normal)
+	t.Attack, t.Normal = anonymise(r, t.Attack), anonymise(r, t.Normal)
 	if !t.Pass(r) {
 		return t, InputError{"Not saved. The traffic is too large to keep as a test. Use a shorter window or the practice traffic."}
 	}
@@ -287,7 +374,7 @@ func makeTests(r Rule, all []judged) (Tests, error) {
 
 // anonymise replaces who and where, because tests are kept long after the logs
 // they came from are deleted. Events that matched stay matched.
-func anonymise(events []store.Record) []store.Record {
+func anonymise(r Rule, events []store.Record) []store.Record {
 	sources, users, hosts := map[netip.Addr]netip.Addr{}, map[string]string{}, map[string]string{}
 	out := slices.Clone(events)
 	for i := range out {
@@ -311,6 +398,11 @@ func anonymise(events []store.Record) []store.Record {
 			*field.value = field.names[*field.value]
 		}
 		e.Referer = ""
+		if keep := kinds[r.Kind].keepQuery; keep != nil {
+			e.Query = keep(e.Query)
+		} else {
+			e.Query = ""
+		}
 	}
 	return out
 }
@@ -365,11 +457,11 @@ func Save(ctx context.Context, s *store.Store, r Rule, t Traffic, note string) (
 	if switched {
 		tests = old.tests
 	} else {
-		events, attack, _, err := t.load(ctx, s)
+		events, attack, _, err := t.load(ctx, s, r)
 		if err != nil {
 			return "", err
 		}
-		if tests, err = makeTests(r, judgeAll(r, events, attack)); err != nil {
+		if tests, err = testsFrom(r, events, attack); err != nil {
 			return "", err
 		}
 	}
@@ -389,12 +481,12 @@ func store1(ctx context.Context, s *store.Store, r Rule, tests Tests, note strin
 // rule as it came.
 func Restore(ctx context.Context, s *store.Store, id string, version int) error {
 	note := fmt.Sprintf("Restored version %d", version)
-	if id == pathGuessing && version == 0 {
-		tests, err := defaultTests()
+	if rule, ok := builtin(id); ok && version == 0 {
+		tests, err := defaultTests(rule)
 		if err != nil {
 			return err
 		}
-		return store1(ctx, s, PathGuessing(), tests, "Restored the built-in rule")
+		return store1(ctx, s, rule, tests, "Restored the built-in rule")
 	}
 	versions, err := s.RuleVersions(ctx)
 	if err != nil {
@@ -409,7 +501,10 @@ func Restore(ctx context.Context, s *store.Store, id string, version int) error 
 	return InputError{"There is no such version."}
 }
 
-func defaultTests() (Tests, error) {
-	events, attack := Practice()
-	return makeTests(PathGuessing(), judgeAll(PathGuessing(), events, attack))
+func defaultTests(r Rule) (Tests, error) {
+	events, attack, _, err := Traffic{Practice: true}.load(context.Background(), nil, r)
+	if err != nil {
+		return Tests{}, err
+	}
+	return testsFrom(r, events, attack)
 }

@@ -106,7 +106,7 @@ func TestBuiltInRuleCanBeTunedAndRestored(t *testing.T) {
 		t.Fatal(err)
 	}
 	rules, err := Rules(t.Context(), s)
-	if err != nil || len(rules) != 1 || rules[0].Threshold != shortGuesses {
+	if err != nil || len(rules) != len(builtins()) || rules[0].Threshold != shortGuesses {
 		t.Errorf("got %+v, %v", rules, err)
 	}
 }
@@ -141,10 +141,12 @@ func TestSavedRuleDetects(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		found, err := s.Detections(t.Context(), 10)
+		all, err := s.Detections(t.Context(), 10)
 		if err != nil {
 			t.Fatal(err)
 		}
+		// Built-in rules may notice the same traffic.
+		found := slices.DeleteFunc(all, func(d store.Detection) bool { _, ok := builtin(d.Rule); return ok })
 		if len(found) != 1 || found[0].Count < 25 {
 			t.Errorf("per %s: got %+v", per, found)
 		}

@@ -74,3 +74,68 @@ func Practice() (events []store.Record, attack []bool) {
 	}
 	return events, attack
 }
+
+// practiceFor returns the practice traffic for a rule. A built-in rule that is
+// not a plain count has attacks of its own.
+func practiceFor(id string) ([]store.Record, []bool) {
+	build, ok := practices[id]
+	if !ok {
+		return Practice()
+	}
+	p := &practiceSet{}
+	build(p)
+	return p.events, p.attack
+}
+
+var practices = map[string]func(*practiceSet){}
+
+type practiceSet struct {
+	events []store.Record
+	attack []bool
+}
+
+func (p *practiceSet) add(hostile bool, at time.Duration, source string, e store.Record) {
+	e.ID = int64(len(p.events) + 1)
+	e.Time, e.Source, e.Host = time.Date(2026, 1, 1, 9, 0, 0, 0, time.UTC).Add(at), netip.MustParseAddr(source), "practice"
+	p.events, p.attack = append(p.events, e), append(p.attack, hostile)
+}
+
+func (p *practiceSet) web(hostile bool, at time.Duration, source, method, path, query string, status int) {
+	p.add(hostile, at, source, store.Record{Kind: "web", Method: method, Path: path, Query: query, Status: status})
+}
+
+func (p *practiceSet) app(hostile bool, at time.Duration, source, user, action, object, result string) {
+	p.add(hostile, at, source, store.Record{Kind: "app", User: user, Action: action, Object: object, Result: result, Method: "POST", Path: "/" + action})
+}
+
+func init() {
+	practices[spreadPaths] = func(p *practiceSet) {
+		// A list of paths split between 30 addresses.
+		for i := range 150 {
+			p.web(true, time.Duration(i)*20*time.Second, fmt.Sprintf("203.0.113.%d", i%30+1), "GET", fmt.Sprintf("/backup-%d.zip", i), "", 404)
+		}
+		// Visitors, and bots that all ask for the same few things.
+		for v := range 40 {
+			source := fmt.Sprintf("198.51.100.%d", v+1)
+			for i := range 6 {
+				p.web(false, time.Duration(v*60+i*30)*time.Second, source, "GET", fmt.Sprintf("/page-%d", (v+i)%12), "", 200)
+			}
+			for i, path := range []string{"/wp-login.php", "/.env"} {
+				p.web(false, time.Duration(v*70+i)*time.Second, fmt.Sprintf("192.0.2.%d", v+1), "GET", path, "", 404)
+			}
+			p.web(false, time.Duration(v)*time.Minute, source, "GET", fmt.Sprintf("/typo-%d", v%9), "", 404)
+		}
+	}
+	practices[spreadSpray] = func(p *practiceSet) {
+		for i := range 60 {
+			p.app(true, time.Duration(i)*20*time.Second, fmt.Sprintf("203.0.113.%d", i%20+1), fmt.Sprintf("victim%d", i), "sign-in", "", "failure")
+		}
+		for v := range 80 {
+			source, user := fmt.Sprintf("198.51.100.%d", v+1), fmt.Sprintf("shopper%d", v)
+			if v%7 == 0 {
+				p.app(false, time.Duration(v)*30*time.Second, source, user, "sign-in", "", "failure")
+			}
+			p.app(false, time.Duration(v)*30*time.Second+10*time.Second, source, user, "sign-in", "", "success")
+		}
+	}
+}

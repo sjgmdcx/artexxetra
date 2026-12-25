@@ -15,6 +15,8 @@ const (
 	checkEvery = 10 * time.Second
 	batchSize  = 100_000
 	maxSamples = 10
+	// The most addresses kept for a detection that is about many of them.
+	maxAddresses = 1000
 )
 
 // Run checks new events until ctx ends.

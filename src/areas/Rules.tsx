@@ -141,14 +141,15 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
   };
 
   const paths = rule.kind === "paths";
+  const counting = rule.kind === "count";
   const most = Math.max(2, ...(result?.points.map((p) => p.threshold) ?? []), rule.threshold);
 
   return (
     <>
       <section className="panel">
-        <h2>{paths ? "Different missing paths from one source" : "What to count"}</h2>
+        <h2>{paths ? "Different missing paths from one source" : counting ? "What to count" : rule.name}</h2>
         <div className="form">
-          {!paths && (
+          {counting && (
             <>
               <Field label="Name">
                 <input value={rule.name} maxLength={80} onChange={(e) => change({ name: e.target.value })} />
@@ -215,6 +216,11 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
           <Field label="Within seconds">
             <NumberInput value={rule.window} max={86400} onChange={(window) => change({ window })} />
           </Field>
+          {rule.sources !== undefined && (
+            <Field label="From at least this many addresses">
+              <NumberInput value={rule.sources} max={10000} onChange={(sources) => change({ sources })} />
+            </Field>
+          )}
           {paths && (
             <Field label="Or within 24 hours">
               <NumberInput value={rule.longThreshold ?? 1} max={10000} onChange={(longThreshold) => change({ longThreshold })} />
@@ -372,7 +378,7 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
                   )}
                 </li>
               ))}
-              {paths && (
+              {!counting && (
                 <li className="row">
                   <span>The built-in rule</span>
                   <button
