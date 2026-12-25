@@ -80,7 +80,7 @@ const pages = {
       ), "blue") +
       row(arrow("logs in, block lists out", "both"), arrow("reads runs and retests", "up")) +
       row(
-        box("Protected systems", "Web and app servers, Linux machines, firewalls, AWS, Kubernetes, Active Directory, PostgreSQL, AI apps and MCP servers"),
+        box("Protected systems", "Web and app servers, Linux machines, firewalls, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL, AI apps and MCP servers"),
         zone("OFFENSIVE", stack(
           box("ARTEX v0.7.2", "Separate service with its own database and AI key", "red"),
           box("Our own ARTEX screens", "", "plan"),
@@ -100,18 +100,18 @@ const pages = {
     "From a log line to an alert, a response and a test",
     zone("What it reads", stack(
       row(box("Web and apps", "NGINX, Apache, app events, sign-ins", "blue"), box("Machines", "Programs, files, connections, SSH, firewall", "blue")),
-      row(box("Cloud and identity", "AWS CloudTrail, Kubernetes, Active Directory", "blue"), box("Data and AI", "PostgreSQL with pgAudit, AI apps, MCP servers", "blue")),
+      row(box("Cloud and identity", "AWS CloudTrail, Kubernetes, Active Directory, Microsoft 365", "blue"), box("Data and AI", "PostgreSQL with pgAudit, AI apps, MCP servers", "blue")),
       box("<code>artexxetra-collect</code>", "Turns the Linux audit log into machine events", "blue"),
     )) +
       arrow("files followed live, or posted over TLS with a token per sender") +
       box("Parse and mask secrets", "Bad lines are counted and skipped", "blue") + arrow() +
       box("SQLite", "Events, runs, rules, alerts, blocks, test results", "blue") +
       arrow("new events, every 10 seconds") +
-      zone("Rule engine: 61 built-in rules", stack(
-        box("Web and sign-ins: 19", "Guessing, mapping, injection, access, passwords, attacks from many addresses, ARTEX names, firewall bypass", "blue"),
+      zone("Rule engine: 67 built-in rules", stack(
+        box("Web and sign-ins: 20", "Guessing, mapping, injection, access, passwords, attacks from many addresses, attack tool names, firewall bypass", "blue"),
         box("Traps, tokens and timing: 10", "Decoys, scans, forged tokens, races, request smuggling, stolen credentials", "blue"),
-        box("Machines: 9", "Outbound connections, server takeover, activity after a break-in", "blue"),
-        box("Cloud, identity, data and AI: 23", "Cloud keys 4, Kubernetes 5, Active Directory 6, database 2, AI apps 6 (Kubernetes also uses the cloud rules)", "blue"),
+        box("Machines: 10", "Outbound connections, server takeover, activity after a break-in, attack agents starting", "blue"),
+        box("Cloud, identity, data and AI: 27", "Cloud keys 4, Kubernetes 5, Active Directory 6, Microsoft 365 4, database 2, AI apps 6 (Kubernetes also uses the cloud rules)", "blue"),
       ), "blue") +
       arrow("detections") +
       box("Alerts, linked into attacks", "One alert per source. Alerts sharing an account, session, machine or address are linked.", "blue") +
@@ -126,11 +126,10 @@ const pages = {
       zone("Look before an attacker does (run by hand or on a schedule)", stack(
         box("<code>watch-exposure</code>", "Public certificate names and exposed files, via crt.sh", "blue"),
         box("<code>patches</code>", "Ranks flaws using OSV and CISA's exploited list", "blue"),
+        box("<code>artexxetra-collect -find-agents</code>", "Looks over a Linux machine for ARTEX, HexStrike and Decepticon", "blue"),
       )) +
       gap +
       zone("Next", stack(
-        box("Attack agents on our own machines", "", "plan"),
-        box("Microsoft 365 sign-ins", "", "plan"),
         box("More from ARTEX and similar tools", "DNS resolver logs, further marks and changes to existing rules", "plan"),
       ), "plan"),
   ],
