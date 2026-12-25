@@ -1,0 +1,14 @@
+#!/sbin/openrc-run
+# OpenRC, as on Alpine. Copy to /etc/init.d/artexxetra-collect, make it
+# executable, then edit the server's address.
+description="ARTEXXETRA host collector"
+command=/usr/local/bin/artexxetra-collect
+command_args="-server https://artexxetra.internal:8443 -token-file /etc/artexxetra/token -ca /etc/artexxetra/intake.crt"
+supervisor=supervise-daemon
+output_log=/var/log/artexxetra-collect.log
+error_log=/var/log/artexxetra-collect.log
+
+depend() {
+	need net
+	after auditd
+}
