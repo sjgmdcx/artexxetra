@@ -1,0 +1,100 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"net/netip"
+	"strings"
+	"time"
+
+	"github.com/sjgmdcx/artexxetra/defensive/internal/event"
+)
+
+// HostEvent is one host event as the rules see it.
+type HostEvent struct {
+	ID      int64
+	Time    time.Time
+	Machine string
+	event.Activity
+}
+
+// HostEvents returns the host events stored after the given id, in the order
+// they were stored.
+func (s *Store) HostEvents(ctx context.Context, after int64, limit int) ([]HostEvent, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT id, time, host, details FROM events WHERE id > ? AND kind = 'host' ORDER BY id LIMIT ?`, after, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var events []HostEvent
+	for rows.Next() {
+		var e HostEvent
+		var at int64
+		var details []byte
+		if err := rows.Scan(&e.ID, &at, &e.Machine, &details); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal(details, &e.Activity); err != nil {
+			return nil, err
+		}
+		e.Time = time.UnixMicro(at).UTC()
+		events = append(events, e)
+	}
+	return events, rows.Err()
+}
+
+// NearRequest is a web request made around a host event.
+type NearRequest struct {
+	Time         time.Time
+	Source       netip.Addr
+	Host         string
+	Method, Path string
+	Status       int
+}
+
+// RequestNear returns the web request to one of these sites closest in time to
+// at, within the window on either side, or nil. Both sides count because some
+// servers log when a request starts and others when it ends.
+func (s *Store) RequestNear(ctx context.Context, sites []string, at time.Time, window time.Duration) (*NearRequest, error) {
+	if len(sites) == 0 {
+		return nil, nil
+	}
+	args := []any{at.Add(-window).UnixMicro(), at.Add(window).UnixMicro()}
+	for _, site := range sites {
+		args = append(args, site)
+	}
+	var r NearRequest
+	var t int64
+	var source []byte
+	err := s.db.QueryRowContext(ctx, `SELECT time, source, host, coalesce(details ->> 'method', ''), coalesce(path, ''), coalesce(status, 0)
+		FROM events INDEXED BY events_time WHERE time BETWEEN ? AND ? AND kind = 'web' AND host IN (?`+strings.Repeat(", ?", len(sites)-1)+`)
+		ORDER BY abs(time - ?), id LIMIT 1`, append(args, at.UnixMicro())...).
+		Scan(&t, &source, &r.Host, &r.Method, &r.Path, &r.Status)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	r.Time, r.Source = time.UnixMicro(t).UTC(), address(source)
+	return &r, nil
+}
+
+// Remember notes that a rule saw key on a machine at a time. It returns when it
+// first did, and whether it has flagged it.
+func (s *Store) Remember(ctx context.Context, rule, machine, key string, at time.Time) (first time.Time, flagged bool, err error) {
+	if _, err = s.db.ExecContext(ctx, "INSERT OR IGNORE INTO usual (rule, machine, key, first) VALUES (?, ?, ?, ?)", rule, machine, key, at.UnixMicro()); err != nil {
+		return first, false, err
+	}
+	var t int64
+	err = s.db.QueryRowContext(ctx, "SELECT first, flagged FROM usual WHERE rule = ? AND machine = ? AND key = ?", rule, machine, key).Scan(&t, &flagged)
+	return time.UnixMicro(t).UTC(), flagged, err
+}
+
+// Flag keeps a remembered key from counting as usual.
+func (s *Store) Flag(ctx context.Context, rule, machine, key string) error {
+	_, err := s.db.ExecContext(ctx, "UPDATE usual SET flagged = 1 WHERE rule = ? AND machine = ? AND key = ?", rule, machine, key)
+	return err
+}

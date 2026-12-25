@@ -158,6 +158,17 @@ var migrations = []string{
 		token   BLOB NOT NULL UNIQUE,
 		created INTEGER NOT NULL
 	) WITHOUT ROWID;`,
+
+	// What each host rule has seen on each machine. The row with an empty key
+	// says when the rule first saw the machine.
+	`CREATE TABLE usual (
+		rule    TEXT NOT NULL,
+		machine TEXT NOT NULL,
+		key     TEXT NOT NULL,
+		first   INTEGER NOT NULL,
+		flagged INTEGER NOT NULL DEFAULT 0,
+		PRIMARY KEY (rule, machine, key)
+	) WITHOUT ROWID;`,
 }
 
 // Store is safe for use by several goroutines, and by several processes.

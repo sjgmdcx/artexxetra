@@ -15,6 +15,7 @@ export type Rule = {
   threshold: number;
   longThreshold?: number;
   sources?: number;
+  learnDays?: number;
   exempt?: string[];
 };
 

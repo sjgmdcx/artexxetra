@@ -20,9 +20,9 @@ const (
 )
 
 // Run checks new events until ctx ends.
-func Run(ctx context.Context, s *store.Store) {
+func Run(ctx context.Context, s *store.Store, sites Sites) {
 	for {
-		if err := Check(ctx, s); err != nil && ctx.Err() == nil {
+		if err := Check(ctx, s, sites); err != nil && ctx.Err() == nil {
 			slog.Error("could not check new events for attacks", "error", err)
 		}
 		select {
@@ -36,7 +36,7 @@ func Run(ctx context.Context, s *store.Store) {
 // Check looks at every event stored since the last check, with every rule that
 // is on. Progress is saved after the detections, so a failed check is repeated,
 // and repeating is harmless.
-func Check(ctx context.Context, s *store.Store) error {
+func Check(ctx context.Context, s *store.Store, sites Sites) error {
 	rules, err := Rules(ctx, s)
 	if err != nil {
 		return err
@@ -45,9 +45,12 @@ func Check(ctx context.Context, s *store.Store) error {
 		if !rule.Enabled {
 			continue
 		}
-		if rule.Kind == KindPaths {
+		switch {
+		case rule.onHost():
+			err = checkHost(ctx, s, rule, sites)
+		case rule.Kind == KindPaths:
 			err = checkPaths(ctx, s, rule)
-		} else {
+		default:
 			err = checkCount(ctx, s, rule)
 		}
 		if err != nil {

@@ -264,6 +264,19 @@ An attacker with rotating proxies can give each address too little to do for any
 
 Bots that all ask for the same few paths don't count. Neither does a missing path that named a referring page, so an attacker who forges one gets past the path rule, though not past path guessing if one address asks for enough. A broken sign-in system, where everyone fails, will set off the second rule. Both need your web server or application to record the visitor's real address.
 
+### Outbound connections
+
+Two rules read host events. Each learns what a machine usually does for 7 days from the first event it sees, then flags what is new when a web request to the machine's sites came within 30 seconds:
+
+| Rule | Fires on |
+| --- | --- |
+| Server contacted a new address (ATT&CK T1190) | A name or address the machine has not connected to or looked up before. No list of callback domains is used |
+| New program asked the cloud metadata service (high, T1552.005) | A program that has not asked for metadata before |
+
+The alert goes to the source of the closest web request. On a busy site that is a guess, so check the other requests around it. Once flagged, a destination stays flagged until you list it as expected on the Rules page.
+
+Events are judged a minute after they happen, to let the web log arrive, so send web logs at least that often and before host events. Whatever a machine did while the rule was learning counts as usual, including an attack. A server whose destinations change often, such as one behind a content network with no `name` on its connections, will raise false alarms. To test in a lab, set the learning days to 0 or let it learn first. Tested on constructed data only, not in a lab run.
+
 ## ATT&CK coverage
 
 **Coverage**, in the Defensive area, lists the MITRE ATT&CK techniques we refer to, the rules that are on for each, and the latest result of testing it. A result is something a person records after an imported lab run: blocked, detected, logged only or missed. Having a rule never counts as a result, so a technique reads **Not tested** until someone has tried it.
