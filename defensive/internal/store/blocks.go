@@ -1,0 +1,109 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"net/netip"
+	"time"
+)
+
+// Block is one source refused for a time.
+type Block struct {
+	ID      int64      `json:"id"`
+	Source  string     `json:"source"` // an address, or an IPv6 /64 network
+	Reason  string     `json:"reason"`
+	Created time.Time  `json:"created"`
+	Until   time.Time  `json:"until"`
+	Lifted  *time.Time `json:"lifted,omitempty"`
+}
+
+// Active reports whether the block is in force at a time.
+func (b Block) Active(at time.Time) bool { return b.Lifted == nil && at.Before(b.Until) }
+
+// AddBlock records a block. It reports false when the source is already blocked.
+func (s *Store) AddBlock(ctx context.Context, source, reason string, length time.Duration) (bool, error) {
+	now := time.Now()
+	return s.changed(ctx, `INSERT INTO blocks (source, reason, created, until)
+		SELECT ?1, ?2, ?3, ?4 WHERE NOT EXISTS (SELECT 1 FROM blocks WHERE source = ?1 AND lifted IS NULL AND until > ?3)`,
+		source, reason, now.UnixMicro(), now.Add(length).UnixMicro())
+}
+
+// LiftBlock undoes a block that is in force. It reports whether there was one.
+func (s *Store) LiftBlock(ctx context.Context, id int64) (bool, error) {
+	now := time.Now().UnixMicro()
+	return s.changed(ctx, "UPDATE blocks SET lifted = ?1 WHERE id = ?2 AND lifted IS NULL AND until > ?1", now, id)
+}
+
+// Blocks returns those in force, then the latest others up to limit in all.
+func (s *Store) Blocks(ctx context.Context, limit int) ([]Block, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT id, source, reason, created, until, lifted FROM blocks
+		ORDER BY (lifted IS NULL AND until > ?) DESC, id DESC LIMIT ?`, time.Now().UnixMicro(), limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	blocks := []Block{}
+	for rows.Next() {
+		var b Block
+		var created, until int64
+		var lifted sql.NullInt64
+		if err := rows.Scan(&b.ID, &b.Source, &b.Reason, &created, &until, &lifted); err != nil {
+			return nil, err
+		}
+		b.Created, b.Until = time.UnixMicro(created).UTC(), time.UnixMicro(until).UTC()
+		if lifted.Valid {
+			t := time.UnixMicro(lifted.Int64).UTC()
+			b.Lifted = &t
+		}
+		blocks = append(blocks, b)
+	}
+	return blocks, rows.Err()
+}
+
+// Use is what else an address has been seen doing, to judge who a block would affect.
+type Use struct {
+	Accounts []string `json:"accounts"` // some accounts that signed in from it in 7 days
+	SignedIn int      `json:"signedIn"` // how many did
+	Requests int      `json:"requests"` // web requests answered normally in 24 hours
+	Browsers int      `json:"browsers"` // different User-Agents among them
+	Sites    []string `json:"sites"`    // the sites they were to
+}
+
+const signedIn = `FROM events INDEXED BY events_source WHERE source BETWEEN ? AND ? AND time >= ?
+	AND kind = 'app' AND user <> '' AND details ->> 'action' = 'sign-in' AND details ->> 'result' = 'success'`
+
+const answered = `FROM events INDEXED BY events_source WHERE source BETWEEN ? AND ? AND time >= ?
+	AND kind = 'web' AND status BETWEEN 200 AND 399`
+
+// UseOf returns what a source has been seen doing lately.
+func (s *Store) UseOf(ctx context.Context, p netip.Prefix) (Use, error) {
+	u := Use{Accounts: []string{}, Sites: []string{}}
+	low, high := sourceRange(p)
+	week, day := time.Now().Add(-7*24*time.Hour).UnixMicro(), time.Now().Add(-24*time.Hour).UnixMicro()
+	if err := s.db.QueryRowContext(ctx, "SELECT count(DISTINCT user) "+signedIn, low, high, week).Scan(&u.SignedIn); err != nil {
+		return u, err
+	}
+	if err := s.db.QueryRowContext(ctx, "SELECT count(*), count(DISTINCT details ->> 'userAgent') "+answered, low, high, day).
+		Scan(&u.Requests, &u.Browsers); err != nil {
+		return u, err
+	}
+	list := func(into *[]string, query string, since int64) error {
+		rows, err := s.db.QueryContext(ctx, query, low, high, since)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var text string
+			if err := rows.Scan(&text); err != nil {
+				return err
+			}
+			*into = append(*into, text)
+		}
+		return rows.Err()
+	}
+	if err := list(&u.Accounts, "SELECT DISTINCT user "+signedIn+" ORDER BY user LIMIT 10", week); err != nil {
+		return u, err
+	}
+	return u, list(&u.Sites, "SELECT DISTINCT host "+answered+" ORDER BY host LIMIT 10", day)
+}

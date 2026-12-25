@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -66,6 +67,18 @@ func serve() error {
 		sites[machine] = append(sites[machine], site)
 		return nil
 	})
+	var keepOpen []netip.Prefix
+	flag.Func("never-block", "an address or network that must never be blocked, such as your office. Repeat it for more", func(value string) error {
+		p, err := netip.ParsePrefix(value)
+		if a, err2 := netip.ParseAddr(value); err2 == nil {
+			p, err = netip.PrefixFrom(a.Unmap(), a.Unmap().BitLen()), nil
+		}
+		if err != nil {
+			return errors.New("must be an address or a network")
+		}
+		keepOpen = append(keepOpen, p.Masked())
+		return nil
+	})
 	intakeAddr := flag.String("intake-addr", "", "address to receive logs from other machines on, such as :8443 (optional)")
 	intakeCert := flag.String("intake-cert", "", "TLS certificate file for -intake-addr")
 	intakeKey := flag.String("intake-key", "", "TLS key file for -intake-addr")
@@ -83,7 +96,7 @@ func serve() error {
 	}
 	defer db.Close()
 
-	cfg := httpapi.Config{ARTEXRelease: artexRelease, Console: os.DirFS(*console), Store: db}
+	cfg := httpapi.Config{ARTEXRelease: artexRelease, Console: os.DirFS(*console), Store: db, NeverBlock: keepOpen}
 	if *artexURL != "" {
 		client, err := artex.New(*artexURL)
 		if err != nil {
@@ -120,7 +133,7 @@ func serve() error {
 	if *intakeAddr != "" {
 		receive := &http.Server{
 			Addr:              *intakeAddr,
-			Handler:           intake.New(intake.Config{Store: db, Sites: sites}),
+			Handler:           intake.New(intake.Config{Store: db, Sites: sites, NeverBlock: keepOpen}),
 			ReadHeaderTimeout: 5 * time.Second,
 			ReadTimeout:       30 * time.Second,
 			WriteTimeout:      30 * time.Second,

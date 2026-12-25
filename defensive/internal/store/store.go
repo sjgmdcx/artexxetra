@@ -169,6 +169,17 @@ var migrations = []string{
 		flagged INTEGER NOT NULL DEFAULT 0,
 		PRIMARY KEY (rule, machine, key)
 	) WITHOUT ROWID;`,
+
+	// Blocks are never deleted: they are the record of what was blocked. lifted
+	// is when a person undid one before it ended.
+	`CREATE TABLE blocks (
+		id      INTEGER PRIMARY KEY AUTOINCREMENT,
+		source  TEXT NOT NULL,
+		reason  TEXT NOT NULL,
+		created INTEGER NOT NULL,
+		until   INTEGER NOT NULL,
+		lifted  INTEGER
+	);`,
 }
 
 // Store is safe for use by several goroutines, and by several processes.

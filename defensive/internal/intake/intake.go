@@ -9,10 +9,12 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"slices"
 	"strings"
 
 	"github.com/sjgmdcx/artexxetra/defensive/internal/applog"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/block"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/event"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/hostlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/store"
@@ -29,7 +31,8 @@ type Config struct {
 	Store *store.Store
 	// Sites are the sites each machine serves, and so may send web and
 	// application logs for.
-	Sites map[string][]string
+	Sites      map[string][]string
+	NeverBlock []netip.Prefix
 }
 
 // New returns the handler for senders. Every request must carry a sender's token.
@@ -48,6 +51,17 @@ func New(cfg Config) http.Handler {
 			cfg.receive(w, r, sender+" ("+kind+" "+site+")", site, parse)
 		}))
 	}
+	// The list of sources to refuse, for a machine's firewall to apply.
+	mux.HandleFunc("GET /intake/blocklist", cfg.as(func(w http.ResponseWriter, r *http.Request, _ string) {
+		list, err := block.List(r.Context(), cfg.Store, cfg.NeverBlock)
+		if err != nil {
+			slog.Error("could not list the blocks", "error", err)
+			refuse(w, http.StatusInternalServerError, "try again later")
+			return
+		}
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		io.WriteString(w, list)
+	}))
 	return mux
 }
 

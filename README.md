@@ -292,6 +292,27 @@ An application that shells out by design, such as to convert images, will raise 
 
 A program run directly by the application, without a shell and not on the list, is not seen, nor is code that runs inside the web server itself. Tested on constructed data only, not in a lab run.
 
+## Block a source
+
+An alert about one address has **Block this source**. Before you block, it shows who else uses that address: accounts that signed in from it in 7 days, and requests answered normally in 24 hours. It can only see what our logs hold, so people behind a shared address who never signed in may not show.
+
+A block lasts from an hour to 30 days, ends by itself and can be undone on the **Blocks** page, which keeps the record of every block and unblock. An IPv6 address blocks its /64 network. Local, private and shared carrier addresses are never blocked. Add your own with `-never-block`, once for each:
+
+```bash
+bin/artexxetra -never-block 198.51.100.7 -never-block 2001:db8:1::/64
+```
+
+**The service blocks nothing by itself.** Each machine to be protected runs [scripts/apply-blocks.sh](scripts/apply-blocks.sh) as root, which makes its nftables firewall drop the listed sources, for every port. Run it in a loop or from a scheduler every few seconds, as that is how soon a block or an undo takes effect:
+
+```sh
+# on the same machine as the service
+while :; do scripts/apply-blocks.sh http://127.0.0.1:8080/api/blocks/list; sleep 5; done
+# on another machine, with the header file and certificate of a sender
+while :; do ./apply-blocks.sh https://artexxetra.internal:8443/intake/blocklist --cacert intake.crt -H @artexxetra.header; sleep 5; done
+```
+
+Behind a proxy, load balancer or content network, the firewall sees only its address, so blocking there does nothing. Feed the same list, one `ADDRESS SECONDS` per line, to whatever sits in front. `nft delete table inet artexxetra` removes it all.
+
 ## ATT&CK coverage
 
 **Coverage**, in the Defensive area, lists the MITRE ATT&CK techniques we refer to, the rules that are on for each, and the latest result of testing it. A result is something a person records after an imported lab run: blocked, detected, logged only or missed. Having a rule never counts as a result, so a technique reads **Not tested** until someone has tried it.
