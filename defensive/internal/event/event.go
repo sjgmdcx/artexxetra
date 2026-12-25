@@ -12,20 +12,26 @@ type Kind string
 const (
 	KindWeb Kind = "web" // one request in a web server or reverse proxy access log
 	KindApp Kind = "app" // one action an application recorded, such as a sign-in
+	// KindHost is one thing a program on a machine did: started, wrote a file,
+	// looked up a name or connected out.
+	KindHost Kind = "host"
 )
 
 // Event is one thing that happened, whichever log recorded it. The top fields
 // mean the same for every kind, so searches and screens can rely on them. Each
 // kind adds its own details as one more optional field, as Web does.
 type Event struct {
-	ID     int64      `json:"id"`
-	Time   time.Time  `json:"time"` // as exact as the log allows, in UTC
-	Kind   Kind       `json:"kind"`
-	Source netip.Addr `json:"source"` // the address that acted
-	Host   string     `json:"host"`   // the system that was acted on
-	User   string     `json:"user,omitempty"`
-	Web    *Web       `json:"web,omitempty"`
-	App    *App       `json:"app,omitempty"`
+	ID   int64     `json:"id"`
+	Time time.Time `json:"time"` // as exact as the log allows, in UTC
+	Kind Kind      `json:"kind"`
+	// Source is the address that acted. A machine's own logs don't say who was
+	// behind a program, so it is not set for host events.
+	Source   netip.Addr `json:"source"`
+	Host     string     `json:"host"` // the system that was acted on, or the machine
+	User     string     `json:"user,omitempty"`
+	Web      *Web       `json:"web,omitempty"`
+	App      *App       `json:"app,omitempty"`
+	Activity *Activity  `json:"activity,omitempty"` // of a host event
 	// Request is the logged web request that an application event came from,
 	// when one matches. It is found when searching, not stored.
 	Request *Request `json:"request,omitempty"`
@@ -37,6 +43,27 @@ type Request struct {
 	Method string `json:"method"`
 	Path   string `json:"path"`
 	Status int    `json:"status"`
+}
+
+// Types of host event.
+const (
+	Process = "process" // a program started
+	File    = "file"    // a program wrote a file
+	DNS     = "dns"     // a program looked up a name
+	Connect = "connect" // a program connected to another system
+)
+
+// Activity is what a program on a machine did. Every text field can hold text
+// an attacker chose.
+type Activity struct {
+	Type    string `json:"type"`
+	Program string `json:"program"`           // that did it, or for a process the one that started
+	Parent  string `json:"parent,omitempty"`  // of a process: the program that started it
+	Command string `json:"command,omitempty"` // of a process
+	Path    string `json:"file,omitempty"`    // of a file write
+	Name    string `json:"name,omitempty"`    // of a lookup, or of the system connected to
+	Address string `json:"address,omitempty"` // connected to
+	Port    int    `json:"port,omitempty"`
 }
 
 // Results of an application event.

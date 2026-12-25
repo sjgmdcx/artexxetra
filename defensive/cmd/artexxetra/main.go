@@ -20,7 +20,9 @@ import (
 	"github.com/sjgmdcx/artexxetra/defensive/internal/artex"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/detect"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/event"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/hostlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/httpapi"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/intake"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/store"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/weblog"
 )
@@ -30,8 +32,13 @@ var artexRelease = "unknown"
 
 func main() {
 	do := serve
-	if len(os.Args) > 1 && os.Args[1] == "import-run" {
-		do = func() error { return importRun(os.Args[2:]) }
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "import-run":
+			do = func() error { return importRun(os.Args[2:]) }
+		case "add-sender", "remove-sender":
+			do = func() error { return sender(os.Args[1], os.Args[2:]) }
+		}
 	}
 	if err := do(); err != nil {
 		slog.Error("artexxetra stopped", "error", err)
@@ -49,7 +56,23 @@ func serve() error {
 	logs := map[string]collected{} // by file
 	logFlag(logs, "web-log", "web server access log to collect, as host=file. Repeat it for more logs", weblog.Parse)
 	logFlag(logs, "app-log", "application or sign-in log in JSON lines, as host=file. Repeat it for more logs", applog.Parse)
+	logFlag(logs, "host-log", "this machine's program activity in JSON lines, as machine=file. Repeat it for more logs", hostlog.Parse)
+	sites := map[string][]string{} // by machine
+	flag.Func("serves", "a site a machine serves, as machine=site. Repeat it for more", func(value string) error {
+		machine, site, ok := strings.Cut(value, "=")
+		if !ok || machine == "" || site == "" {
+			return errors.New("must look like web1=shop.example")
+		}
+		sites[machine] = append(sites[machine], site)
+		return nil
+	})
+	intakeAddr := flag.String("intake-addr", "", "address to receive logs from other machines on, such as :8443 (optional)")
+	intakeCert := flag.String("intake-cert", "", "TLS certificate file for -intake-addr")
+	intakeKey := flag.String("intake-key", "", "TLS key file for -intake-addr")
 	flag.Parse()
+	if *intakeAddr != "" && (*intakeCert == "" || *intakeKey == "") {
+		return errors.New("-intake-addr needs -intake-cert and -intake-key, so that logs are never sent in the clear")
+	}
 	if *keep <= 0 {
 		return errors.New("-keep must be more than zero")
 	}
@@ -92,8 +115,21 @@ func serve() error {
 		WriteTimeout:      30 * time.Second,
 		IdleTimeout:       time.Minute,
 	}
-	failed := make(chan error, 1)
+	failed := make(chan error, 2)
 	go func() { failed <- srv.ListenAndServe() }()
+	if *intakeAddr != "" {
+		receive := &http.Server{
+			Addr:              *intakeAddr,
+			Handler:           intake.New(intake.Config{Store: db, Sites: sites}),
+			ReadHeaderTimeout: 5 * time.Second,
+			ReadTimeout:       30 * time.Second,
+			WriteTimeout:      30 * time.Second,
+			IdleTimeout:       time.Minute,
+		}
+		defer receive.Close()
+		go func() { failed <- receive.ListenAndServeTLS(*intakeCert, *intakeKey) }()
+		slog.Info("receiving logs from other machines", "address", *intakeAddr)
+	}
 	slog.Info("ARTEXXETRA is running", "address", "http://"+*addr)
 
 	select {
