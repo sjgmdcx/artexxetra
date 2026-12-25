@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { post } from "../api";
+import { BlockSource } from "./Blocks";
 import { useRuleNames } from "../rules";
 import { useApi } from "../useApi";
 
@@ -183,6 +184,10 @@ function Card({ alert, onChange }: { alert: Alert; onChange: () => void }) {
             </button>
           </form>
         </details>
+      )}
+      {/* Only an address can be blocked, not an account or a whole machine. */}
+      {!alert.closed && /^[0-9a-f.:]+(\/64)?$/.test(alert.source) && (
+        <BlockSource source={alert.source} reason={`${alert.rules[0] ?? "Alert"} (alert ${alert.id})`} />
       )}
       <p role="status">{problem}</p>
     </article>

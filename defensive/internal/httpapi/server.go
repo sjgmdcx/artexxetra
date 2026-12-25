@@ -21,6 +21,7 @@ type Config struct {
 	ARTEXRelease string
 	Console      fs.FS
 	Store        *store.Store
+	NeverBlock   []netip.Prefix // added to the addresses that are never blocked
 }
 
 type offensiveStatus struct {
@@ -52,6 +53,11 @@ func New(cfg Config) http.Handler {
 	mux.HandleFunc("GET /api/coverage", cfg.coverage)
 	mux.HandleFunc("POST /api/coverage", cfg.addResult)
 	mux.HandleFunc("POST /api/coverage/{id}/remove", cfg.removeResult)
+	mux.HandleFunc("GET /api/blocks", cfg.blocks)
+	mux.HandleFunc("GET /api/blocks/check", cfg.blockCheck)
+	mux.HandleFunc("GET /api/blocks/list", cfg.blockList)
+	mux.HandleFunc("POST /api/blocks", cfg.addBlock)
+	mux.HandleFunc("POST /api/blocks/{id}/lift", cfg.liftBlock)
 	mux.HandleFunc("GET /api/", http.NotFound)
 	mux.Handle("GET /", console(cfg.Console))
 	// Refuses changes that a browser says were started by another site.
