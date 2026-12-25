@@ -394,6 +394,8 @@ One address tries 3 different altered values on one parameter within an hour, or
 
 Only what is in a request's address is seen, so values sent in a form or JSON body are not, and nor is a value in a parameter named like a secret, which is masked. The patterns cover common shapes of SQL, script, file path, template and command injection, not all of them.
 
+**Quote checks on a parameter** fires when one address sends one parameter the same value with 2 different endings within 10 minutes, such as `7'` and `7''` or `shoes'` and `shoes"`, and one of them is a lone quote. Someone testing by hand, or typing a measurement such as `12''` into a search box, can set it off. Like injection probing it reads only the request's address.
+
 ### Access control abuse
 
 Three rules watch for an account reaching records that are not its own (ATT&CK T1190 and T1078). They read application logs, so each event needs `account`, `object` (such as `order/17`) and `result`.
