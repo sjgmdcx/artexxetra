@@ -220,6 +220,53 @@ The first command assumes your ruleset has an `input` chain in the `inet filter`
 
 Add your approved scanners and monitoring to the two scan rules, under **Rules**.
 
+## Contain a machine or account
+
+Once an attacker has a login or a shell, blocking their address may not be enough. Under **Blocks**, you can cut a machine off or lock an account. The console shows what it would interrupt, asks you to confirm, keeps a record and lets you undo it.
+
+Nothing happens until the machine applies it. As root, every few seconds:
+
+```bash
+KEEP="192.0.2.10 198.51.100.0/24" scripts/apply-containment.sh https://artexxetra.internal:8443/intake/containment \
+  --cacert intake.crt -H @artexxetra.header
+```
+
+`KEEP` lists what an isolated machine may still reach: the ARTEXXETRA server, which is required, and wherever you administer it from. It needs `curl`, `nftables` and, to lock accounts, `usermod` (`apk add shadow` on Alpine). Isolation ends by itself at its time even if the server can't be reached. A locked account stays locked until the machine hears from the server again. Locking an account doesn't end its open sessions. For your application's accounts, have it read the same list and refuse those named in `lock` lines.
+
+## Watch what you expose
+
+An attacker's public lookups never touch your logs. This runs them on your own domains first:
+
+```bash
+bin/artexxetra watch-exposure -domain example.com
+```
+
+It lists the names in public certificates (from [crt.sh](https://crt.sh)), flags names that point at something that no longer exists, and asks each name over HTTPS for files that should never be public, such as `.env`. It says what is new since the last run and repeats open problems. Run it on a schedule, for example daily from cron.
+
+Only give it domains you own. It doesn't ask for files from a name that points outside them, and it never keeps what a file holds. It does send your domain name to crt.sh.
+
+## Patch the urgent things first
+
+List what a machine has installed, then rank it:
+
+```bash
+apk list --installed > web1.txt                 # Alpine
+dpkg-query -W -f='${source:Package} ${source:Version}\n' > web1.txt   # Debian, Ubuntu
+bin/artexxetra patches -packages web1.txt -ecosystem Alpine:v3.24 -reachable nginx,openssh
+```
+
+Flaws being exploited now and reachable from outside come first, then those with a public patch that are reachable. `-reachable` is yours to say, using the names packages are built from. Flaws come from [OSV](https://osv.dev), which is sent your package names and versions, and exploited ones from [CISA's list](https://www.cisa.gov/known-exploited-vulnerabilities-catalog). Programs installed outside the package manager are not seen.
+
+## Check that fixes hold
+
+After you fix something ARTEX found, start a retest of the finding in ARTEX. Then read the result:
+
+```bash
+bin/artexxetra import-retests 12    # the task number you imported
+```
+
+**Fixes**, in the Defensive area, shows two things for each: whether ARTEX confirms the fix, and whether a rule of ours noticed the retest. Only a finished retest with the verdict `fixed` counts as fixed. A rule that noticed nothing is worth changing even when the fix holds. It needs the task imported with `import-run` and your web logs from the time, and it reads from ARTEX with the same address and token.
+
 ## Decoys
 
 A decoy is a file, account or record that no real user has a reason to touch, so one use of it raises an alert. You put it in place, and it then answers like everything around it.
@@ -241,6 +288,10 @@ The service checks new events every ten seconds with every rule that is on. What
 One alert holds the detections from one source, whichever rule or site, while each follows the last within an hour. It shows the evidence, the highest severity among its rules and that rule's next step. An IPv6 /64 network counts as one source.
 
 Close an alert with a reason, and reopen it if you need to. A closed alert stays closed, and new activity from that source opens another.
+
+### Linked attacks
+
+**Attacks**, in the Defensive area, lists alerts from within a day of each other that share an account, a session, a machine or an address, and says which. An address that four or more accounts sign in from is taken to be shared, and links nothing. Split off an alert that doesn't belong. Alerts from one address within an hour are still one alert.
 
 ### Write and tune rules
 
