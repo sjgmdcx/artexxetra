@@ -107,8 +107,8 @@ const pages = {
       box("Parse and mask secrets", "Bad lines are counted and skipped", "blue") + arrow() +
       box("SQLite", "Events, runs, rules, alerts, blocks, test results", "blue") +
       arrow("new events, every 10 seconds") +
-      zone("Rule engine: 68 built-in rules", stack(
-        box("Web and sign-ins: 21", "Guessing, mapping, injection, access, passwords, attacks from many addresses, attack tool names, firewall bypass", "blue"),
+      zone("Rule engine: 69 built-in rules", stack(
+        box("Web and sign-ins: 22", "Guessing, mapping, injection, access, passwords, attacks from many addresses, attack tool names, firewall bypass", "blue"),
         box("Traps, tokens and timing: 10", "Decoys, scans, forged tokens, races, request smuggling, stolen credentials", "blue"),
         box("Machines: 10", "Outbound connections, server takeover, activity after a break-in, attack agents starting", "blue"),
         box("Cloud, identity, data and AI: 27", "Cloud keys 4, Kubernetes 5, Active Directory 6, Microsoft 365 4, database 2, AI apps 6 (Kubernetes also uses the cloud rules)", "blue"),
