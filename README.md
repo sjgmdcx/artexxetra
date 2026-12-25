@@ -446,6 +446,8 @@ Two rules notice someone working out what an API offers (ATT&CK T1595.002). Each
 
 Reading documents that are there never counts, so developers and their tools stay quiet. A site that answers every unknown method with 404 or 200 gives the second rule nothing to see. A schema question sent in a request body does not show in a web log.
 
+**Probing what an API accepts** (low) fires when one address has 12 `POST`, `PUT` or `PATCH` requests to one path refused with 400 or 422 within 5 minutes. That is how a tool learns which fields and types an API takes. If the log has `contentLength`, as in the JSON format above, the bodies must also come in 4 or more lengths, so a broken client repeating one request stays quiet. Without it, such a client sets the rule off.
+
 ### Injection probing
 
 One address tries 3 different altered values on one parameter within an hour, or 9 across several (ATT&CK T1190). Values are decoded before they are checked, up to three layers, so the same attack written another way counts again. The alert lists any that the server answered normally.
