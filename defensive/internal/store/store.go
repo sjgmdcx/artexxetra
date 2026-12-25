@@ -186,6 +186,18 @@ var migrations = []string{
 		alert INTEGER PRIMARY KEY REFERENCES alerts ON DELETE CASCADE,
 		at    INTEGER NOT NULL
 	);`,
+
+	// Containments are the record of what was cut off, so they are never deleted.
+	`CREATE TABLE containments (
+		id      INTEGER PRIMARY KEY AUTOINCREMENT,
+		kind    TEXT NOT NULL,
+		machine TEXT NOT NULL,
+		account TEXT NOT NULL,
+		reason  TEXT NOT NULL,
+		created INTEGER NOT NULL,
+		until   INTEGER NOT NULL,
+		lifted  INTEGER
+	);`,
 }
 
 // Store is safe for use by several goroutines, and by several processes.

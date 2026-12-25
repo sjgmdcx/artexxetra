@@ -61,6 +61,17 @@ func New(cfg Config) http.Handler {
 	mux.HandleFunc("POST /intake/net", cfg.as(func(w http.ResponseWriter, r *http.Request, sender string) {
 		cfg.receive(w, r, sender+" (net)", netlog.Network, netlog.Parse)
 	}))
+	// What this machine should cut off, for scripts/apply-containment.sh.
+	mux.HandleFunc("GET /intake/containment", cfg.as(func(w http.ResponseWriter, r *http.Request, sender string) {
+		list, err := block.Containments(r.Context(), cfg.Store, sender, cfg.Sites[sender])
+		if err != nil {
+			slog.Error("could not list the containments", "error", err)
+			refuse(w, http.StatusInternalServerError, "try again later")
+			return
+		}
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		io.WriteString(w, list)
+	}))
 	// The list of sources to refuse, for a machine's firewall to apply.
 	mux.HandleFunc("GET /intake/blocklist", cfg.as(func(w http.ResponseWriter, r *http.Request, _ string) {
 		list, err := block.List(r.Context(), cfg.Store, cfg.NeverBlock)

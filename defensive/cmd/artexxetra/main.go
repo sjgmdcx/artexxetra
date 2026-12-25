@@ -106,7 +106,7 @@ func serve() error {
 	}
 	defer db.Close()
 
-	cfg := httpapi.Config{ARTEXRelease: artexRelease, Console: os.DirFS(*console), Store: db, NeverBlock: keepOpen}
+	cfg := httpapi.Config{ARTEXRelease: artexRelease, Console: os.DirFS(*console), Store: db, NeverBlock: keepOpen, Sites: sites}
 	if *artexURL != "" {
 		client, err := artex.New(*artexURL)
 		if err != nil {

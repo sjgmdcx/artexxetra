@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { post } from "../api";
 import { useApi } from "../useApi";
+import { Contain } from "./Contain";
 
 type Block = { id: number; source: string; reason: string; created: string; until: string; lifted?: string; active: boolean };
 
@@ -83,6 +84,7 @@ export function Blocks() {
         </label>
         {source && <BlockSource key={source} source={source} reason="" onDone={reload} />}
       </section>
+      <Contain />
     </>
   );
 }

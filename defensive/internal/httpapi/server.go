@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/netip"
 	"path"
+	"slices"
 	"strings"
 
 	"github.com/sjgmdcx/artexxetra/defensive/internal/artex"
@@ -22,6 +23,28 @@ type Config struct {
 	Console      fs.FS
 	Store        *store.Store
 	NeverBlock   []netip.Prefix // added to the addresses that are never blocked
+	Sites        Sites          // the sites each machine serves
+}
+
+// Sites are the sites each machine serves. A machine with none listed serves the
+// site with its own name.
+type Sites map[string][]string
+
+// Of returns a machine's sites.
+func (s Sites) Of(machine string) []string {
+	if sites, ok := s[machine]; ok {
+		return sites
+	}
+	return []string{machine}
+}
+
+func (s Sites) serves(site string) bool {
+	for _, sites := range s {
+		if slices.Contains(sites, site) {
+			return true
+		}
+	}
+	return false
 }
 
 type offensiveStatus struct {
@@ -55,6 +78,10 @@ func New(cfg Config) http.Handler {
 	mux.HandleFunc("GET /api/coverage", cfg.coverage)
 	mux.HandleFunc("POST /api/coverage", cfg.addResult)
 	mux.HandleFunc("POST /api/coverage/{id}/remove", cfg.removeResult)
+	mux.HandleFunc("GET /api/contain", cfg.containments)
+	mux.HandleFunc("GET /api/contain/check", cfg.containCheck)
+	mux.HandleFunc("POST /api/contain", cfg.contain)
+	mux.HandleFunc("POST /api/contain/{id}/release", cfg.release)
 	mux.HandleFunc("GET /api/blocks", cfg.blocks)
 	mux.HandleFunc("GET /api/blocks/check", cfg.blockCheck)
 	mux.HandleFunc("GET /api/blocks/list", cfg.blockList)

@@ -220,6 +220,19 @@ The first command assumes your ruleset has an `input` chain in the `inet filter`
 
 Add your approved scanners and monitoring to the two scan rules, under **Rules**.
 
+## Contain a machine or account
+
+Once an attacker has a login or a shell, blocking their address may not be enough. Under **Blocks**, you can cut a machine off or lock an account. The console shows what it would interrupt, asks you to confirm, keeps a record and lets you undo it.
+
+Nothing happens until the machine applies it. As root, every few seconds:
+
+```bash
+KEEP="192.0.2.10 198.51.100.0/24" scripts/apply-containment.sh https://artexxetra.internal:8443/intake/containment \
+  --cacert intake.crt -H @artexxetra.header
+```
+
+`KEEP` lists what an isolated machine may still reach: the ARTEXXETRA server, which is required, and wherever you administer it from. It needs `curl`, `nftables` and, to lock accounts, `usermod` (`apk add shadow` on Alpine). Isolation ends by itself at its time even if the server can't be reached. A locked account stays locked until the machine hears from the server again. Locking an account doesn't end its open sessions. For your application's accounts, have it read the same list and refuse those named in `lock` lines.
+
 ## Decoys
 
 A decoy is a file, account or record that no real user has a reason to touch, so one use of it raises an alert. You put it in place, and it then answers like everything around it.
