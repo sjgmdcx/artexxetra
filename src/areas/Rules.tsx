@@ -108,9 +108,12 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
   const traffic: Traffic = { practice, attackers: practice ? [] : attackers.split(/[\s,]+/).filter(Boolean) };
 
   // Try the rule shortly after the last change. A new rule needs a name and a next step first.
+  // Rules on host events have fixed tests in the code, so there is nothing to try.
+  const host = rule.match.log === "host";
   const tried = { ...rule, id: rule.id || "new", name: rule.name || "New rule", next: rule.next || "Look into it." };
   const asked = JSON.stringify({ rule: tried, traffic });
   useEffect(() => {
+    if (host) return;
     const request = new AbortController();
     const timer = setTimeout(() => {
       post<Result>("/api/rules/test", JSON.parse(asked), request.signal)
@@ -128,7 +131,7 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
       clearTimeout(timer);
       request.abort();
     };
-  }, [asked]);
+  }, [asked, host]);
 
   const send = (path: string, body: unknown, done: string) => {
     setBusy(true);
@@ -148,7 +151,7 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
   return (
     <>
       <section className="panel">
-        <h2>{paths ? "Different missing paths from one source" : counting ? "What to count" : rule.name}</h2>
+        <h2>{host ? rule.name : paths ? "Different missing paths from one source" : counting ? "What to count" : rule.name}</h2>
         <div className="form">
           {counting && (
             <>
@@ -214,7 +217,7 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
               </Field>
             </>
           )}
-          <Field label="Within seconds">
+          <Field label={host ? "Seconds from a web request" : "Within seconds"}>
             <NumberInput value={rule.window} max={86400} onChange={(window) => change({ window })} />
           </Field>
           {rule.sources !== undefined && (
@@ -222,8 +225,19 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
               <NumberInput value={rule.sources} max={10000} onChange={(sources) => change({ sources })} />
             </Field>
           )}
-          {(rule.per === "account" || rule.id === "others-records" || rule.id === "walking-records") && (
-            <Field label="Leave out these accounts, such as support staff">
+          {rule.learnDays !== undefined && (
+            <Field label="Days spent learning what is usual">
+              <input
+                type="number"
+                min={0}
+                max={30}
+                value={rule.learnDays}
+                onChange={(e) => change({ learnDays: Number(e.target.value) })}
+              />
+            </Field>
+          )}
+          {(host || rule.per === "account" || rule.id === "others-records" || rule.id === "walking-records") && (
+            <Field label={host ? "Expected programs, files or addresses (end with * to match a start)" : "Leave out these accounts, such as support staff"}>
               <input
                 value={exempt}
                 onChange={(e) => {
@@ -240,6 +254,8 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
           )}
         </div>
 
+        {!host && (
+          <>
         <label className="limit">
           <span>
             Alert at <b>{rule.threshold.toLocaleString()}</b>
@@ -271,8 +287,11 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
             </Field>
           </>
         )}
+          </>
+        )}
       </section>
 
+      {!host && (
       <section className="panel" aria-live="polite">
         <h2>What it would do</h2>
         {problem && <p className="warning">{problem}</p>}
@@ -329,6 +348,7 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
           </>
         )}
       </section>
+      )}
 
       <section className="panel">
         <h2>Save</h2>
@@ -355,12 +375,12 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
         <label className="check">
           <input type="checkbox" checked={rule.enabled} onChange={(e) => change({ enabled: e.target.checked })} /> Rule is on
         </label>
-        <p>Saving keeps one attack and one normal example from the traffic above as this rule's tests.</p>
+        {!host && <p>Saving keeps one attack and one normal example from the traffic above as this rule's tests.</p>}
         <div className="row">
           <button
             className="button"
             type="button"
-            disabled={busy || !result}
+            disabled={busy || (!host && !result)}
             onClick={() => send("/api/rules", { rule, traffic, note }, "Saved.")}
           >
             Save rule

@@ -52,7 +52,7 @@ func (sc *scene) build(t *testing.T, offset *time.Duration) *Replay {
 	if err := s.Add(t.Context(), sc.events, store.Log{File: "x"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := detect.Check(t.Context(), s); err != nil {
+	if err := detect.Check(t.Context(), s, nil); err != nil {
 		t.Fatal(err)
 	}
 	sc.run.TaskID, sc.run.Started = "1", start

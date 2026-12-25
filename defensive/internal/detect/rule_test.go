@@ -137,7 +137,7 @@ func TestSavedRuleDetects(t *testing.T) {
 			if err := s.Add(t.Context(), batch, store.Log{File: "x"}); err != nil {
 				t.Fatal(err)
 			}
-			if err := Check(t.Context(), s); err != nil {
+			if err := Check(t.Context(), s, nil); err != nil {
 				t.Fatal(err)
 			}
 		}

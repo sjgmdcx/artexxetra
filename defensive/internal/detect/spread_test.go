@@ -119,6 +119,9 @@ func TestBuiltInRulesPassOnPracticeTraffic(t *testing.T) {
 		if err := r.Validate(); err != nil {
 			t.Errorf("%s: %v", r.ID, err)
 		}
+		if r.onHost() {
+			continue // their tests are in the code
+		}
 		tests, err := defaultTests(r)
 		if err != nil || !tests.Pass(r) {
 			t.Errorf("%s: %v", r.ID, err)

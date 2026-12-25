@@ -54,14 +54,16 @@ type Rule struct {
 	Threshold     int `json:"threshold"`
 	LongThreshold int `json:"longThreshold,omitempty"` // path guessing over 24 hours
 	Sources       int `json:"sources,omitempty"`       // addresses that must take part, for a rule about many of them
+	LearnDays     int `json:"learnDays,omitempty"`     // days a host rule spends learning what is usual
 	// Exempt are accounts that are meant to work across many records, such as
-	// support staff.
+	// support staff. On a host rule they are expected programs, files and
+	// destinations.
 	Exempt []string `json:"exempt,omitempty"`
 }
 
 // builtins are the rules that exist before anyone saves one, in the order shown.
 func builtins() []Rule {
-	return slices.Concat([]Rule{PathGuessing()}, mappingRules(), injectionRules(), accessRules(), passwordRules(), spreadRules())
+	return slices.Concat([]Rule{PathGuessing()}, mappingRules(), injectionRules(), accessRules(), passwordRules(), spreadRules(), outboundRules())
 }
 
 func builtin(id string) (Rule, bool) {
@@ -103,7 +105,7 @@ func (r Rule) Validate() error {
 		return errors.New("an ATT&CK technique looks like T1110 or T1110.003")
 	case strings.TrimSpace(r.Next) == "" || !short(r.Next, 200):
 		return errors.New("suggest one next step, in up to 200 characters")
-	case r.Match.Log != string(event.KindWeb) && r.Match.Log != string(event.KindApp):
+	case r.Match.Log != string(event.KindWeb) && r.Match.Log != string(event.KindApp) && !(custom && built.Match.Log == string(event.KindHost)):
 		return errors.New("choose web or application events")
 	case custom && (r.Per != built.Per || r.Match.Log != built.Match.Log):
 		return errors.New("that cannot be changed for this rule")
@@ -117,6 +119,8 @@ func (r Rule) Validate() error {
 		return errors.New("the limit must be from 1 to 10,000")
 	case r.Kind == KindPaths && (r.LongThreshold < 1 || r.LongThreshold > 10000):
 		return errors.New("the 24 hour limit must be from 1 to 10,000")
+	case r.LearnDays < 0 || r.LearnDays > 30:
+		return errors.New("the learning time must be from 0 to 30 days")
 	case built.Sources > 0 && (r.Sources < 2 || r.Sources > 10000):
 		return errors.New("the number of addresses must be from 2 to 10,000")
 	case len(r.Match.Statuses) > 20 || !short(r.Match.Action, 80) || !short(r.Match.PathContains, 200) || !short(r.Match.Method, 20) || !short(r.Match.Result, 20):

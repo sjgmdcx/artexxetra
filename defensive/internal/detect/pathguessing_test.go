@@ -54,7 +54,7 @@ func (tr *traffic) detections(t *testing.T) []store.Detection {
 		if err := s.Add(t.Context(), batch, store.Log{File: "x"}); err != nil {
 			t.Fatal(err)
 		}
-		if err := Check(t.Context(), s); err != nil {
+		if err := Check(t.Context(), s, nil); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -235,7 +235,7 @@ func TestCheckingAgainChangesNothing(t *testing.T) {
 		if err := s.SetRuleProgress(t.Context(), pathGuessing, 0); err != nil {
 			t.Fatal(err)
 		}
-		if err := Check(t.Context(), s); err != nil {
+		if err := Check(t.Context(), s, nil); err != nil {
 			t.Fatal(err)
 		}
 		got, err := s.Detections(t.Context(), 10)

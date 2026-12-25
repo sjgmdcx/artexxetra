@@ -104,7 +104,7 @@ func serve() error {
 		follower.Parse = log.parse
 		background.Go(func() { follower.Run(ctx) })
 	}
-	background.Go(func() { detect.Run(ctx, db) })
+	background.Go(func() { detect.Run(ctx, db, sites) })
 	background.Go(func() { prune(ctx, db, *keep) })
 
 	srv := &http.Server{

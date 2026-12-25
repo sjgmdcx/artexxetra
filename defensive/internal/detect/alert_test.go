@@ -24,7 +24,7 @@ func TestAlerts(t *testing.T) {
 		if err := s.Add(t.Context(), tr.events, store.Log{File: "x"}); err != nil {
 			t.Fatal(err)
 		}
-		if err := Check(t.Context(), s); err != nil {
+		if err := Check(t.Context(), s, nil); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -67,7 +67,7 @@ func TestAlerts(t *testing.T) {
 	if ok, err := s.CloseAlert(t.Context(), id, "our own scanner"); err != nil || !ok {
 		t.Fatal(ok, err)
 	}
-	if err := Check(t.Context(), s); err != nil {
+	if err := Check(t.Context(), s, nil); err != nil {
 		t.Fatal(err)
 	}
 	if got = alerts(); len(got) != 2 || got[1].ID != id || got[1].Reason != "our own scanner" {
