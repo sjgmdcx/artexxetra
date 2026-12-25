@@ -376,6 +376,18 @@ An attacker with rotating proxies can give each address too little to do for any
 
 Bots that all ask for the same few paths don't count. Neither does a missing path that named a referring page, so an attacker who forges one gets past the path rule, though not past path guessing if one address asks for enough. A broken sign-in system, where everyone fails, will set off the second rule. Both need your web server or application to record the visitor's real address.
 
+### Names from ARTEX attacks
+
+Some operators leave their build's default names in place. Three rules flag the names [reported from real intrusions and modified builds](defensive/intel/actor-features.md#known-marks):
+
+| Rule | Fires on | Read from |
+| --- | --- | --- |
+| Tool name reported from ARTEX attacks (ATT&CK T1595) | A User-Agent such as `artex-enrich/1.0` or `scopeweaver` | Web logs |
+| File name reported from ARTEX attacks (high, T1505.003) | A request for a file such as `artx_s5.php`, `artex-probe-*` or `pwn*.aspx` | Web logs |
+| Account name reported from ARTEX attacks (high, T1078) | A name holding `ArtexProbe` or starting `qa_probe_` | Application and SSH sign-ins |
+
+A match is a strong lead. No match means nothing, because every one of these names is easy to change, so the behaviour rules still run. A request header reported with them, `X-ARTX-KEY`, is not in access logs and is not looked for.
+
 ### Outbound connections
 
 Two rules read host events. Each learns what a machine usually does for 7 days from the first event it sees, then flags what is new when a web request to the machine's sites came within 30 seconds:
