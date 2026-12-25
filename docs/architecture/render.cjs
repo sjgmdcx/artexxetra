@@ -1,0 +1,202 @@
+// Draws the four architecture diagrams in this folder.
+//
+//   node docs/architecture/render.cjs
+//
+// Edit the text in the pages at the bottom, run it, and commit the PNGs with
+// this file. It needs Node and Playwright with its Chromium:
+//
+//   npm install --no-save playwright && npx playwright install chromium
+//
+// Where Playwright has no browser of its own, such as Alpine, install the
+// system's Chromium and set CHROMIUM to its path.
+//
+// Colours: blue is Defensive, red is Offensive. A dashed box is not built yet.
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { pathToFileURL } = require("node:url");
+const { chromium } = require("playwright");
+
+const asOf = "25 December 2026";
+
+const fonts = path.join(__dirname, "../../src/brand/fonts");
+const font = (family, name) =>
+  `@font-face{font-family:${family};src:url(${pathToFileURL(path.join(fonts, name + "-latin-wght-normal.woff2"))});font-weight:100 900}`;
+
+const css = `${font("A", "archivo")}${font("I", "inter")}${font("M", "jetbrains-mono")}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:720px;background:#fff;color:#0B0A12;font:21px/1.35 I,sans-serif;padding:28px}
+h1{font:800 36px/1.1 A;margin-bottom:8px}
+.sub{color:#5B596B;font-size:20px;margin-bottom:16px}
+.key{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:18px;margin-bottom:22px}
+.key span{display:flex;align-items:center;gap:8px}
+.key i{width:28px;height:19px;border:3px solid #0B0A12;border-radius:5px;display:inline-block}
+.key i.r{border-color:#E0001F;background:#E0001F}.key i.b{border-color:#0033EA;background:#0033EA}.key i.p{border-style:dashed;border-color:#77758a}
+.box{border:3px solid #8D8C99;border-radius:14px;padding:13px 16px;background:#fff}
+.box b{display:block;font:750 23px/1.2 A;margin-bottom:3px}
+.box.red{border-color:#E0001F;background:#FFF4F5}.box.red>b{color:#B80019}
+.box.blue{border-color:#0033EA;background:#F3F6FF}.box.blue>b{color:#0033EA}
+.box.plan{border-style:dashed;background:#fff;color:#45434f}
+.box.plan>b::after{content:"PLANNED";font:700 14px I;letter-spacing:.06em;border:2px dashed #77758a;border-radius:6px;padding:1px 7px;margin-left:10px;vertical-align:3px;color:#5B596B;white-space:nowrap}
+.zone{border:2px solid #DDDCE5;border-radius:18px;padding:14px;background:#FAFAFC}
+.zone.blue{border:4px solid #0033EA;background:#fff}.zone.red{border:4px solid #E0001F;background:#fff}
+.zone.plan{border:3px dashed #8D8C99;background:#fff}
+.zt{font:800 22px A;margin-bottom:10px}.blue>.zt{color:#0033EA}.red>.zt{color:#B80019}
+.row{display:flex;gap:12px}.row>*{flex:1;min-width:0}
+.stack{display:flex;flex-direction:column;gap:10px}
+.a{display:flex;justify-content:center;align-items:center;gap:12px;min-height:56px;font-size:18px;color:#45434f;text-align:left;padding:4px 0}
+.a svg{flex:none}.a.p{color:#77758a}
+.gap{height:22px}
+code{font:19px M}`;
+
+// The building blocks. kind is "blue", "red", "plan", "red plan" or nothing.
+function arrow(label = "", direction = "down", planned = false) {
+  const d = {
+    down: "M12 2V40M4 31l8 9 8-9",
+    up: "M12 40V2M4 11l8-9 8 9",
+    both: "M12 4V38M5 11l7-7 7 7M5 31l7 7 7-7",
+  }[direction];
+  const dash = planned ? ' stroke-dasharray="6 5"' : "";
+  return `<div class="a${planned ? " p" : ""}"><svg width="24" height="42" viewBox="0 0 24 42" fill="none" stroke="${planned ? "#8D8C99" : "#0B0A12"}" stroke-width="3"><path d="${d}"${dash}/></svg><span>${label}</span></div>`;
+}
+const box = (title, body = "", kind = "") => `<div class="box ${kind}"><b>${title}</b>${body}</div>`;
+const zone = (title, inner, kind = "") => `<div class="zone ${kind}"><div class="zt">${title}</div>${inner}</div>`;
+const row = (...items) => `<div class="row">${items.join("")}</div>`;
+const stack = (...items) => `<div class="stack">${items.join("")}</div>`;
+const gap = '<div class="gap"></div>';
+const key = '<div class="key"><span><i class="b"></i>Defensive</span><span><i class="r"></i>Offensive</span><span><i></i>Other. Solid is built</span><span><i class="p"></i>Planned</span></div>';
+
+const pages = {
+  "1-overview": [
+    "1. Overview",
+    `ARTEXXETRA as of ${asOf}`,
+    box("A person, in a browser", "Same machine only. There is no login.") +
+      arrow("HTTP on <code>127.0.0.1:8080</code>", "both") +
+      zone("DEFENSIVE: one Go service", stack(
+        box("React console", "Replay, Alerts, Attacks, Blocks, Rules, Fixes, Coverage, Activity", "blue"),
+        box("Collect, detect, alert, respond", "<code>defensive/</code>", "blue"),
+        box("SQLite database", "In <code>data/</code>. Events kept 30 days.", "blue"),
+        box("Login, redesigned console", "", "plan"),
+      ), "blue") +
+      row(arrow("logs in, block lists out", "both"), arrow("reads runs and retests", "up")) +
+      row(
+        box("Protected systems", "Web and app servers, Linux machines, firewalls, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL, AI apps and MCP servers"),
+        zone("OFFENSIVE", stack(
+          box("ARTEX v0.7.2", "Separate service with its own database and AI key", "red"),
+          box("Our own ARTEX screens", "", "plan"),
+        ), "red"),
+      ) +
+      row(arrow("attack", "up"), arrow("tests, in a lab", "down", true)) +
+      row(
+        box("Real attackers", "Who may be running ARTEX or a changed copy of it"),
+        box("Lab targets", "Systems we own, sending logs to Defensive", "plan"),
+      ) +
+      gap +
+      box("GitHub", "Code, workflows, the issue backlog and the project board. See diagram 3."),
+  ],
+
+  "2-defensive": [
+    "2. Inside Defensive",
+    "From a log line to an alert, a response and a test",
+    zone("What it reads", stack(
+      row(box("Web and apps", "NGINX, Apache, app events, sign-ins", "blue"), box("Machines", "Programs, files, connections, SSH, firewall", "blue")),
+      row(box("Cloud and identity", "AWS CloudTrail, Kubernetes, Active Directory, Microsoft 365", "blue"), box("Data and AI", "PostgreSQL with pgAudit, AI apps, MCP servers", "blue")),
+      box("<code>artexxetra-collect</code>", "Turns the Linux audit log into machine events", "blue"),
+    )) +
+      arrow("files followed live, or posted over TLS with a token per sender") +
+      box("Parse and mask secrets", "Bad lines are counted and skipped", "blue") + arrow() +
+      box("SQLite", "Events, runs, rules, alerts, blocks, test results", "blue") +
+      arrow("new events, every 10 seconds") +
+      zone("Rule engine: 68 built-in rules", stack(
+        box("Web and sign-ins: 21", "Guessing, mapping, injection, access, passwords, attacks from many addresses, attack tool names, firewall bypass", "blue"),
+        box("Traps, tokens and timing: 10", "Decoys, scans, forged tokens, races, request smuggling, stolen credentials", "blue"),
+        box("Machines: 10", "Outbound connections, server takeover, activity after a break-in, attack agents starting", "blue"),
+        box("Cloud, identity, data and AI: 27", "Cloud keys 4, Kubernetes 5, Active Directory 6, Microsoft 365 4, database 2, AI apps 6 (Kubernetes also uses the cloud rules)", "blue"),
+      ), "blue") +
+      arrow("detections") +
+      box("Alerts, linked into attacks", "One alert per source. Alerts sharing an account, session, machine or address are linked.", "blue") +
+      arrow("a person decides") +
+      box("Respond", "Block a source, isolate a machine or lock an account. Recorded, and can be undone.", "blue") +
+      gap +
+      zone("Test our defences", stack(
+        box("Replay", "Scores each step of an imported ARTEX run", "blue"),
+        box("Fixes and ATT&amp;CK coverage", "Whether a fix held on retest, and each technique's latest test result", "blue"),
+      )) +
+      gap +
+      zone("Look before an attacker does (run by hand or on a schedule)", stack(
+        box("<code>watch-exposure</code>", "Public certificate names and exposed files, via crt.sh", "blue"),
+        box("<code>patches</code>", "Ranks flaws using OSV and CISA's exploited list", "blue"),
+        box("<code>artexxetra-collect -find-agents</code>", "Looks over a Linux machine for ARTEX, HexStrike and Decepticon", "blue"),
+      )) +
+      gap +
+      zone("Next", stack(
+        box("More from ARTEX and similar tools", "DNS resolver logs, further marks and changes to existing rules", "plan"),
+      ), "plan"),
+  ],
+
+  "3-automation": [
+    "3. GitHub workflows and board",
+    "How change outside becomes work for us",
+    zone("The backlog",
+      row(box("ARTEX <code>main</code>", "New features", "red"), box("Threat reports", "12 public feeds")) +
+        row(arrow(), arrow()) +
+        row(box("Backlog feed", "Mon, Wed, Fri 06:43"), box("Report watch", "Mon, Wed, Fri 06:53")) +
+        arrow("open issues labelled <code>defensive-backlog</code>") +
+        box("Issues", "Our features, ARTEX changes, threat gaps and report checks") + arrow("added automatically") +
+        box("Project board", "GitHub Projects, with issues added by label") + arrow("work taken in title order") +
+        box("Code agent", "Follows AGENTS.md. One issue per pull request, diagrams updated with it.") + arrow("pull request") +
+        box("CI workflow", "ARTEX pin, format, vet, race tests, full build") + arrow() +
+        box("A person reviews and merges", "Lab tests are also for a person, tracked as <code>Lab run:</code> issues")) +
+      gap +
+      zone("ARTEX upgrades (times are UTC)",
+        box("ARTEX releases", "", "red") + arrow() +
+          box("Release check workflow", "Daily 06:17") + arrow("upgrade pull request, checked first") +
+          box("A person decides", "Merging approves the new ARTEX version")),
+  ],
+
+  "4-deployment": [
+    "4. Where it runs",
+    "Nothing is deployed yet. CI builds and tests it.",
+    zone("GitHub", stack(
+      box("Repositories", "<code>artexxetra</code>, and the <code>artex</code> fork, linked as <code>offensive/</code>"),
+      box("Actions and project board"),
+    )) +
+      arrow("clone, pull requests", "both", true) +
+      zone("Agent machine", stack(
+        box("Code agent", "Claude Code in Herdr, one project folder", "plan"),
+        box("ARTEXXETRA service", "Console on <code>127.0.0.1</code>. Log intake on a second port, TLS only.", "plan"),
+      ), "plan") +
+      arrow("logs in, block lists out, over TLS", "both", true) +
+      zone("Each protected machine", stack(
+        box("Collector and apply scripts", "Sends events. Applies blocks and isolation to its own firewall.", "plan"),
+      ), "plan") +
+      gap +
+      zone("ARTEX lab: a separate virtual machine", stack(
+        box("ARTEX v0.7.2 and its workers", "Runner controls Docker inside this machine only", "red plan"),
+        box("Lab target", "A system we own", "plan"),
+      ), "plan") +
+      gap +
+      box("Rules at the boundary", "Never import ARTEX's code. Treat all it returns as untrusted. Reach it only by HTTPS or an SSH tunnel. Turbo off and target approval on. No access to defensive data or keys. Block the lab from private networks."),
+  ],
+};
+
+(async () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), "architecture-"));
+  const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
+  try {
+    const page = await browser.newPage({ viewport: { width: 720, height: 600 }, deviceScaleFactor: 2 });
+    for (const [name, [title, subtitle, body]] of Object.entries(pages)) {
+      const file = path.join(temp, name + ".html");
+      fs.writeFileSync(file, `<!doctype html><meta charset="utf-8"><style>${css}</style><h1>${title}</h1><p class="sub">${subtitle}</p>${key}${body}`);
+      await page.goto(pathToFileURL(file).href);
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({ path: path.join(__dirname, name + ".png"), fullPage: true });
+      const width = await page.evaluate(() => document.body.scrollWidth);
+      if (width > 720) throw new Error(`${name} is wider than the page: ${width}px`);
+      console.log(name + ".png");
+    }
+  } finally {
+    await browser.close();
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
+})();
