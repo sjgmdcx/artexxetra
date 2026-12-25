@@ -106,6 +106,14 @@ bin/artexxetra -app-log shop.example=/var/log/shop/events.log
 
 Use the same name for the site in `-web-log` and `-app-log`. An event links to the closest web request within five seconds with the same source, site, method and path.
 
+To catch forged tokens, also log each token you refuse, with `action` set to `token`, and say why:
+
+```json
+{"time": "2026-12-24T19:13:12Z", "source": "192.0.2.1", "action": "token", "result": "failure", "reason": "bad signature", "algorithm": "HS256", "keyId": "main"}
+```
+
+`reason`, `algorithm` and `keyId` come from the token's header and your check. Never log the token itself.
+
 Fields not listed here, including any password, are never stored. A session is stored only as a fingerprint. Secrets in the other fields, and in web log addresses, are masked before storage. Masking goes by names and known shapes, so don't rely on it: keep secrets out of your logs.
 
 Sign-in logs in other formats, such as from SSH or an identity provider, are not read yet.
