@@ -398,7 +398,7 @@ func anonymise(r Rule, events []store.Record) []store.Record {
 			}
 			*field.value = field.names[*field.value]
 		}
-		if r.exempt(user) {
+		if r.exempt(user) || r.Kind == defaultAccounts && isDefaultName(user) {
 			e.User = user
 		}
 		e.Referer = ""
