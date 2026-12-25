@@ -100,7 +100,7 @@ func (s *Store) Requests(ctx context.Context, a Actor, first, last time.Time) ([
 	rows, err := s.db.QueryContext(ctx, `SELECT time, path, coalesce(details ->> 'referer', ''), status,
 		status BETWEEN 200 AND 299 OR status = 304 OR (status IN (404, 410) AND EXISTS (
 			SELECT 1 FROM events other WHERE other.host = events.host AND other.path = events.path AND other.status BETWEEN 200 AND 299))
-		FROM events INDEXED BY events_source WHERE source BETWEEN ? AND ? AND host = ? AND time BETWEEN ? AND ? AND path <> '' ORDER BY time, id`,
+		FROM events INDEXED BY events_source WHERE source BETWEEN ? AND ? AND host = ? AND time BETWEEN ? AND ? AND kind = 'web' AND path <> '' ORDER BY time, id`,
 		low, high, a.Host, first.UnixMicro(), last.UnixMicro())
 	if err != nil {
 		return nil, err

@@ -148,3 +148,9 @@ details { margin-top: 1.5rem; }
   .two > section + section { padding: 1.25rem 0 0; border-left: 0; border-top: 1px solid var(--border); }
   .lane > div { padding-inline: 0.25rem; }
 }
+
+/* Activity */
+.events { max-height: 24rem; margin: 0.75rem 0 0; padding: 0; overflow-y: auto; list-style: none; }
+.events li { padding: 0.625rem 0; border-bottom: 1px solid var(--border); }
+.events li:last-child { border-bottom: 0; }
+.events b { color: var(--foreground); }

@@ -12,6 +12,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/sjgmdcx/artexxetra/defensive/internal/mask"
 )
 
 const (
@@ -238,7 +240,7 @@ func (c *Client) readRequests(ctx context.Context, run *Run) error {
 				return nil
 			}
 			run.Requests = append(run.Requests, Request{ID: text(ex.ID), Time: at, Method: text(ex.Method), Host: text(strings.ToLower(u.Hostname())),
-				Path: text(u.EscapedPath()), Query: clip(maskQuery(u.RawQuery)), Status: ex.Status, Bytes: ex.RespLen})
+				Path: text(u.EscapedPath()), Query: clip(mask.Query(u.RawQuery)), Status: ex.Status, Bytes: ex.RespLen})
 		}
 		if len(body.Exchanges) < trafficPage {
 			break
@@ -316,7 +318,7 @@ func (c *Client) get(ctx context.Context, path string, query url.Values, into an
 
 // text masks secrets, then limits the length. The other order could cut a secret
 // so that it is no longer recognised.
-func text(s string) string { return clip(maskText(s)) }
+func text(s string) string { return clip(mask.Text(s)) }
 
 func clip(s string) string {
 	if len(s) <= maxText {

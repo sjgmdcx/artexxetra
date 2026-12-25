@@ -16,8 +16,10 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/sjgmdcx/artexxetra/defensive/internal/applog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/artex"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/detect"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/event"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/httpapi"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/store"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/weblog"
@@ -44,22 +46,9 @@ func serve() error {
 	artexURL := flag.String("artex-url", os.Getenv("ARTEXXETRA_ARTEX_URL"), "address of the separate ARTEX service (optional)")
 	data := flag.String("data", "data", "directory for collected data")
 	keep := flag.Duration("keep", 30*24*time.Hour, "how long to keep events")
-	webLogs := map[string]string{} // file to host
-	flag.Func("web-log", "access log to collect, as host=file. Repeat it for more logs", func(value string) error {
-		host, file, ok := strings.Cut(value, "=")
-		if !ok || host == "" || file == "" {
-			return errors.New("must look like shop.example=/var/log/nginx/access.log")
-		}
-		file, err := filepath.Abs(file)
-		if err != nil {
-			return err
-		}
-		if _, ok := webLogs[file]; ok {
-			return errors.New("this file is already listed")
-		}
-		webLogs[file] = host
-		return nil
-	})
+	logs := map[string]collected{} // by file
+	logFlag(logs, "web-log", "web server access log to collect, as host=file. Repeat it for more logs", weblog.Parse)
+	logFlag(logs, "app-log", "application or sign-in log in JSON lines, as host=file. Repeat it for more logs", applog.Parse)
 	flag.Parse()
 	if *keep <= 0 {
 		return errors.New("-keep must be more than zero")
@@ -84,11 +73,12 @@ func serve() error {
 	var background sync.WaitGroup
 	defer background.Wait()
 	defer stop()
-	for file, host := range webLogs {
-		follower, err := weblog.NewFollower(ctx, db, file, host)
+	for file, log := range logs {
+		follower, err := weblog.NewFollower(ctx, db, file, log.host)
 		if err != nil {
 			return fmt.Errorf("follow %s: %w", file, err)
 		}
+		follower.Parse = log.parse
 		background.Go(func() { follower.Run(ctx) })
 	}
 	background.Go(func() { detect.Run(ctx, db) })
@@ -117,6 +107,30 @@ func serve() error {
 		defer cancel()
 		return srv.Shutdown(shutdown)
 	}
+}
+
+// collected is one log file the service follows.
+type collected struct {
+	host  string
+	parse func(string) (event.Event, error)
+}
+
+func logFlag(logs map[string]collected, name, usage string, parse func(string) (event.Event, error)) {
+	flag.Func(name, usage, func(value string) error {
+		host, file, ok := strings.Cut(value, "=")
+		if !ok || host == "" || file == "" {
+			return errors.New("must look like shop.example=/var/log/nginx/access.log")
+		}
+		file, err := filepath.Abs(file)
+		if err != nil {
+			return err
+		}
+		if _, ok := logs[file]; ok {
+			return errors.New("this file is already listed")
+		}
+		logs[file] = collected{host, parse}
+		return nil
+	})
 }
 
 func prune(ctx context.Context, db *store.Store, keep time.Duration) {

@@ -24,6 +24,10 @@ const (
 
 // Follower reads one access log and keeps up with it as the server writes to it.
 type Follower struct {
+	// Parse reads one line. It is the combined access log format unless changed
+	// before Run, which lets other line-based logs be followed the same way.
+	Parse func(string) (event.Event, error)
+
 	store *store.Store
 	log   store.Log
 	file  *os.File
@@ -37,7 +41,7 @@ func NewFollower(ctx context.Context, s *store.Store, file, host string) (*Follo
 		return nil, err
 	}
 	l.Host = host
-	return &Follower{store: s, log: l}, nil
+	return &Follower{Parse: Parse, store: s, log: l}, nil
 }
 
 // Run follows the log until ctx ends. Problems with the file are reported and
@@ -123,7 +127,7 @@ func (f *Follower) read(ctx context.Context) error {
 				return err
 			}
 			next.Offset += size
-			e, err := Parse(line)
+			e, err := f.Parse(line)
 			if err != nil {
 				next.Skipped++
 				continue

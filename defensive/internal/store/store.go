@@ -227,6 +227,9 @@ func (s *Store) Add(ctx context.Context, events []event.Event, l Log) error {
 			if e.Web != nil {
 				path, status, details = e.Web.Path, e.Web.Status, e.Web
 			}
+			if e.App != nil {
+				path, details = e.App.Path, e.App
+			}
 			raw, err := json.Marshal(details)
 			if err != nil {
 				return err
@@ -257,6 +260,8 @@ type Query struct {
 	Source   netip.Prefix // one address or a network
 	Host     string
 	Path     string // any part of the path
+	Kind     event.Kind
+	User     string
 	Limit    int
 	// BeforeTime and BeforeID continue a search after the last event of the previous page.
 	BeforeTime time.Time
@@ -288,6 +293,12 @@ func (s *Store) Search(ctx context.Context, q Query) ([]event.Event, error) {
 	if q.Path != "" {
 		add("instr(path, ?) > 0", q.Path)
 	}
+	if q.Kind != "" {
+		add("+kind = ?", q.Kind)
+	}
+	if q.User != "" {
+		add("+user = ?", q.User)
+	}
 	if !q.BeforeTime.IsZero() {
 		add("(time, id) < (?, ?)", q.BeforeTime.UnixMicro(), q.BeforeID)
 	}
@@ -313,14 +324,54 @@ func (s *Store) Search(ctx context.Context, q Query) ([]event.Event, error) {
 		}
 		e.Time = time.UnixMicro(at).UTC()
 		e.Source = address(source)
-		if e.Kind == event.KindWeb {
-			if err := json.Unmarshal(details, &e.Web); err != nil {
-				return nil, err
-			}
+		switch e.Kind {
+		case event.KindWeb:
+			err = json.Unmarshal(details, &e.Web)
+		case event.KindApp:
+			err = json.Unmarshal(details, &e.App)
+		}
+		if err != nil {
+			return nil, err
 		}
 		events = append(events, e)
 	}
-	return events, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	for i := range events {
+		if err := s.link(ctx, &events[i]); err != nil {
+			return nil, err
+		}
+	}
+	return events, nil
+}
+
+// An application writes its line around when the web server writes its own,
+// which is when the request ends.
+const linkWithin = 5 * time.Second
+
+// link finds the web request behind an application event: the closest in time
+// with the same source, host, method and path.
+func (s *Store) link(ctx context.Context, e *event.Event) error {
+	if e.App == nil || e.App.Path == "" {
+		return nil
+	}
+	source := e.Source.As16()
+	at := e.Time.UnixMicro()
+	var r event.Request
+	err := s.db.QueryRowContext(ctx, `SELECT id, coalesce(details ->> 'method', ''), path, status FROM events INDEXED BY events_source
+		WHERE source = ? AND host = ? AND time BETWEEN ? AND ? AND kind = 'web' AND path = ? AND (? = '' OR details ->> 'method' = ?)
+		ORDER BY abs(time - ?), id LIMIT 1`,
+		source[:], e.Host, at-linkWithin.Microseconds(), at+linkWithin.Microseconds(), e.App.Path, e.App.Method, e.App.Method, at).
+		Scan(&r.ID, &r.Method, &r.Path, &r.Status)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	e.Request = &r
+	return nil
 }
 
 func address(raw []byte) netip.Addr {
