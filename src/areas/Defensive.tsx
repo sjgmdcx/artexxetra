@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { useRuleNames } from "../rules";
 import { useApi } from "../useApi";
 import { Replay } from "./Replay";
+import { Rules } from "./Rules";
 
 type Detection = {
   id: number;
@@ -13,6 +15,8 @@ type Detection = {
   slow: boolean;
   requests: number;
   guesses: number;
+  count: number;
+  counted: string;
   examples: string[];
   found: string[];
 };
@@ -43,6 +47,7 @@ type Run = {
 
 const pages = [
   { id: "", name: "Replay", Page: Replay },
+  { id: "rules", name: "Rules", Page: Rules },
   { id: "activity", name: "Activity", Page: Activity },
 ] as const;
 
@@ -96,25 +101,26 @@ function Activity() {
   );
 }
 
-const ruleNames: Record<string, string> = { "path-guessing": "Path guessing" };
-
 function Detections() {
   const { data: detections, failed } = useApi<Detection[]>("/api/detections");
+  const ruleName = useRuleNames();
   return (
     <section className="panel">
       <h2>Detections</h2>
       {failed && <p>The ARTEXXETRA service did not answer. Check that it is running.</p>}
-      {detections?.length === 0 && <p>Nothing detected. Path guessing is the only attack checked for so far.</p>}
+      {detections?.length === 0 && <p>Nothing detected by the rules that are on.</p>}
       {detections && detections.length > 0 && (
         <ul className="detections">
           {detections.map((d) => (
             <li key={d.id}>
               <h3>
-                {ruleNames[d.rule] ?? d.rule} on {d.host}
+                {ruleName(d.rule)} on {d.host}
               </h3>
               <p>
-                <span className="mono">{d.source}</span> tried {d.guesses.toLocaleString()} different paths that don't exist, in{" "}
-                {d.requests.toLocaleString()} requests{d.slow && ", slowly or among normal requests"}.
+                <span className="mono">{d.source}</span>{" "}
+                {d.rule === "path-guessing"
+                  ? `tried ${d.guesses.toLocaleString()} different paths that don't exist, in ${d.requests.toLocaleString()} requests${d.slow ? ", slowly or among normal requests" : ""}.`
+                  : `reached ${d.count.toLocaleString()} ${d.counted} within the rule's window.`}
               </p>
               <dl>
                 <dt>From</dt>

@@ -108,6 +108,16 @@ var migrations = []string{
 		rule  TEXT PRIMARY KEY,
 		event INTEGER NOT NULL
 	) WITHOUT ROWID;`,
+
+	`CREATE TABLE rule_versions (
+		rule       TEXT NOT NULL,
+		version    INTEGER NOT NULL,
+		definition TEXT NOT NULL,
+		tests      TEXT NOT NULL,
+		note       TEXT NOT NULL,
+		saved      INTEGER NOT NULL,
+		PRIMARY KEY (rule, version)
+	) WITHOUT ROWID;`,
 }
 
 // Store is safe for use by several goroutines, and by several processes.

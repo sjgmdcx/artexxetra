@@ -1,0 +1,424 @@
+import { type ReactNode, useEffect, useState } from "react";
+import { post } from "../api";
+import type { Rule, SavedRule } from "../rules";
+import { useApi } from "../useApi";
+
+type Point = { threshold: number; caught: number; falseAlarms: number };
+
+type Result = {
+  events: number;
+  attacks: number;
+  caught: number;
+  normal: number;
+  falseAlarms: number;
+  missed: string[];
+  flagged: string[];
+  points: Point[];
+  warnings: string[];
+};
+
+type Traffic = { practice: boolean; attackers?: string[] };
+
+const blank: Rule = {
+  id: "",
+  name: "",
+  kind: "count",
+  enabled: true,
+  severity: "medium",
+  technique: "",
+  next: "",
+  match: { log: "app", action: "sign-in", result: "failure" },
+  per: "source",
+  count: "events",
+  window: 300,
+  threshold: 10,
+};
+
+export function Rules() {
+  const { data: rules, failed, reload } = useApi<SavedRule[]>("/api/rules");
+  const [chosen, setChosen] = useState<string>("path-guessing");
+  const saved = rules?.find((rule) => rule.id === chosen);
+  // Held here, because saving starts the form again.
+  const [message, setMessage] = useState("");
+
+  return (
+    <>
+      <h1>Rules</h1>
+      <p className="muted">Change a rule, see what it would catch and what it would flag by mistake, then save.</p>
+      {failed && <p>The ARTEXXETRA service did not answer. Check that it is running.</p>}
+      {rules && (
+        <>
+          <label className="field">
+            Rule
+            <select
+              value={chosen}
+              onChange={(event) => {
+                setChosen(event.target.value);
+                setMessage("");
+              }}
+            >
+              {rules.map((rule) => (
+                <option key={rule.id} value={rule.id}>
+                  {rule.name}
+                  {rule.enabled ? "" : " (off)"}
+                </option>
+              ))}
+              <option value="">New rule</option>
+            </select>
+          </label>
+          {/* A new version starts the form again. */}
+          <Editor
+            key={`${chosen}-${saved?.version ?? 0}`}
+            saved={saved}
+            message={message}
+            setMessage={setMessage}
+            onSaved={(id) => {
+              setChosen(id);
+              reload();
+            }}
+          />
+        </>
+      )}
+    </>
+  );
+}
+
+type EditorProps = { saved?: SavedRule; message: string; setMessage: (message: string) => void; onSaved: (id: string) => void };
+
+function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
+  const [rule, setRule] = useState<Rule>(() => {
+    if (!saved) return blank;
+    const { version, versions, ...definition } = saved;
+    return definition;
+  });
+  const [practice, setPractice] = useState(true);
+  const [attackers, setAttackers] = useState("");
+  const [statuses, setStatuses] = useState(rule.match.statuses?.join(", ") ?? "");
+  const [result, setResult] = useState<Result>();
+  const [problem, setProblem] = useState("");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const change = (part: Partial<Rule>) => {
+    setRule((old) => ({ ...old, ...part }));
+    setMessage("");
+  };
+  const match = (part: Partial<Rule["match"]>) => change({ match: { ...rule.match, ...part } });
+  const traffic: Traffic = { practice, attackers: practice ? [] : attackers.split(/[\s,]+/).filter(Boolean) };
+
+  // Try the rule shortly after the last change. A new rule needs a name and a next step first.
+  const tried = { ...rule, id: rule.id || "new", name: rule.name || "New rule", next: rule.next || "Look into it." };
+  const asked = JSON.stringify({ rule: tried, traffic });
+  useEffect(() => {
+    const request = new AbortController();
+    const timer = setTimeout(() => {
+      post<Result>("/api/rules/test", JSON.parse(asked), request.signal)
+        .then((answer) => {
+          setResult(answer);
+          setProblem("");
+        })
+        .catch((error: Error) => {
+          if (request.signal.aborted) return;
+          setResult(undefined);
+          setProblem(error.message);
+        });
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+      request.abort();
+    };
+  }, [asked]);
+
+  const send = (path: string, body: unknown, done: string) => {
+    setBusy(true);
+    post<{ id: string }>(path, body)
+      .then(({ id }) => {
+        setMessage(done);
+        onSaved(id);
+      })
+      .catch((error: Error) => setMessage(error.message))
+      .finally(() => setBusy(false));
+  };
+
+  const paths = rule.kind === "paths";
+  const most = Math.max(2, ...(result?.points.map((p) => p.threshold) ?? []), rule.threshold);
+
+  return (
+    <>
+      <section className="panel">
+        <h2>{paths ? "Different missing paths from one source" : "What to count"}</h2>
+        <div className="form">
+          {!paths && (
+            <>
+              <Field label="Name">
+                <input value={rule.name} maxLength={80} onChange={(e) => change({ name: e.target.value })} />
+              </Field>
+              <Field label="Events from">
+                <select
+                  value={rule.match.log}
+                  onChange={(e) => change({ match: { log: e.target.value } })}
+                >
+                  <option value="app">Application and sign-in logs</option>
+                  <option value="web">Web logs</option>
+                </select>
+              </Field>
+              {rule.match.log === "app" ? (
+                <>
+                  <Field label="Action (any if empty)">
+                    <input value={rule.match.action ?? ""} onChange={(e) => match({ action: e.target.value })} />
+                  </Field>
+                  <Field label="Result">
+                    <select value={rule.match.result ?? ""} onChange={(e) => match({ result: e.target.value })}>
+                      <option value="">Any</option>
+                      <option value="success">Success</option>
+                      <option value="failure">Failure</option>
+                      <option value="denied">Denied</option>
+                    </select>
+                  </Field>
+                </>
+              ) : (
+                <>
+                  <Field label="Method (any if empty)">
+                    <input value={rule.match.method ?? ""} onChange={(e) => match({ method: e.target.value })} />
+                  </Field>
+                  <Field label="Path contains">
+                    <input value={rule.match.pathContains ?? ""} onChange={(e) => match({ pathContains: e.target.value })} />
+                  </Field>
+                  <Field label="Status codes, such as 401, 403">
+                    <input
+                      value={statuses}
+                      inputMode="numeric"
+                      onChange={(e) => {
+                        setStatuses(e.target.value);
+                        match({ statuses: (e.target.value.match(/\d{3}/g) ?? []).map(Number) });
+                      }}
+                    />
+                  </Field>
+                </>
+              )}
+              <Field label="Count">
+                <select value={rule.count} onChange={(e) => change({ count: e.target.value as Rule["count"] })}>
+                  <option value="events">Events</option>
+                  <option value="paths">Different paths</option>
+                  <option value="accounts">Different accounts</option>
+                  <option value="objects">Different objects</option>
+                </select>
+              </Field>
+              <Field label="For each">
+                <select value={rule.per} onChange={(e) => change({ per: e.target.value as Rule["per"] })}>
+                  <option value="source">Source address</option>
+                  <option value="account">Account</option>
+                </select>
+              </Field>
+            </>
+          )}
+          <Field label="Within seconds">
+            <NumberInput value={rule.window} max={86400} onChange={(window) => change({ window })} />
+          </Field>
+          {paths && (
+            <Field label="Or within 24 hours">
+              <NumberInput value={rule.longThreshold ?? 1} max={10000} onChange={(longThreshold) => change({ longThreshold })} />
+            </Field>
+          )}
+        </div>
+
+        <label className="limit">
+          <span>
+            Alert at <b>{rule.threshold.toLocaleString()}</b>
+          </span>
+          <input
+            type="range"
+            min={1}
+            max={most}
+            value={rule.threshold}
+            onChange={(e) => change({ threshold: Number(e.target.value) })}
+          />
+        </label>
+        <NumberInput value={rule.threshold} max={10000} label="Alert at" onChange={(threshold) => change({ threshold })} />
+
+        <fieldset>
+          <legend>Try it on</legend>
+          <label>
+            <input type="radio" checked={practice} onChange={() => setPractice(true)} /> Practice traffic (made up)
+          </label>
+          <label>
+            <input type="radio" checked={!practice} onChange={() => setPractice(false)} /> Our logs, last 7 days
+          </label>
+        </fieldset>
+        {!practice && (
+          <>
+            <p>Attacks are what imported ARTEX runs sent. You can add other attacking addresses.</p>
+            <Field label="Attacking addresses">
+              <input value={attackers} placeholder="192.0.2.66, 203.0.113.0/24" onChange={(e) => setAttackers(e.target.value)} />
+            </Field>
+          </>
+        )}
+      </section>
+
+      <section className="panel" aria-live="polite">
+        <h2>What it would do</h2>
+        {problem && <p className="warning">{problem}</p>}
+        {!problem && !result && <p>Trying the rule</p>}
+        {result && (
+          <>
+            {result.warnings.map((warning) => (
+              <p key={warning} className="warning">
+                {warning}
+              </p>
+            ))}
+            <div className="scores">
+              <p>
+                <b>
+                  {result.caught} of {result.attacks}
+                </b>
+                attackers caught
+                {result.missed.length > 0 && <small>Missed: {result.missed.join(", ")}</small>}
+              </p>
+              <p>
+                <b>{result.falseAlarms}</b>
+                false alarms among {result.normal.toLocaleString()} others
+                {result.flagged.length > 0 && <small>Flagged: {result.flagged.join(", ")}</small>}
+              </p>
+            </div>
+            <div className="table" tabIndex={0} role="region" aria-label="Other limits">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Alert at</th>
+                    <th scope="col" className="number">
+                      Caught
+                    </th>
+                    <th scope="col" className="number">
+                      False alarms
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {result.points.map((p) => (
+                    <tr key={p.threshold} className={p.threshold === rule.threshold ? "now" : undefined}>
+                      <td>
+                        <button type="button" className="link" onClick={() => change({ threshold: p.threshold })}>
+                          {p.threshold.toLocaleString()}
+                        </button>
+                      </td>
+                      <td className="number">{p.caught}</td>
+                      <td className="number">{p.falseAlarms}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </section>
+
+      <section className="panel">
+        <h2>Save</h2>
+        <div className="form">
+          <Field label="Severity">
+            <select value={rule.severity} onChange={(e) => change({ severity: e.target.value })}>
+              {["low", "medium", "high", "critical"].map((s) => (
+                <option key={s} value={s}>
+                  {s.charAt(0).toUpperCase() + s.slice(1)}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="ATT&CK technique (optional)">
+            <input value={rule.technique ?? ""} placeholder="T1110.003" onChange={(e) => change({ technique: e.target.value })} />
+          </Field>
+          <Field label="Suggested next step">
+            <input value={rule.next} maxLength={200} onChange={(e) => change({ next: e.target.value })} />
+          </Field>
+          <Field label="What changed (optional)">
+            <input value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />
+          </Field>
+        </div>
+        <label className="check">
+          <input type="checkbox" checked={rule.enabled} onChange={(e) => change({ enabled: e.target.checked })} /> Rule is on
+        </label>
+        <p>Saving keeps one attack and one normal example from the traffic above as this rule's tests.</p>
+        <div className="row">
+          <button
+            className="button"
+            type="button"
+            disabled={busy || !result}
+            onClick={() => send("/api/rules", { rule, traffic, note }, "Saved.")}
+          >
+            Save rule
+          </button>
+        </div>
+        <p role="status">{message}</p>
+
+        {saved && saved.versions.length > 0 && (
+          <details>
+            <summary>Earlier versions</summary>
+            <ul className="events">
+              {[...saved.versions].reverse().map((v) => (
+                <li key={v.version} className="row">
+                  <span>
+                    Version {v.version}, {new Date(v.saved).toLocaleString()}
+                    {v.note && `. ${v.note}`}
+                  </span>
+                  {v.version !== saved.version && (
+                    <button
+                      type="button"
+                      className="button quiet"
+                      disabled={busy}
+                      onClick={() => send(`/api/rules/${saved.id}/restore`, { version: v.version }, "Restored.")}
+                    >
+                      Restore
+                    </button>
+                  )}
+                </li>
+              ))}
+              {paths && (
+                <li className="row">
+                  <span>The built-in rule</span>
+                  <button
+                    type="button"
+                    className="button quiet"
+                    disabled={busy}
+                    onClick={() => send(`/api/rules/${saved.id}/restore`, { version: 0 }, "Restored.")}
+                  >
+                    Restore
+                  </button>
+                </li>
+              )}
+            </ul>
+          </details>
+        )}
+      </section>
+    </>
+  );
+}
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="field">
+      {label}
+      {children}
+    </label>
+  );
+}
+
+/** A number box that lets the person clear it while typing. */
+function NumberInput({ value, max, label, onChange }: { value: number; max: number; label?: string; onChange: (n: number) => void }) {
+  const [text, setText] = useState(String(value));
+  useEffect(() => setText(String(value)), [value]);
+  return (
+    <input
+      type="number"
+      aria-label={label}
+      min={1}
+      max={max}
+      value={text}
+      onChange={(event) => {
+        setText(event.target.value);
+        const n = Number(event.target.value);
+        if (Number.isInteger(n) && n >= 1 && n <= max) onChange(n);
+      }}
+      onBlur={() => setText(String(value))}
+    />
+  );
+}

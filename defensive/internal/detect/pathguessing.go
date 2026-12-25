@@ -35,6 +35,12 @@ const (
 	anyShare   = 5
 )
 
+// limits are the parts of the rule that can be tuned.
+type limits struct {
+	shortWindow               time.Duration
+	shortGuesses, longGuesses int
+}
+
 // span is one stretch of path guessing.
 type span struct {
 	first, last, triggered time.Time
@@ -73,8 +79,8 @@ func judge(requests []store.Request) []request {
 
 // findPathGuessing returns every stretch of path guessing in one actor's
 // requests to one host, which must be in time order.
-func findPathGuessing(requests []store.Request) []span {
-	short, long := newWindow(shortWindow), newWindow(longWindow)
+func findPathGuessing(requests []store.Request, l limits) []span {
+	short, long := newWindow(l.shortWindow), newWindow(longWindow)
 	var spans []span
 	for _, r := range judge(requests) {
 		short.add(r)
@@ -82,8 +88,8 @@ func findPathGuessing(requests []store.Request) []span {
 		if !r.absent {
 			continue
 		}
-		fast := short.guesses.many(shortGuesses, guessShare, short.asked)
-		slow := long.guesses.many(longGuesses, guessShare, long.asked) || long.missing.many(anyMissing, anyShare, long.asked)
+		fast := short.guesses.many(l.shortGuesses, guessShare, short.asked)
+		slow := long.guesses.many(l.longGuesses, guessShare, long.asked) || long.missing.many(anyMissing, anyShare, long.asked)
 		if !fast && !slow {
 			continue
 		}

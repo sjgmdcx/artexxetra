@@ -1,5 +1,6 @@
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { Glyph, type Outcome, outcomeNames } from "../outcomes";
+import { useRuleNames } from "../rules";
 import { useApi } from "../useApi";
 
 type Step = {
@@ -198,11 +199,9 @@ function RunReplay({ run }: { run: Run }) {
   );
 }
 
-const ruleNames: Record<string, string> = { "path-guessing": "Path guessing" };
-
-function answer(step: Step) {
+function answer(step: Step, ruleName: (id: string) => string) {
   const found = `${step.matched.toLocaleString()} of its ${step.requests.toLocaleString()} requests are in our logs.`;
-  const names = step.rules.map((rule) => ruleNames[rule] ?? rule).join(", ");
+  const names = step.rules.map(ruleName).join(", ");
   switch (step.outcome) {
     case "blocked":
       return `The server refused every request. ${found}`;
@@ -218,6 +217,7 @@ function answer(step: Step) {
 }
 
 function Detail({ step }: { step: Step }) {
+  const ruleName = useRuleNames();
   return (
     <div className="two" aria-live="polite">
       <section>
@@ -230,7 +230,7 @@ function Detail({ step }: { step: Step }) {
       <section>
         <p className="who">Our side</p>
         <h2>{outcomeNames[step.outcome]}</h2>
-        <p>{answer(step)}</p>
+        <p>{answer(step, ruleName)}</p>
         {step.need && (
           <p className="need">
             <b>Log needed:</b> {step.need}

@@ -42,9 +42,14 @@ func New(cfg Config) http.Handler {
 	mux.HandleFunc("GET /api/runs", cfg.runs)
 	mux.HandleFunc("GET /api/runs/{id}/replay", cfg.replay)
 	mux.HandleFunc("GET /api/detections", cfg.detections)
+	mux.HandleFunc("GET /api/rules", cfg.rules)
+	mux.HandleFunc("POST /api/rules", cfg.saveRule)
+	mux.HandleFunc("POST /api/rules/test", cfg.tryRule)
+	mux.HandleFunc("POST /api/rules/{id}/restore", cfg.restoreRule)
 	mux.HandleFunc("GET /api/", http.NotFound)
 	mux.Handle("GET /", console(cfg.Console))
-	return securityHeaders(localNamesOnly(mux))
+	// Refuses changes that a browser says were started by another site.
+	return securityHeaders(localNamesOnly(http.NewCrossOriginProtection().Handler(mux)))
 }
 
 func (cfg Config) status(w http.ResponseWriter, r *http.Request) {

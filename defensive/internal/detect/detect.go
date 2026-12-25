@@ -3,6 +3,7 @@ package detect
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"time"
 
@@ -29,10 +30,32 @@ func Run(ctx context.Context, s *store.Store) {
 	}
 }
 
-// Check looks at every event stored since the last check. Progress is saved
-// after the detections, so a failed check is repeated, and repeating is harmless.
+// Check looks at every event stored since the last check, with every rule that
+// is on. Progress is saved after the detections, so a failed check is repeated,
+// and repeating is harmless.
 func Check(ctx context.Context, s *store.Store) error {
-	after, err := s.RuleProgress(ctx, pathGuessing)
+	rules, err := Rules(ctx, s)
+	if err != nil {
+		return err
+	}
+	for _, rule := range rules {
+		if !rule.Enabled {
+			continue
+		}
+		if rule.Kind == KindPaths {
+			err = checkPaths(ctx, s, rule)
+		} else {
+			err = checkCount(ctx, s, rule)
+		}
+		if err != nil {
+			return fmt.Errorf("rule %s: %w", rule.ID, err)
+		}
+	}
+	return nil
+}
+
+func checkPaths(ctx context.Context, s *store.Store, rule Rule) error {
+	after, err := s.RuleProgress(ctx, rule.ID)
 	if err != nil {
 		return err
 	}
@@ -49,7 +72,7 @@ func Check(ctx context.Context, s *store.Store) error {
 			if err != nil {
 				return err
 			}
-			for _, found := range findPathGuessing(requests) {
+			for _, found := range findPathGuessing(requests, rule.limits()) {
 				if found.last.Before(times.First) { // saved by an earlier check
 					continue
 				}
@@ -58,7 +81,7 @@ func Check(ctx context.Context, s *store.Store) error {
 				}
 			}
 		}
-		if err := s.SetRuleProgress(ctx, pathGuessing, last); err != nil {
+		if err := s.SetRuleProgress(ctx, rule.ID, last); err != nil {
 			return err
 		}
 		after = last
@@ -108,6 +131,7 @@ func savePathGuessing(ctx context.Context, s *store.Store, actor store.Actor, fo
 		}
 	}
 	d.Guesses = len(guessed)
+	d.Count, d.Counted = d.Guesses, "paths that don't exist"
 	return s.SaveDetection(ctx, d, known)
 }
 

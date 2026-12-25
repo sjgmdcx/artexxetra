@@ -1,0 +1,145 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"net/netip"
+	"time"
+)
+
+// Record is one event as the rules see it.
+type Record struct {
+	ID      int64      `json:"-"`
+	Time    time.Time  `json:"time"`
+	Kind    string     `json:"kind"`
+	Source  netip.Addr `json:"source"`
+	Host    string     `json:"host"`
+	User    string     `json:"user,omitempty"`
+	Method  string     `json:"method,omitempty"`
+	Path    string     `json:"path,omitempty"`
+	Status  int        `json:"status,omitempty"`
+	Referer string     `json:"referer,omitempty"`
+	Action  string     `json:"action,omitempty"`
+	Object  string     `json:"object,omitempty"`
+	Result  string     `json:"result,omitempty"`
+}
+
+// Records selects events for the rules. Zero fields match everything.
+type Records struct {
+	After, UpTo int64 // ids: after is left out, up to is included
+	From, To    time.Time
+	Kind        string
+	Source      netip.Prefix
+	User, Host  string
+	Limit       int // keeps the newest
+}
+
+// Records returns matching events, oldest first.
+func (s *Store) Records(ctx context.Context, q Records) ([]Record, error) {
+	query := `SELECT id, time, kind, source, host, user, coalesce(details ->> 'method', ''), coalesce(path, ''), coalesce(status, 0),
+		coalesce(details ->> 'referer', ''), coalesce(details ->> 'action', ''), coalesce(details ->> 'object', ''), coalesce(details ->> 'result', '')
+		FROM events WHERE 1`
+	var args []any
+	add := func(condition string, values ...any) {
+		query += " AND " + condition
+		args = append(args, values...)
+	}
+	if q.After > 0 {
+		add("id > ?", q.After)
+	}
+	if q.UpTo > 0 {
+		add("id <= ?", q.UpTo)
+	}
+	if !q.From.IsZero() {
+		add("time >= ?", q.From.UnixMicro())
+	}
+	if !q.To.IsZero() {
+		add("time <= ?", q.To.UnixMicro())
+	}
+	if q.Kind != "" {
+		add("+kind = ?", q.Kind)
+	}
+	if q.Source.IsValid() {
+		first, last := sourceRange(q.Source)
+		add("source BETWEEN ? AND ?", first, last)
+	}
+	if q.User != "" {
+		add("+user = ?", q.User)
+	}
+	if q.Host != "" {
+		add("+host = ?", q.Host)
+	}
+	if q.Limit <= 0 {
+		q.Limit = 1_000_000
+	}
+	rows, err := s.db.QueryContext(ctx, "SELECT * FROM ("+query+" ORDER BY time DESC, id DESC LIMIT ?) ORDER BY time, id", append(args, q.Limit)...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var records []Record
+	for rows.Next() {
+		var r Record
+		var at int64
+		var source []byte
+		if err := rows.Scan(&r.ID, &at, &r.Kind, &source, &r.Host, &r.User, &r.Method, &r.Path, &r.Status, &r.Referer, &r.Action, &r.Object, &r.Result); err != nil {
+			return nil, err
+		}
+		r.Time, r.Source = time.UnixMicro(at).UTC(), address(source)
+		records = append(records, r)
+	}
+	return records, rows.Err()
+}
+
+// LastEvent returns the id of the newest stored event.
+func (s *Store) LastEvent(ctx context.Context) (id int64, err error) {
+	err = s.db.QueryRowContext(ctx, "SELECT coalesce(max(id), 0) FROM events").Scan(&id)
+	return id, err
+}
+
+// RuleVersion is one saved version of a rule. The definition and tests belong to the detect package.
+type RuleVersion struct {
+	Rule       string          `json:"-"`
+	Version    int             `json:"version"`
+	Definition json.RawMessage `json:"-"`
+	Tests      json.RawMessage `json:"-"`
+	Note       string          `json:"note"`
+	Saved      time.Time       `json:"saved"`
+}
+
+// RuleVersions returns every saved version of every rule, by rule and then oldest first.
+func (s *Store) RuleVersions(ctx context.Context) ([]RuleVersion, error) {
+	rows, err := s.db.QueryContext(ctx, "SELECT rule, version, definition, tests, note, saved FROM rule_versions ORDER BY rule, version")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var versions []RuleVersion
+	for rows.Next() {
+		var v RuleVersion
+		var definition, tests []byte
+		var saved int64
+		if err := rows.Scan(&v.Rule, &v.Version, &definition, &tests, &v.Note, &saved); err != nil {
+			return nil, err
+		}
+		v.Definition, v.Tests, v.Saved = definition, tests, time.UnixMicro(saved).UTC()
+		versions = append(versions, v)
+	}
+	return versions, rows.Err()
+}
+
+// AddRuleVersion saves v as the rule's next version. A rule saved for the first
+// time starts at the newest event, so old events do not raise alerts.
+func (s *Store) AddRuleVersion(ctx context.Context, v RuleVersion) error {
+	return s.write(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `INSERT INTO rule_versions (rule, version, definition, tests, note, saved)
+			VALUES (?1, (SELECT coalesce(max(version), 0) + 1 FROM rule_versions WHERE rule = ?1), ?2, ?3, ?4, ?5)`,
+			v.Rule, string(v.Definition), string(v.Tests), v.Note, time.Now().UnixMicro())
+		if err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, "INSERT OR IGNORE INTO rules (rule, event) VALUES (?, (SELECT coalesce(max(id), 0) FROM events))", v.Rule)
+		return err
+	})
+}
