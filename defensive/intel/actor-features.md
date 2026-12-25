@@ -5,7 +5,7 @@ Checked 25 December 2026. "Planned" means a backlog issue exists, not that we de
 | Added | What a defender sees | Seen in attacks? | Our cover |
 | --- | --- | --- | --- |
 | Proxy rotation, User-Agent rotation, paced traffic, browser TLS impersonation | One campaign spread thinly over many addresses, looking like browsers | Actors swap User-Agents (FBI) and fall back to open proxies (Wiz, via Google). The rest only shown in public builds | **Gap: #61** |
-| Cloud playbooks and key abuse | Web shell, then bursts of cloud API calls | Yes: AntiFox, several actors | **Gap: #63** |
+| Cloud playbooks and key abuse | Web shell, then bursts of cloud API calls | Yes: AntiFox, several actors | Built #63, AWS CloudTrail only |
 | Credential theft and cracking (mimikatz, browser stealers, Responder, hydra, hashcat) | New processes on hosts, password sprays, DPAPI and browser store reads | Credential theft yes. These bundled tools only shown in public builds | Planned: #35, #37, #45. Host process detail needs checking in 3.1 |
 | Web shells and encrypted implants | Web server writes a script file or starts a shell | Yes | Planned: #39 |
 | Extra backdoors and C2 (AdaptixC2, vshell, WISP, BLOODALCHEMY, ZQAgent) | Unexpected outbound connections, new services, new SSH keys | Yes, deployed alongside ARTEX rather than built in | Planned: #38 |
@@ -13,7 +13,7 @@ Checked 25 December 2026. "Planned" means a backlog issue exists, not that we de
 | New CVEs pushed into running tasks, saved exploits reused | New exploits tried soon after publication | Only shown in public builds | Planned: #49 |
 | Fast rewriting after a block | New variants of a blocked request within minutes | Yes (Eye Security) | Partly #33, #40 |
 | Bulk database export, ransom note written into the database | Huge reads from one account, a new table or row demanding payment | Yes (Microsoft, 23 December) | **Gap: #65** |
-| Credentials added to cloud apps and service principals, mailbox searches (framework not named) | Entra audit and sign-in logs, Graph activity logs | Yes (Microsoft, Storm-3429) | **Gap: #63** |
+| Credentials added to cloud apps and service principals, mailbox searches (framework not named) | Entra audit and sign-in logs, Graph activity logs | Yes (Microsoft, Storm-3429) | **Gap**: Entra logs are not read |
 | Android and binary analysis | Mostly offline work on your app files. Little to see | One operator | Not covered |
 
 Sources: [Upwind](https://www.upwind.io/research/artex-dissecting-the-ai-pentest-agent-attackers-adopted), [Google and Mandiant](https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks), [FBI](https://www.ic3.gov/PSA/2026/PSA261205), [ThreatDefence](https://threatdefence.com/article/artex-agentic-attack-framework-detection-hunting), [Gurucul](https://gurucul.com/latest-threats/artex-leads-to-persistent-zqagent-backdoor/), [Sophos](https://www.sophos.com/en-us/blog/backstage-at-an-artex-financial-campaign), Microsoft on [agent conversations](https://www.microsoft.com/en-us/security/blog/2026/12/23/behind-the-prompts-what-agentic-attackers-own-conversations-reveal/) and [Storm-3429](https://www.microsoft.com/en-us/security/blog/2026/12/22/storm-3429-aofs-targets-ivanti-integration-credentials-microsoft-graph-reconnaissance-mailbox-access/).
