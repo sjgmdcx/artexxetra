@@ -17,6 +17,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/sjgmdcx/artexxetra/defensive/internal/adlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/applog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/artex"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/cloudlog"
@@ -72,6 +73,8 @@ func serve() error {
 	logFlag(logs, "host-log", "this machine's program activity in JSON lines, as machine=file. Repeat it for more logs", hostlog.Parse)
 	logFlag(logs, "ssh-log", "this machine's system log with SSH sign-ins, as machine=file. Repeat it for more logs", sshlog.Parse)
 	logFlag(logs, "cloud-log", "AWS CloudTrail records in JSON lines, as account=file. Repeat it for more logs", cloudlog.Parse)
+	logFlag(logs, "ad-log", "domain controller Security events in JSON lines, as domain=file. Repeat it for more logs", adlog.Parse)
+	logFlag(logs, "k8s-log", "Kubernetes audit log, as cluster=file. Repeat it for more logs", cloudlog.ParseKubernetes)
 	logFlag(logs, "db-log", "PostgreSQL JSON log with pgAudit entries, as server=file. Repeat it for more logs", dblog.Parse)
 	flag.Func("net-log", "firewall or network flow log to collect. Repeat it for more logs", func(value string) error {
 		file, err := filepath.Abs(value)

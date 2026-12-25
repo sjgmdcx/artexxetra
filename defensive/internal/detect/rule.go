@@ -33,6 +33,7 @@ type Match struct {
 	Statuses     []int  `json:"statuses,omitempty"`
 	Action       string `json:"action,omitempty"`
 	Result       string `json:"result,omitempty"`
+	Flag         string `json:"flag,omitempty"` // what was wrong with a text
 }
 
 // Rule is one detection rule. A count rule fires when, for one source or account
@@ -65,7 +66,7 @@ type Rule struct {
 
 // builtins are the rules that exist before anyone saves one, in the order shown.
 func builtins() []Rule {
-	return slices.Concat([]Rule{PathGuessing()}, mappingRules(), injectionRules(), quoteRules(), accessRules(), passwordRules(), spreadRules(), outboundRules(), takeoverRules(), decoyRules(), scanRules(), tokenRules(), raceRules(), stolenRules(), rewriteRules(), markRules(), cloudRules(), dbRules())
+	return slices.Concat([]Rule{PathGuessing()}, mappingRules(), injectionRules(), quoteRules(), accessRules(), passwordRules(), spreadRules(), outboundRules(), takeoverRules(), decoyRules(), scanRules(), tokenRules(), raceRules(), stolenRules(), rewriteRules(), markRules(), cloudRules(), dbRules(), aiRules(), kubeRules(), adRules())
 }
 
 func builtin(id string) (Rule, bool) {
@@ -125,7 +126,7 @@ func (r Rule) Validate() error {
 		return errors.New("the learning time must be from 0 to 30 days")
 	case built.Sources > 0 && (r.Sources < 2 || r.Sources > 10000):
 		return errors.New("the number of addresses must be from 2 to 10,000")
-	case len(r.Match.Statuses) > 20 || !short(r.Match.Action, 80) || !short(r.Match.PathContains, 200) || !short(r.Match.Method, 20) || !short(r.Match.Result, 20):
+	case len(r.Match.Statuses) > 20 || !short(r.Match.Action, 80) || !short(r.Match.PathContains, 200) || !short(r.Match.Method, 20) || !short(r.Match.Result, 20) || !short(r.Match.Flag, 20):
 		return errors.New("a filter is too long")
 	case len(r.Exempt) > 100 || slices.ContainsFunc(r.Exempt, func(a string) bool { return !short(a, 200) }):
 		return errors.New("name up to 100 exempt accounts")
@@ -141,13 +142,14 @@ func (m Match) matches(e store.Record) bool {
 		(m.PathContains == "" || strings.Contains(e.Path, m.PathContains)) &&
 		(len(m.Statuses) == 0 || slices.Contains(m.Statuses, e.Status)) &&
 		(m.Action == "" || e.Action == m.Action) &&
-		(m.Result == "" || e.Result == m.Result)
+		(m.Result == "" || e.Result == m.Result) &&
+		(m.Flag == "" || e.Flag == m.Flag)
 }
 
 // fixed reports whether what a rule looks for is set by the code, or by names
 // the person gives, so there is no traffic to try it on.
 func (r Rule) fixed() bool {
-	return r.onHost() || r.isDecoy() || r.isMark() || queryRules[r.Kind] != nil
+	return r.onHost() || r.isDecoy() || r.isMark() || r.Match.Flag != "" || queryRules[r.Kind] != nil
 }
 
 // Saved is a rule with its history.

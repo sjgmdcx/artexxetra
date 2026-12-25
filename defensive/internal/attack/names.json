@@ -1,14 +1,18 @@
 {
   "version": "20.2",
   "techniques": {
+    "T1003.006": "DCSync",
     "T1021.004": "SSH",
     "T1046": "Network Service Discovery",
     "T1059.004": "Unix Shell",
     "T1078": "Valid Accounts",
     "T1078.001": "Default Accounts",
     "T1078.004": "Cloud Accounts",
+    "T1087.002": "Domain Account",
     "T1090.003": "Multi-hop Proxy",
+    "T1098": "Account Manipulation",
     "T1098.001": "Additional Cloud Credentials",
+    "T1098.006": "Additional Container Cluster Roles",
     "T1110": "Brute Force",
     "T1110.001": "Password Guessing",
     "T1110.003": "Password Spraying",
@@ -20,12 +24,18 @@
     "T1552": "Unsecured Credentials",
     "T1552.001": "Credentials In Files",
     "T1552.005": "Cloud Instance Metadata API",
+    "T1558.003": "Kerberoasting",
+    "T1558.004": "AS-REP Roasting",
+    "T1567": "Exfiltration Over Web Service",
     "T1580": "Cloud Infrastructure Discovery",
     "T1595": "Active Scanning",
     "T1595.001": "Scanning IP Blocks",
     "T1595.002": "Vulnerability Scanning",
     "T1595.003": "Wordlist Scanning",
     "T1606": "Forge Web Credentials",
+    "T1609": "Container Administration Command",
+    "T1611": "Escape to Host",
+    "T1613": "Container and Resource Discovery",
     "T1657": "Financial Theft"
   }
 }

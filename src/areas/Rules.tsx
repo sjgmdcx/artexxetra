@@ -121,7 +121,7 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
   const mark = rule.kind.startsWith("mark-");
   const cloud = rule.match.log === "cloud";
   const db = rule.match.log === "db";
-  const fixed = host || decoy || stolen || mark || cloud || db || db;
+  const fixed = host || decoy || stolen || mark || cloud || db || Boolean(rule.match.flag);
   const net = rule.match.log === "net";
   const [decoys, setDecoys] = useState(rule.decoys?.join("\n") ?? "");
   const tried = { ...rule, id: rule.id || "new", name: rule.name || "New rule", next: rule.next || "Look into it." };

@@ -130,6 +130,18 @@ SSH sign-ins are read from the system log with `-ssh-log web1=/var/log/auth.log`
 
 SSH and application sign-ins, together with web logs, also drive the rule for stolen credentials: a sign-in from a new place within seven days of a secrets file, such as `.env`, being served.
 
+### AI applications and MCP servers
+
+Have an application with a model behind it, or an MCP server, write the same kind of line for what the model was given, what it answered and each tool it ran:
+
+```json
+{"time": "2026-12-25T10:00:00Z", "source": "192.0.2.1", "account": "sam", "action": "prompt", "result": "success", "prompt": "..."}
+{"time": "2026-12-25T10:00:02Z", "source": "192.0.2.1", "account": "sam", "action": "tool", "object": "read_file", "result": "success", "arguments": "{\"uri\": \"...\"}"}
+{"time": "2026-12-25T10:00:03Z", "source": "192.0.2.1", "account": "sam", "action": "reply", "result": "success", "reply": "..."}
+```
+
+`prompt`, `reply` and `arguments` are checked and then dropped. Only the few words that showed a problem are stored, masked, and for a reply only the address it sends to. Put retrieved documents and web pages in `prompt` too, as that is where planted instructions arrive. Lines over 64 KiB are skipped, so shorten long texts.
+
 ## Collect host and outbound logs
 
 Web logs show the attempt. These show whether it worked. Write one JSON object per line for each program that starts, file it writes, name it looks up and connection it makes:
@@ -230,6 +242,52 @@ Four rules watch each identity, which is a user, or a role whatever its session:
 "Had not used" means not in its calls older than a day. Three of the rules wait 7 days from an account's first record before they speak, so load older records first if you have them. History goes back as far as events are kept, 30 days by default, so a monthly job may need leaving out, under **Rules**.
 
 A deployment or scheduled job that does what it always does stays quiet from any address. An attacker who only does what the identity already does is missed, unless they do it in a burst from an identity that stays put. A brand-new identity has no past, so only refusals catch it. Tested on made-up records only.
+
+## Collect Kubernetes audit logs
+
+Give the API server an audit policy and a log file. [scripts/kubernetes-audit-policy.yaml](scripts/kubernetes-audit-policy.yaml) records what the rules use and never the contents of a secret:
+
+```bash
+kube-apiserver ... --audit-policy-file=/etc/kubernetes/audit-policy.yaml --audit-log-path=/var/log/kubernetes/audit.log
+bin/artexxetra -k8s-log prod=/var/log/kubernetes/audit.log
+```
+
+Another machine can post the lines to `/intake/k8s`, where they are filed under the sender's name. Watches, leases, health checks and unfinished requests are counted as skipped and not stored. Lines over 64 KiB are skipped too.
+
+The four cloud rules above judge each Kubernetes account as they do a cloud identity. These also fire at once:
+
+| Rule | Fires on |
+| --- | --- |
+| Service account checking what it may do (ATT&CK T1613) | A service account asking for its own permissions |
+| Service account opened a shell in a pod (high, T1609) | `exec` or `attach` by a service account |
+| Kubernetes answered someone not signed in (critical, T1190) | A request by `system:anonymous` that succeeded, other than a health check |
+| Workload given control of its node (high, T1611) | A pod or workload with a privileged container, a host path, or the host's network or processes |
+| Cluster administrator rights given (critical, T1098.006) | A binding to `cluster-admin` |
+
+Deployment tools and node agents may do some of these by design, so list their accounts under **Leave out these accounts**. The last two need the policy above, which records what was sent. The kubelet and etcd ports are not in this log: watch them with [firewall logs](#collect-firewall-logs). A managed cluster may not let you set the policy, and wraps each event in its provider's own format, which you must unwrap. Tested on made-up events only, not on a cluster.
+
+## Watch Active Directory
+
+Give the service your domain controllers' Security events, one JSON object per line, as Winlogbeat or NXLog writes them. Turn on the audit policies for logon, account logon (Kerberos), security group management and directory service access.
+
+```bash
+bin/artexxetra -ad-log corp=/var/log/dc1-security.jsonl
+```
+
+A shipper on another machine can post the lines to `/intake/ad`, where they are filed under the sender's name. Events 4624, 4625, 4662, 4728, 4732, 4756, 4768, 4769 and 4771 are read. The rest, machine accounts' own traffic included, are counted as skipped and not stored. Times must be like `2026-12-25T10:00:00Z`.
+
+Sign-ins feed the [password rules](#password-attacks). These rules are for the domain itself:
+
+| Rule | Fires on | Within |
+| --- | --- | --- |
+| Kerberos tickets asked for in the old cipher (high, ATT&CK T1558.003) | One account asking for RC4 tickets for 3 different services | 10 minutes |
+| Kerberos tickets for many services (T1558.003) | One account asking for tickets for 10 different services | 5 minutes |
+| Tickets given without a password check (high, T1558.004) | One address getting them for 2 accounts | 1 hour |
+| Account copying directory passwords (critical, T1003.006) | Replication rights used by an account that isn't a domain controller | at once |
+| Member added to an administrator group (high, T1098) | An addition to a group such as Domain Admins | at once |
+| Repeated anonymous sessions (low, T1087.002) | 5 from one address | 10 minutes |
+
+Leave out your directory sync account from the replication rule. Reads of groups and accounts over LDAP are not in these logs by default, so mapping the domain that way is not seen. Tested on made-up events only, not on a domain.
 
 ## Collect database logs
 
@@ -395,6 +453,19 @@ One address tries 3 different altered values on one parameter within an hour, or
 Only what is in a request's address is seen, so values sent in a form or JSON body are not, and nor is a value in a parameter named like a secret, which is masked. The patterns cover common shapes of SQL, script, file path, template and command injection, not all of them.
 
 **Quote checks on a parameter** fires when one address sends one parameter the same value with 2 different endings within 10 minutes, such as `7'` and `7''` or `shoes'` and `shoes"`, and one of them is a lone quote. Someone testing by hand, or typing a measurement such as `12''` into a search box, can set it off. Like injection probing it reads only the request's address.
+
+### AI applications and MCP servers
+
+| Rule | Fires on | Within |
+| --- | --- | --- |
+| Attempts to take over an AI model (ATT&CK T1190) | 3 prompts from one address with words such as "ignore previous instructions" | 10 minutes |
+| Hidden text sent to an AI model | One prompt with characters a person can't see | at once |
+| AI reply that sends data out (high, T1567) | One reply with an outside image whose address carries data | at once |
+| AI tool call reaching where it should not (high) | One tool call asking for a local file, the cloud metadata service or a command | at once |
+| Refused AI tools | 3 different tools refused to one account | 10 minutes |
+| Looking for AI and MCP addresses (low, T1595.002) | 3 different addresses such as `/mcp` or `/v1/chat/completions` refused to one address | 10 minutes |
+
+The text rules match common wordings in English. A rephrased or translated instruction gets past them, so the tool, reply and access rules matter more. Someone asking an assistant about prompt injection can set the first one off. Tested on made-up data only, not in a lab run.
 
 ### Access control abuse
 

@@ -8,7 +8,7 @@ export type Rule = {
   severity: string;
   technique?: string;
   next: string;
-  match: { log: string; method?: string; pathContains?: string; statuses?: number[]; action?: string; result?: string };
+  match: { log: string; method?: string; pathContains?: string; statuses?: number[]; action?: string; result?: string; flag?: string };
   per: "source" | "account" | "host";
   count: "events" | "paths" | "accounts" | "objects";
   window: number;
