@@ -258,8 +258,8 @@ func Try(ctx context.Context, s *store.Store, r Rule, t Traffic) (*Result, error
 	if err := r.Validate(); err != nil {
 		return nil, InputError{err.Error()}
 	}
-	if r.onHost() {
-		return nil, InputError{"Rules on host events can't be tried on traffic yet."}
+	if r.fixed() {
+		return nil, InputError{"Rules on host events and decoys can't be tried on traffic."}
 	}
 	events, attack, warnings, err := t.load(ctx, s, r)
 	if err != nil {
@@ -462,7 +462,7 @@ func Save(ctx context.Context, s *store.Store, r Rule, t Traffic, note string) (
 		switched = string(before) == string(after)
 	}
 	switch {
-	case r.onHost():
+	case r.fixed():
 		// What it looks for is fixed, and its tests are in the code.
 		built, _ := builtin(r.ID)
 		r.Match, r.Threshold = built.Match, built.Threshold
@@ -496,7 +496,7 @@ func Restore(ctx context.Context, s *store.Store, id string, version int) error 
 	if rule, ok := builtin(id); ok && version == 0 {
 		var tests Tests
 		var err error
-		if !rule.onHost() {
+		if !rule.fixed() {
 			tests, err = defaultTests(rule)
 		}
 		if err != nil {

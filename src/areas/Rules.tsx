@@ -85,6 +85,12 @@ export function Rules() {
 
 type EditorProps = { saved?: SavedRule; message: string; setMessage: (message: string) => void; onSaved: (id: string) => void };
 
+const decoyLabels: Record<string, string> = {
+  "decoy-file": "Decoy paths, one a line, such as /backup/settings.old",
+  "decoy-account": "Decoy account names, one a line",
+  "decoy-record": "Decoy records, one a line, such as order/900001",
+};
+
 function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
   const [rule, setRule] = useState<Rule>(() => {
     if (!saved) return blank;
@@ -110,10 +116,13 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
   // Try the rule shortly after the last change. A new rule needs a name and a next step first.
   // Rules on host events have fixed tests in the code, so there is nothing to try.
   const host = rule.match.log === "host";
+  const decoy = rule.kind.startsWith("decoy-");
+  const fixed = host || decoy;
+  const [decoys, setDecoys] = useState(rule.decoys?.join("\n") ?? "");
   const tried = { ...rule, id: rule.id || "new", name: rule.name || "New rule", next: rule.next || "Look into it." };
   const asked = JSON.stringify({ rule: tried, traffic });
   useEffect(() => {
-    if (host) return;
+    if (fixed) return;
     const request = new AbortController();
     const timer = setTimeout(() => {
       post<Result>("/api/rules/test", JSON.parse(asked), request.signal)
@@ -131,7 +140,7 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
       clearTimeout(timer);
       request.abort();
     };
-  }, [asked, host]);
+  }, [asked, fixed]);
 
   const send = (path: string, body: unknown, done: string) => {
     setBusy(true);
@@ -151,7 +160,7 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
   return (
     <>
       <section className="panel">
-        <h2>{host ? rule.name : paths ? "Different missing paths from one source" : counting ? "What to count" : rule.name}</h2>
+        <h2>{fixed ? rule.name : paths ? "Different missing paths from one source" : counting ? "What to count" : rule.name}</h2>
         <div className="form">
           {counting && (
             <>
@@ -236,6 +245,29 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
               />
             </Field>
           )}
+          {decoy && (
+            <>
+              <Field label={decoyLabels[rule.kind] ?? "Decoys"}>
+                <textarea
+                  value={decoys}
+                  rows={4}
+                  onChange={(e) => {
+                    setDecoys(e.target.value);
+                    change({ decoys: e.target.value.split("\n").map((a) => a.trim()).filter(Boolean) });
+                  }}
+                />
+              </Field>
+              <Field label="Addresses, networks or accounts that may touch them, such as your backup">
+                <input
+                  value={exempt}
+                  onChange={(e) => {
+                    setExempt(e.target.value);
+                    change({ exempt: e.target.value.split(",").map((a) => a.trim()).filter(Boolean) });
+                  }}
+                />
+              </Field>
+            </>
+          )}
           {(host || rule.per === "account" || rule.id === "others-records" || rule.id === "walking-records") && (
             <Field label={host ? "Expected programs, files or addresses (end with * to match a start)" : "Leave out these accounts, such as support staff"}>
               <input
@@ -254,7 +286,7 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
           )}
         </div>
 
-        {!host && (
+        {!fixed && (
           <>
         <label className="limit">
           <span>
@@ -291,7 +323,7 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
         )}
       </section>
 
-      {!host && (
+      {!fixed && (
       <section className="panel" aria-live="polite">
         <h2>What it would do</h2>
         {problem && <p className="warning">{problem}</p>}
@@ -375,12 +407,12 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
         <label className="check">
           <input type="checkbox" checked={rule.enabled} onChange={(e) => change({ enabled: e.target.checked })} /> Rule is on
         </label>
-        {!host && <p>Saving keeps one attack and one normal example from the traffic above as this rule's tests.</p>}
+        {!fixed && <p>Saving keeps one attack and one normal example from the traffic above as this rule's tests.</p>}
         <div className="row">
           <button
             className="button"
             type="button"
-            disabled={busy || (!host && !result)}
+            disabled={busy || (!fixed && !result)}
             onClick={() => send("/api/rules", { rule, traffic, note }, "Saved.")}
           >
             Save rule
