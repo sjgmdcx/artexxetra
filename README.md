@@ -62,6 +62,56 @@ Code agents work in title order, one issue per pull request, and take report che
 
 Two areas, **Offensive** and **Defensive**, have matching screens, and **Matched view** shows the pairs. **Settings** holds configuration and, later, users and roles. Every screen says how much of it works today: a screen marked not connected shows no data and has no controls. Sign-in, starting runs from the console, the EXXE assistant, and log import with team chat are not built yet.
 
+These are screenshots of the console as built on 26 December 2026, in your GitHub theme. ARTEX was not connected. The alerts come from the [recorded ARTEX traffic](defensive/internal/scorecard/testdata/splunk/NOTICE.md) published by Splunk, loaded as the logs of a placeholder site, `demo.example`. It is not a live system.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/console/attacks-dark.webp">
+  <img src="docs/console/attacks-light.webp" alt="Defensive, Attacks screen: two open alerts from one address, injection probing rated high and a known attack tool name rated medium, each with a next step, evidence and a block action" width="720">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/console/matched-dark.webp">
+  <img src="docs/console/matched-light.webp" alt="Matched view: each Offensive screen beside its Defensive answer, each pair labelled Live, Partly live or Not connected" width="720">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/console/offensive-dark.webp">
+  <img src="docs/console/offensive-light.webp" alt="Offensive dashboard, partly live: ARTEX is not connected and no runs have been imported" width="720">
+</picture>
+
+<details>
+<summary>More screens: overview, EXXE and settings</summary>
+
+**Overview**
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/console/overview-dark.webp">
+  <img src="docs/console/overview-light.webp" alt="Defensive overview: 2 open alerts, 1 linked attack, no blocks in force and 5 log files read" width="720">
+</picture>
+
+**EXXE, the assistant (not connected yet)**
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/console/exxe-dark.webp">
+  <img src="docs/console/exxe-light.webp" alt="The EXXE panel open over the overview, saying EXXE isn't connected yet and will change nothing until you apply it" width="720">
+</picture>
+
+**Settings: rules (live)**
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/console/settings-dark.webp">
+  <img src="docs/console/settings-light.webp" alt="Settings, Rules: the path guessing rule with its thresholds and a preview on made-up practice traffic" width="720">
+</picture>
+
+**Settings: sign-in (not connected yet)**
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/console/settings-off-dark.webp">
+  <img src="docs/console/settings-off-light.webp" alt="Settings, Sign-in: not connected yet, tracked in issue 134" width="720">
+</picture>
+
+</details>
+
 ## Run it
 
 You need Go 1.26 or later and Node 22 or later. You don't need ARTEX to start the console.
