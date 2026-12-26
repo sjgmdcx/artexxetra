@@ -1,0 +1,13 @@
+[
+  {"name": "agent-user-agents", "from": "recorded", "logs": [{"log": "web", "file": "splunk/agent-user-agents.jsonl"}], "expect": ["mark-user-agent"]},
+  {"name": "sensitive-file-checks", "from": "recorded", "logs": [{"log": "web", "file": "splunk/sensitive-file-checks.jsonl"}], "expect": []},
+  {"name": "path-guessing-many-agents", "from": "recorded", "logs": [{"log": "web", "file": "splunk/path-guessing-many-agents.jsonl"}], "expect": ["path-guessing"]},
+  {"name": "callback-domains", "from": "recorded", "logs": [{"log": "web", "file": "splunk/callback-domains.jsonl"}], "expect": []},
+  {"name": "long-repeated-input", "from": "recorded", "logs": [{"log": "web", "file": "splunk/long-repeated-input.jsonl"}], "expect": []},
+  {"name": "office-behind-one-address", "from": "made up", "benign": true, "logs": [{"log": "web", "file": "benign/office-behind-one-address.jsonl"}]},
+  {"name": "visitor-with-missing-files", "from": "made up", "benign": true, "logs": [{"log": "web", "file": "benign/visitor-with-missing-files.jsonl"}]},
+  {"name": "uptime-monitor", "from": "made up", "benign": true, "logs": [{"log": "web", "file": "benign/uptime-monitor.jsonl"}]},
+  {"name": "search-crawler", "from": "made up", "benign": true, "logs": [{"log": "web", "file": "benign/search-crawler.jsonl"}]},
+  {"name": "administrator-session", "from": "made up", "benign": true, "logs": [{"log": "web", "file": "benign/administrator-session.jsonl"}]},
+  {"name": "mistyped-password", "from": "made up", "benign": true, "logs": [{"log": "app", "file": "benign/mistyped-password.jsonl"}]}
+]

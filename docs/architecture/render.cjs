@@ -83,7 +83,7 @@ const pages = {
         box("Protected systems", "Web and app servers, Linux machines, firewalls, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL, AI apps and MCP servers"),
         zone("OFFENSIVE", stack(
           box("ARTEX v0.7.2", "Separate service with its own database and AI key", "red"),
-          box("Our own ARTEX screens", "", "plan"),
+          box("Our own ARTEX screens", "Status and imported runs. The rest say not connected.", "red"),
         ), "red"),
       ) +
       row(arrow("attack", "up"), arrow("tests, in a lab", "down", true)) +
@@ -121,6 +121,7 @@ const pages = {
       zone("Test our defences", stack(
         box("Replay", "Scores each step of an imported ARTEX run", "blue"),
         box("Fixes and ATT&amp;CK coverage", "Whether a fix held on retest, and each technique's latest test result", "blue"),
+        box("<code>scorecard</code>", "Replays recorded attacks and ordinary traffic through the rules", "blue"),
       )) +
       gap +
       zone("Look before an attacker does (run by hand or on a schedule)", stack(
