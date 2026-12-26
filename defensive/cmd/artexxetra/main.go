@@ -52,6 +52,8 @@ func main() {
 			do = func() error { return patches(os.Args[2:]) }
 		case "import-retests":
 			do = func() error { return importRetests(os.Args[2:]) }
+		case "add-blocker", "remove-blocker", "blockers":
+			do = func() error { return blocker(os.Args[1], os.Args[2:]) }
 		case "scorecard":
 			do = func() error { return score(os.Args[2:]) }
 		case "make-decoy":

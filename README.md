@@ -13,7 +13,7 @@ A security platform in two areas. The offensive area is ARTEX, which shows what 
 
 ## Architecture
 
-One Go service with a React console. The console listens on the local machine only, and other machines send logs to a separate address over TLS. It reads logs from web servers and applications, machines, firewalls, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL and AI applications, finds attacks, links alerts into attacks and, when a person says so, blocks an address or contains a machine or account. It also replays ARTEX runs against what we saw, and looks for attack agents running on your own machines. ARTEX is a separate service: its code is linked at an approved release and never imported.
+One Go service with a React console. The console listens on the local machine only, and other machines send logs to a separate address over TLS. It reads logs from web servers and applications, machines, firewalls, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL and AI applications, finds attacks, links alerts into attacks and, when a person says so, blocks an address or contains a machine or account. Its blocks are applied by our firewall script or by CrowdSec blockers. It also replays ARTEX runs against what we saw, and looks for attack agents running on your own machines. ARTEX is a separate service: its code is linked at an approved release and never imported.
 
 The diagrams show the code as of 26 December 2026. Solid boxes are built and dashed ones are planned. Nothing is deployed yet. Their source is [docs/architecture/render.cjs](docs/architecture/render.cjs).
 
@@ -648,6 +648,20 @@ while :; do ./apply-blocks.sh https://artexxetra.internal:8443/intake/blocklist 
 ```
 
 Behind a proxy, load balancer or content network, the firewall sees only its address, so blocking there does nothing. Feed the same list, one `ADDRESS SECONDS` per line, to whatever sits in front. `nft delete table inet artexxetra` removes it all.
+
+### CrowdSec blockers
+
+[CrowdSec's blockers](https://docs.crowdsec.net/u/bouncers/intro), which it calls bouncers, can apply our blocks in place of the script. You don't need CrowdSec itself: the address machines send logs to answers the part of CrowdSec's API that blockers use. Give each blocker its own key, which reads blocks and nothing else:
+
+```bash
+bin/artexxetra add-blocker edge1        # shows the key once
+bin/artexxetra blockers                 # when each one last asked
+bin/artexxetra remove-blocker edge1
+```
+
+The service must be running with `-intake-addr`. In the blocker's configuration set `api_url: https://artexxetra.internal:8443/`, `api_key:` to the key and `ca_cert_path:` to a copy of `intake.crt`. A block or an undo takes effect at the blocker's next update (`update_frequency`, 10 seconds by default).
+
+Tested: the [firewall blocker](https://github.com/crowdsecurity/cs-firewall-bouncer) with nftables refused a blocked IPv4 address and let it back after the block was lifted. It keeps only the first address of an IPv6 /64 network, so for IPv6 use `apply-blocks.sh`. Blockers for proxies and web servers use the same API and have not been tried with ARTEXXETRA.
 
 ## ATT&CK coverage
 
