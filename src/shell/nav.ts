@@ -30,26 +30,26 @@ const def = (id: string, name: string, icon: IconName, state: State, what: strin
 export const pairs: [Screen, Screen][] = [
   [off("", "Dashboard", "dash", "partly", "Runs, findings and what is waiting for you."),
     def("", "Overview", "dash", "live", "What is attacking you, what was stopped and what can't be seen.")],
-  [off("chat", "Agent chat", "chat", "none", "Talk to the main agent while it works."),
-    def("chat", "Analyst chat", "chat", "none", "Ask about an attack. The agent proposes and a person decides.")],
+  [off("chat", "Agent chat", "chat", "none", "Talk to the main agent while it works.", 181),
+    def("chat", "Analyst chat", "chat", "none", "Ask about an attack. The agent proposes and a person decides.", 180)],
   [off("tasks", "Tasks", "run", "partly", "Start and follow tests against systems you may test.", 135),
     def("investigations", "Investigations", "find", "live", "Alerts that look like steps of one attack.")],
-  [off("findings", "Findings", "bug", "partly", "What ARTEX found."),
+  [off("findings", "Findings", "bug", "partly", "What ARTEX found.", 182),
     def("alerts", "Attacks", "bell", "live", "Someone using a weakness.")],
-  [off("traffic", "Traffic", "traffic", "partly", "What ARTEX sent."),
+  [off("traffic", "Traffic", "traffic", "partly", "What ARTEX sent.", 182),
     def("requests", "Requests received", "traffic", "live", "The same requests, seen from your side.")],
   [off("tools", "Tool execution", "term", "live", "Each command an agent ran."),
     def("actions", "Response actions", "stop", "live", "What was blocked or contained.")],
-  [off("recording", "LLM recording", "rec", "none", "Every call to a model, with the prompt and the reply."),
-    def("decisions", "Agent decisions", "rec", "none", "What each defence agent asked a model and what a person then did.")],
-  [off("assets", "Assets", "asset", "none", "What the engine knows exists."),
-    def("assets", "Protected assets", "shield", "partly", "What you defend, and whether anything watches it.")],
-  [off("sync", "Asset sync", "sync", "none", "Bring assets in from another source."),
+  [off("recording", "LLM recording", "rec", "none", "Every call to a model, with the prompt and the reply.", 182),
+    def("decisions", "Agent decisions", "rec", "none", "What each defence agent asked a model and what a person then did.", 180)],
+  [off("assets", "Assets", "asset", "none", "What the engine knows exists.", 183),
+    def("assets", "Protected assets", "shield", "partly", "What you defend, and whether anything watches it.", 185)],
+  [off("sync", "Asset sync", "sync", "none", "Bring assets in from another source.", 183),
     def("sources", "Log sources", "src", "live", "Where the facts come from.")],
-  [off("workspace", "Workspace", "folder", "none", "Files the agents made or downloaded."),
-    def("evidence", "Evidence", "folder", "none", "Files kept for a case. Until then, each alert on Attacks holds its own evidence.")],
+  [off("workspace", "Workspace", "folder", "none", "Files the agents made or downloaded.", 182),
+    def("evidence", "Evidence", "folder", "none", "Files kept for a case. Until then, each alert on Attacks holds its own evidence.", 174)],
   [off("approvals", "Approvals", "ok", "none", "Actions an agent wants to take, waiting for a person.", 135),
-    def("approvals", "Response approvals", "ok", "none", "Responses proposed by an agent, waiting for a person. Today a person blocks directly on Response actions.")],
+    def("approvals", "Response approvals", "ok", "none", "Responses proposed by an agent, waiting for a person. Today a person blocks directly on Response actions.", 168)],
 ];
 
 /** Screens with no Offensive twin. */
@@ -88,28 +88,28 @@ export const access: Screen[] = [
 
 export type Config = { id: string; name: string; icon: IconName; sides: Record<Side, Screen> };
 
-const config = (id: string, name: string, icon: IconName, o: [State, string], d: [State, string]): Config => ({
+const config = (id: string, name: string, icon: IconName, o: [State, string, number?], d: [State, string, number?]): Config => ({
   id, name, icon,
   sides: {
-    offensive: { path: `/settings/${id}/offensive`, name, icon, state: o[0], what: o[1] },
-    defensive: { path: `/settings/${id}/defensive`, name, icon, state: d[0], what: d[1] },
+    offensive: { path: `/settings/${id}/offensive`, name, icon, state: o[0], what: o[1], issue: o[2] ?? 184 },
+    defensive: { path: `/settings/${id}/defensive`, name, icon, state: d[0], what: d[1], issue: d[2] },
   },
 });
 
 export const configuration: Config[] = [
-  config("models", "Models (LLM)", "llm", ["none", "The models, keys and limits the attack agents use. Today these are set in ARTEX."], ["none", "The models the defence agents will use. There are no defence agents yet."]),
-  config("agents", "Agents", "agent", ["none", "The attack agents. Today these are set in ARTEX."], ["none", "Defence agents to set against them."]),
-  config("mcp", "MCP", "mcp", ["none", "Outside tools the attack agents may call."], ["none", "Outside tools the defence agents may call."]),
-  config("skills", "Skills and playbooks", "skill", ["none", "What the attack agents know how to do."], ["none", "Written steps for one kind of attack."]),
-  config("tools", "Tools", "tool", ["none", "What the attack agents can run."], ["none", "The actions defence can take. Blocking and containment work today, on Response actions."]),
-  config("notifications", "Notifications", "bell", ["none", "Who is told about a run."], ["none", "Who is told when an attack is found."]),
+  config("models", "Models (LLM)", "llm", ["none", "The models, keys and limits the attack agents use. Today these are set in ARTEX."], ["none", "The models the defence agents will use. There are no defence agents yet.", 180]),
+  config("agents", "Agents", "agent", ["none", "The attack agents. Today these are set in ARTEX."], ["none", "Defence agents to set against them.", 180]),
+  config("mcp", "MCP", "mcp", ["none", "Outside tools the attack agents may call."], ["none", "Outside tools the defence agents may call.", 180]),
+  config("skills", "Skills and playbooks", "skill", ["none", "What the attack agents know how to do."], ["none", "Written steps for one kind of attack.", 180]),
+  config("tools", "Tools", "tool", ["none", "What the attack agents can run."], ["none", "The actions defence can take. Blocking and containment work today, on Response actions.", 180]),
+  config("notifications", "Notifications", "bell", ["none", "Who is told about a run."], ["none", "Who is told when an attack is found.", 164]),
   config("rules", "Rules", "shield", ["none", "Commands the attack engine must ask about or refuse."], ["live", "The rules that catch attacks."]),
-  config("never-touch", "Never touch", "ban", ["none", "Systems the engine must never touch."], ["none", "Addresses no response may act against. Today they are set with -never-block when the service starts."]),
+  config("never-touch", "Never touch", "ban", ["none", "Systems the engine must never touch."], ["none", "Addresses no response may act against. Today they are set with -never-block when the service starts.", 167]),
 ];
 
 export const platform: Config[] = [
-  config("general", "General", "cog", ["none", "Limits for the attack engine."], ["none", "How long data is kept. Today events are deleted after 30 days unless -keep says otherwise."]),
-  config("logs", "Logs", "log", ["none", "The engine's own log."], ["none", "Sign-ins, approvals, blocks and setting changes, with who did each."]),
+  config("general", "General", "cog", ["none", "Limits for the attack engine."], ["none", "How long data is kept. Today events are deleted after 30 days unless -keep says otherwise.", 186]),
+  config("logs", "Logs", "log", ["none", "The engine's own log."], ["none", "Sign-ins, approvals, blocks and setting changes, with who did each.", 166]),
 ];
 
 export type Place = { area: Area; side: Side; screen: Screen; config?: Config };
