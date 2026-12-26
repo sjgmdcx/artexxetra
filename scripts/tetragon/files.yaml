@@ -1,0 +1,51 @@
+# Writes to web roots and to the places an intruder changes. Set your web roots
+# in the first list. Each selector is a set of files on its own.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: artexxetra-files
+spec:
+  kprobes:
+  - call: "security_file_permission"
+    syscall: false
+    args:
+    - index: 0
+      type: "file"
+    - index: 1
+      type: "int"
+    selectors:
+    - matchArgs:
+      - index: 0
+        operator: "Prefix"
+        values: ["/var/www/", "/srv/www/", "/usr/share/nginx/html/"]
+      - index: 1
+        operator: "Equal"
+        values: ["2"] # write
+    - matchArgs:
+      - index: 0
+        operator: "Prefix"
+        values:
+        - "/etc/passwd"
+        - "/etc/sudoers"
+        - "/etc/ssh/sshd_config"
+        - "/etc/cron"
+        - "/var/spool/cron/"
+        - "/etc/systemd/system/"
+        - "/usr/local/lib/systemd/"
+        - "/etc/init.d/"
+        - "/etc/local.d/"
+        - "/etc/periodic/"
+        - "/etc/rc.local"
+        - "/etc/profile"
+        - "/etc/ld.so.preload"
+        - "/root/.ssh/"
+      - index: 1
+        operator: "Equal"
+        values: ["2"]
+    - matchArgs:
+      - index: 0
+        operator: "Postfix"
+        values: ["/.ssh/authorized_keys"]
+      - index: 1
+        operator: "Equal"
+        values: ["2"]

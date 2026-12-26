@@ -102,7 +102,7 @@ const pages = {
       row(box("Web and apps", "NGINX, Apache, app events, sign-ins", "blue"), box("Machines", "Programs, files, connections, DNS lookups, SSH, firewall", "blue")),
       row(box("Cloud and identity", "AWS CloudTrail, Kubernetes, Active Directory, Microsoft 365", "blue"), box("Data and AI", "PostgreSQL with pgAudit, AI apps, MCP servers", "blue")),
       box("Network sensors", "Zeek and Suricata, run separately. Only their JSON output is read.", "blue"),
-      box("<code>artexxetra-collect</code>", "Turns the Linux audit log into machine events", "blue"),
+      box("<code>artexxetra-collect</code>", "Turns the Linux audit log into machine events. Tetragon, run separately, can take its place.", "blue"),
       box("<code>artexxetra-waf</code>", "A web firewall in front of an application. Flags or refuses attacks with the OWASP Core Rule Set, and writes its own web log.", "blue"),
     )) +
       arrow("files followed live, or posted over TLS with a token per sender") +
