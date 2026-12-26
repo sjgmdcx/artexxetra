@@ -17,7 +17,7 @@ const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { chromium } = require("playwright");
 
-const asOf = "25 December 2026";
+const asOf = "26 December 2026";
 
 const fonts = path.join(__dirname, "../../src/brand/fonts");
 const font = (family, name) =>
@@ -73,10 +73,10 @@ const pages = {
     box("A person, in a browser", "Same machine only. There is no login.") +
       arrow("HTTP on <code>127.0.0.1:8080</code>", "both") +
       zone("DEFENSIVE: one Go service", stack(
-        box("React console", "Replay, Alerts, Attacks, Blocks, Rules, Fixes, Coverage, Activity", "blue"),
+        box("React console", "Offensive, Defensive and Settings. Screens say what is connected.", "blue"),
         box("Collect, detect, alert, respond", "<code>defensive/</code>", "blue"),
         box("SQLite database", "In <code>data/</code>. Events kept 30 days.", "blue"),
-        box("Login, redesigned console", "", "plan"),
+        box("Sign-in and roles, EXXE, log import and team chat", "", "plan"),
       ), "blue") +
       row(arrow("logs in, block lists out", "both"), arrow("reads runs and retests", "up")) +
       row(
