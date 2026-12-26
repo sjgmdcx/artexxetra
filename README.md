@@ -22,7 +22,7 @@ Each diagram says when it was drawn. Solid boxes are built and dashed ones are p
 <details>
 <summary>Inside Defensive: from a log line to an alert, a response and a test</summary>
 
-<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 79 built-in rules. Alerts are linked into attacks and a person can block or contain. Replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
+<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 81 built-in rules. Alerts are linked into attacks and a person can block or contain. Replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
 
 </details>
 
@@ -571,7 +571,7 @@ bin/artexxetra import-retests 12    # the task number you imported
 
 ## Decoys
 
-A decoy is a file, account or record that no real user has a reason to touch, so one use of it raises an alert. You put it in place, and it then answers like everything around it.
+A decoy is a file, account or record that no real user has a reason to touch, so one use of it raises an alert. You put it in place, and it then answers like everything around it. If you run the web firewall, [it can serve decoys for you](#decoys-and-bait-logins).
 
 ```bash
 bin/artexxetra make-decoy > settings.old
@@ -810,6 +810,33 @@ A request that looks like an attack raises **Attack let through by the web firew
 The `-rules` file also takes your own rules, such as a patch for one known flaw, with ids below 200000. It is read at start.
 
 Tested on one machine with made-up traffic: scripted SQL injection, cross-site scripting and path traversal were flagged, then refused with `-block`, and a few normal requests passed. A request without a body took about 1.5 ms. Bodies are slow to inspect, about a second of one core for each 256 KiB, so large ones can be used to tie it up. It used about 60 MB of memory, more while inspecting large bodies. It has not been tried with a real application's traffic or a real attack tool. It does not inspect responses or WebSocket messages.
+
+### Decoys and bait logins
+
+The firewall can answer addresses that no real user has a reason to ask for, so that an attacker shows themselves. The application never sees these requests.
+
+```bash
+bin/artexxetra-waf make-traps > traps.json
+bin/artexxetra-waf -listen :8000 -upstream http://127.0.0.1:3000 -log /var/log/artexxetra-waf.log -traps traps.json
+```
+
+`make-traps` picks the paths and makes up the account, different each time. It also prints the line to add to `robots.txt` or to a page, so that an attacker finds the first one. Keep `traps.json` where your web server does not serve it. There are two decoys:
+
+- A settings file, which names an account and a second address.
+- A sign-in page at that address, which always says the password is wrong. The account does not exist, and what people type into the page is not kept.
+
+| Rule | Fires on |
+| --- | --- |
+| Web firewall decoy requested (ATT&CK T1595.003) | One request for either address |
+| Bait login used (critical, T1552.001) | The made-up account or password sent to any address, your application's real sign-in included, in the address, a header or the first 64 KiB of a body |
+
+Both rules are on without filling anything in. Add your backup, monitoring and scanners to each rule under **Settings**, **Rules**, or they will set it off.
+
+A decoy hides whatever your application has at the same path, so check the two paths are free. The firewall warns at start if the application answers one. So that the decoys don't stand out, add the headers your application sends, such as `"headers": {"Server": "nginx"}` in `traps.json`.
+
+A decoy stops nothing and blocks nobody: you decide what to block. It shows you only an attacker who looks. A tool that spots the decoy, or goes straight to a real flaw, is not seen. Bait inside a compressed body, or encoded some other way, is missed. The request that used the bait still reaches your application. Tested with made-up traffic, not in a lab run or against a real attack tool.
+
+The [Decoys](#decoys) section describes decoys you place yourself, without the firewall.
 
 ## ATT&CK coverage
 
