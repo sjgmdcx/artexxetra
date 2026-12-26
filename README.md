@@ -13,7 +13,7 @@ A security platform in two areas. The offensive area is ARTEX, which shows what 
 
 ## Architecture
 
-One Go service with a React console. The console listens on the local machine only, and other machines send logs to a separate address over TLS. It reads logs from web servers and applications, machines, firewalls, network sensors, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL and AI applications, finds attacks, links alerts into attacks and, when a person says so, blocks an address or contains a machine or account. Its blocks are applied by our firewall script or by CrowdSec blockers. A separate web firewall can stand in front of an application and flag or refuse attacks. It also replays ARTEX runs against what we saw, and looks for attack agents running on your own machines. ARTEX is a separate service: its code is linked at an approved release and never imported.
+One Go service with a React console. The console listens on the local machine only, and other machines send logs to a separate address over TLS. It reads logs from web servers and applications, machines, firewalls, network sensors, honeypots, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL and AI applications, finds attacks, links alerts into attacks and, when a person says so, blocks an address or contains a machine or account. Its blocks are applied by our firewall script or by CrowdSec blockers. A separate web firewall can stand in front of an application and flag or refuse attacks. It also replays ARTEX runs against what we saw, and looks for attack agents running on your own machines. ARTEX is a separate service: its code is linked at an approved release and never imported.
 
 Each diagram says when it was drawn. Solid boxes are built and dashed ones are planned. Nothing is deployed yet. Their source is [docs/architecture/render.cjs](docs/architecture/render.cjs), and a [workflow](.github/workflows/diagrams.yml) redraws them when it changes.
 
@@ -22,7 +22,7 @@ Each diagram says when it was drawn. Solid boxes are built and dashed ones are p
 <details>
 <summary>Inside Defensive: from a log line to an alert, a response and a test</summary>
 
-<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 76 built-in rules. Alerts are linked into attacks and a person can block or contain. Replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
+<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 78 built-in rules. Alerts are linked into attacks and a person can block or contain. Replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
 
 </details>
 
@@ -500,6 +500,27 @@ A connection that was never accepted counts towards the two scan rules, as a fir
 A looked up name of 50 characters or more is not kept whole: each long part becomes its first 6 characters and a fingerprint. An implant that varies its timing by more than about 15%, or waits longer than an hour, is missed, as is a slow tunnel or one using short names. Zeek only says a certificate is self-signed with the script above, and encryption newer than TLS 1.2 hides the certificate from both sensors.
 
 Tested with Zeek and Suricata on captured traffic made up on one machine: the tunnel, the timed calls, the certificate and a port scan were raised from both, and a signature from Suricata. The limits have not been tuned on real network traffic.
+
+## Honeypots
+
+A honeypot is a service that nobody has a reason to use, so any touch is worth knowing about. ARTEXXETRA reads the JSON logs of [Cowrie](https://github.com/cowrie/cowrie) (SSH and Telnet) and [OpenCanary](https://github.com/thinkst/opencanary) (FTP, web, Redis and others), both BSD licensed. Run them as their own services, on a machine or address that holds nothing real. None of their code is part of ARTEXXETRA.
+
+They are read like sensor logs:
+
+```bash
+bin/artexxetra -sensor-log var/log/cowrie/cowrie.json -sensor-log /var/tmp/opencanary.log
+```
+
+A honeypot on another machine, the usual case, posts the lines to `/intake/sensor`. Give it its own token, and expect that machine to be attacked.
+
+| Rule | Fires on | Severity |
+| --- | --- | --- |
+| Honeypot touched | Anything from a public address (ATT&CK T1595) | medium |
+| Honeypot touched from inside | Anything from a private address (T1046). A machine of yours may be taken | critical |
+
+The alert shows what was done: the accounts tried, commands run and pages asked for. Passwords are never read. A honeypot open to the internet is touched all day, so leave your own scanners out under **Settings**, **Rules**.
+
+Tested with Cowrie 3.1 and OpenCanary 0.9 on one machine: SSH sign-ins and commands, FTP, a web login, Redis and Git each appeared in an alert. Honeypots that pose as AI services are not covered, as neither tool offers one.
 
 ## Contain a machine or account
 

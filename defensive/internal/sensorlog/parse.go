@@ -1,6 +1,6 @@
-// Package sensorlog reads what a network sensor writes: Suricata's EVE JSON, and
-// Zeek's conn, dns and ssl logs in JSON. The sensors run on their own, and only
-// their output is read.
+// Package sensorlog reads what a network sensor or honeypot writes: Suricata's
+// EVE JSON, Zeek's conn, dns and ssl logs in JSON, and the JSON logs of Cowrie
+// and OpenCanary. They run on their own, and only their output is read.
 package sensorlog
 
 import (
@@ -71,6 +71,8 @@ type record struct {
 	Server     string  `json:"server_name"`
 	Cipher     string  `json:"cipher"`
 	Validation string  `json:"validation_status"`
+
+	honeypot honeypotRecord
 }
 
 // Parse reads one line. A TCP connection that was never accepted comes back as a
@@ -78,8 +80,16 @@ type record struct {
 // is a sensor event.
 func Parse(line string) (event.Event, error) {
 	var r record
-	if !strings.HasPrefix(line, "{") || json.Unmarshal([]byte(line), &r) != nil {
+	if !strings.HasPrefix(line, "{") || !json.Valid([]byte(line)) {
 		return event.Event{}, errors.New("not a JSON object")
+	}
+	// The two are read apart, as they use some names for different things.
+	sensorErr := json.Unmarshal([]byte(line), &r)
+	if json.Unmarshal([]byte(line), &r.honeypot) == nil && r.isHoneypot() {
+		return honeypot(r)
+	}
+	if sensorErr != nil {
+		return event.Event{}, errors.New("not a record that could be read")
 	}
 	flow := &event.Flow{Protocol: strings.ToLower(r.Protocol)}
 	var at time.Time
@@ -169,6 +179,26 @@ func Parse(line string) (event.Event, error) {
 		e.Kind, flow.Action = event.KindNet, "dropped"
 	}
 	return e, nil
+}
+
+// honeypot reads a touch on a honeypot.
+func honeypot(r record) (event.Event, error) {
+	source, destination, port, done, at, err := what(r)
+	if errors.Is(err, errOther) {
+		return event.Event{}, err
+	}
+	if err != nil {
+		return event.Event{}, errors.New("the time could not be read")
+	}
+	from, err := netip.ParseAddr(source)
+	if err != nil || port < 0 || port > 65535 {
+		return event.Event{}, errors.New("a source address is needed")
+	}
+	flow := &event.Flow{Protocol: "tcp", Port: port, Action: event.Honeypot, Note: detail(done)}
+	if to, err := netip.ParseAddr(destination); err == nil {
+		flow.Destination = to.Unmap().WithZone("").String()
+	}
+	return event.Event{Time: at.UTC(), Kind: event.KindSensor, Source: from.Unmap().WithZone(""), Host: netlog.Network, Flow: flow}, nil
 }
 
 const syn = 0x02

@@ -14,7 +14,9 @@ import (
 // What a network sensor shows that no log on the machine does: data carried out
 // in DNS lookups (ATT&CK T1071.004), an implant calling home on a timer
 // (T1071.001), encryption set up with a certificate its owner signed (T1573.002)
-// and the sensor's own signatures.
+// the sensor's own signatures, and anything that
+// touches a honeypot, which no real user has a reason to do (T1595, and T1046
+// from inside).
 //
 // The limits come from reasoning about ordinary networks. They have not been
 // tuned on a lab run.
@@ -23,6 +25,8 @@ const (
 	beacon       = "beacon"
 	selfSigned   = "self-signed-tls"
 	sensorSigned = "sensor-signature"
+	honeyTouch   = "honeypot-touch"
+	honeyInside  = "honeypot-inside"
 
 	beaconFastest = 5 * time.Second
 	beaconSlowest = time.Hour
@@ -42,11 +46,15 @@ func sensorRules() []Rule {
 			"Check what that destination is. Attack tools often sign their own certificates, and so do some appliances.", 3600, 1),
 		rule(sensorSigned, "Network sensor signature matched", "high", "",
 			"Read the signature, then check the machine at that address.", 3600, 1),
+		rule(honeyTouch, "Honeypot touched", "medium", "T1595",
+			"Nothing real is there, so treat the source as hostile. Block it, and see what else it reached.", 3600, 1),
+		rule(honeyInside, "Honeypot touched from inside", "critical", "T1046",
+			"Nothing of yours should talk to a honeypot. Find what runs on that machine, and cut it off.", 3600, 1),
 	}
 }
 
 func (r Rule) isSensor() bool {
-	return r.Kind == dnsTunnel || r.Kind == beacon || r.Kind == selfSigned || r.Kind == sensorSigned
+	return r.Kind == dnsTunnel || r.Kind == beacon || r.Kind == selfSigned || r.Kind == sensorSigned || r.Kind == honeyTouch || r.Kind == honeyInside
 }
 
 // expected reports whether the rule is told to leave this source, or this
@@ -82,6 +90,8 @@ func (r Rule) sensorEvent(e store.Record) bool {
 		return e.Action == event.Connection && outboundFlow(e) && e.Port != 53 && e.Port != 123
 	case selfSigned:
 		return e.Action == event.Handshake && e.Note != "" && outboundFlow(e)
+	case honeyTouch, honeyInside:
+		return e.Action == event.Honeypot && e.Source.IsPrivate() == (r.Kind == honeyInside)
 	}
 	return e.Action == event.Signature
 }
@@ -104,6 +114,8 @@ func place(e store.Record) string {
 	}
 	return to
 }
+
+func touch(e store.Record) string { return "port " + strconv.Itoa(e.Port) + ": " + e.Note }
 
 // seen runs a sensor rule that fires on each stretch holding enough different
 // examples.
@@ -188,6 +200,8 @@ func init() {
 	for id, k := range map[string]kind{
 		dnsTunnel:    {episodes: tunnelEpisodes, counted: "long names under one domain"},
 		beacon:       {episodes: beaconEpisodes, counted: "connections at near equal gaps"},
+		honeyTouch:   {episodes: seen(touch), counted: "different things done to a honeypot"},
+		honeyInside:  {episodes: seen(touch), counted: "different things done to a honeypot"},
 		selfSigned:   {episodes: seen(place), counted: "destinations with such a certificate"},
 		sensorSigned: {episodes: seen(func(e store.Record) string { return e.Note + ": " + place(e) }), counted: "signature matches"},
 	} {
