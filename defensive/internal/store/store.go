@@ -223,6 +223,18 @@ var migrations = []string{
 
 	// A challenge asks a source to prove it is a person, in place of refusing it.
 	`ALTER TABLE blocks ADD COLUMN challenge INTEGER NOT NULL DEFAULT 0;`,
+	`CREATE TABLE indicators (
+		id       TEXT NOT NULL,
+		kind     TEXT NOT NULL,
+		value    TEXT NOT NULL,
+		port     INTEGER NOT NULL,
+		name     TEXT NOT NULL,
+		feed     TEXT NOT NULL,
+		modified INTEGER NOT NULL,
+		starts   INTEGER NOT NULL,
+		ends     INTEGER NOT NULL,
+		PRIMARY KEY (id, kind, value, port)
+	);`,
 }
 
 // Store is safe for use by several goroutines, and by several processes.

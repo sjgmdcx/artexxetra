@@ -66,7 +66,7 @@ type Rule struct {
 
 // builtins are the rules that exist before anyone saves one, in the order shown.
 func builtins() []Rule {
-	return slices.Concat([]Rule{PathGuessing()}, mappingRules(), bodyRules(), injectionRules(), quoteRules(), accessRules(), replayRules(), passwordRules(), spreadRules(), outboundRules(), takeoverRules(), decoyRules(), scanRules(), sensorRules(), tokenRules(), raceRules(), stolenRules(), rewriteRules(), markRules(), firewallRules(), intrusionRules(), toolRules(), cloudRules(), dbRules(), aiRules(), kubeRules(), adRules(), entraRules())
+	return slices.Concat([]Rule{PathGuessing()}, mappingRules(), bodyRules(), injectionRules(), quoteRules(), accessRules(), replayRules(), passwordRules(), spreadRules(), outboundRules(), takeoverRules(), decoyRules(), scanRules(), sensorRules(), tokenRules(), raceRules(), stolenRules(), rewriteRules(), markRules(), firewallRules(), intrusionRules(), toolRules(), cloudRules(), dbRules(), aiRules(), kubeRules(), adRules(), entraRules(), intelRules())
 }
 
 func builtin(id string) (Rule, bool) {

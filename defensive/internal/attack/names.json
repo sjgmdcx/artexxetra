@@ -8,6 +8,7 @@
     "T1053.003": "Cron",
     "T1059.004": "Unix Shell",
     "T1070": "Indicator Removal",
+    "T1071": "Application Layer Protocol",
     "T1071.001": "Web Protocols",
     "T1071.004": "DNS",
     "T1078": "Valid Accounts",

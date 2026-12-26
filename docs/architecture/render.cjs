@@ -102,6 +102,7 @@ const pages = {
       row(box("Web and apps", "NGINX, Apache, app events, sign-ins", "blue"), box("Machines", "Programs, files, connections, DNS lookups, SSH, firewall", "blue")),
       row(box("Cloud and identity", "AWS CloudTrail, Kubernetes, Active Directory, Microsoft 365", "blue"), box("Data and AI", "PostgreSQL with pgAudit, AI apps, MCP servers", "blue")),
       box("Network sensors and honeypots", "Zeek, Suricata, Cowrie and OpenCanary, run separately. Only their JSON output is read.", "blue"),
+      box("Threat intelligence", "Indicators from STIX 2.1 files, or a TAXII 2.1 server such as OpenCTI, read every hour. They expire.", "blue"),
       box("<code>artexxetra-collect</code>", "Turns the Linux audit log into machine events. Tetragon, run separately, can take its place.", "blue"),
       box("<code>artexxetra-waf</code>", "A web firewall in front of an application. Flags or refuses attacks with the OWASP Core Rule Set, and writes its own web log.", "blue"),
     )) +
@@ -109,9 +110,9 @@ const pages = {
       box("Parse and mask secrets", "Bad lines are counted and skipped", "blue") + arrow() +
       box("SQLite", "Events, runs, rules, alerts, blocks, test results", "blue") +
       arrow("new events, every 10 seconds") +
-      zone("Rule engine: 79 built-in rules", stack(
+      zone("Rule engine: 81 built-in rules", stack(
         box("Web and sign-ins: 26", "Guessing, mapping, injection, access, passwords, attacks from many addresses, attack tool names, firewall bypass, what our web firewall flags, refuses or slows", "blue"),
-        box("Traps, tokens and timing: 12", "Decoys, honeypots, scans, forged tokens, races, request smuggling, stolen credentials", "blue"),
+        box("Traps, tokens, timing and threat lists: 14", "Decoys, honeypots, scans, forged tokens, races, request smuggling, stolen credentials, listed addresses and domains", "blue"),
         box("Machines and network: 14", "Outbound connections, server takeover, activity after a break-in, attack agents starting, DNS tunnels, beacons, sensor signatures", "blue"),
         box("Cloud, identity, data and AI: 27", "Cloud keys 4, Kubernetes 5, Active Directory 6, Microsoft 365 4, database 2, AI apps 6 (Kubernetes also uses the cloud rules)", "blue"),
       ), "blue") +
