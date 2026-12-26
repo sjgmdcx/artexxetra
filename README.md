@@ -13,7 +13,7 @@ A security platform in two areas. The offensive area is ARTEX, which shows what 
 
 ## Architecture
 
-One Go service with a React console. The console listens on the local machine only, and other machines send logs to a separate address over TLS. It reads logs from web servers and applications, machines, firewalls, network sensors, honeypots, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL and AI applications, finds attacks, links alerts into attacks and, when a person says so, blocks an address or contains a machine or account. Its blocks are applied by our firewall script or by CrowdSec blockers. A separate web firewall can stand in front of an application and flag or refuse attacks. It matches logs against shared threat intelligence. It also replays ARTEX runs against what we saw, and looks for attack agents running on your own machines. ARTEX is a separate service: its code is linked at an approved release and never imported.
+One Go service with a React console. The console listens on the local machine only, and other machines send logs to a separate address over TLS. It reads logs from web servers and applications, machines, firewalls, network sensors, honeypots, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL and AI applications, finds attacks, links alerts into attacks collects evidence from a machine an alert is about and, when a person says so, blocks an address or contains a machine or account. Its blocks are applied by our firewall script or by CrowdSec blockers. A separate web firewall can stand in front of an application and flag or refuse attacks. It matches logs against shared threat intelligence. It also replays ARTEX runs against what we saw, and looks for attack agents running on your own machines. ARTEX is a separate service: its code is linked at an approved release and never imported.
 
 Each diagram says when it was drawn. Solid boxes are built and dashed ones are planned. Nothing is deployed yet. Their source is [docs/architecture/render.cjs](docs/architecture/render.cjs), and a [workflow](.github/workflows/diagrams.yml) redraws them when it changes.
 
@@ -564,6 +564,24 @@ KEEP="192.0.2.10 198.51.100.0/24" scripts/apply-containment.sh https://artexxetr
 ```
 
 `KEEP` lists what an isolated machine may still reach: the ARTEXXETRA server, which is required, and wherever you administer it from. It needs `curl`, `nftables` and, to lock accounts, `usermod` (`apk add shadow` on Alpine). Isolation ends by itself at its time even if the server can't be reached. A locked account stays locked until the machine hears from the server again. Locking an account doesn't end its open sessions. For your application's accounts, have it read the same list and refuse those named in `lock` lines.
+
+## Collect evidence from a machine
+
+When an alert is about one of your machines, ARTEXXETRA can ask it what is running. It collects the running programs, their connections and listening ports, and the size, owner, mode and SHA-256 of the files written or run around the time of the alert. File contents are never sent. It appears on the alert under **Host evidence**.
+
+The machine needs [osquery](https://github.com/osquery/osquery) (Apache 2.0 or GPL 2.0), installed from its own packages, and a sender token with the same name as its host log. None of osquery's code is part of ARTEXXETRA. As root, every few seconds:
+
+```bash
+scripts/collect-evidence.sh https://artexxetra.internal:8443/intake/evidence --cacert intake.crt -H @artexxetra.header
+```
+
+- A machine running the script is asked by itself about new open alerts from the last day. **Collect again** asks once more.
+- The queries are fixed in the script. The server only chooses which files to describe, and only plain paths are accepted.
+- Passwords on command lines are masked where they can be recognised. Treat evidence as sensitive all the same, and it is deleted with old events (`-keep`).
+- It shows the machine as it is when the script runs. A program that has already stopped is not there.
+- An intruder with root on the machine can change what it reports.
+
+Tested with osquery 5.17.0 on one machine with a made-up alert. It has not been tried on Alpine, Windows or macOS.
 
 ## Watch what you expose
 

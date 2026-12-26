@@ -118,6 +118,7 @@ const pages = {
       ), "blue") +
       arrow("detections") +
       box("Alerts, linked into attacks", "One alert per source. Alerts sharing an account, session, machine or address are linked.", "blue") +
+      box("Host evidence", "For an alert about a machine, its processes, sockets and named files, asked of osquery by <code>scripts/collect-evidence.sh</code>", "blue") +
       arrow("a person decides") +
       box("Respond", "Block or challenge a source, isolate a machine or lock an account. Recorded, and can be undone.", "blue") +
       arrow("blocks, over TLS with a key per blocker") +

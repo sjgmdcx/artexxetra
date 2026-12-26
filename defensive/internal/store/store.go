@@ -235,6 +235,16 @@ var migrations = []string{
 		ends     INTEGER NOT NULL,
 		PRIMARY KEY (id, kind, value, port)
 	);`,
+	`CREATE TABLE evidence (
+		id        INTEGER PRIMARY KEY AUTOINCREMENT,
+		alert     INTEGER NOT NULL,
+		machine   TEXT NOT NULL,
+		asked     INTEGER NOT NULL,
+		collected INTEGER NOT NULL DEFAULT 0,
+		paths     TEXT NOT NULL,
+		found     TEXT NOT NULL DEFAULT ''
+	);
+	CREATE INDEX evidence_alert ON evidence (alert, machine);`,
 }
 
 // Store is safe for use by several goroutines, and by several processes.
@@ -410,7 +420,10 @@ func insert(ctx context.Context, tx *sql.Tx, events []event.Event) error {
 
 // Prune deletes events from before t.
 func (s *Store) Prune(ctx context.Context, t time.Time) error {
-	_, err := s.db.ExecContext(ctx, "DELETE FROM events WHERE time < ?", t.UnixMicro())
+	if _, err := s.db.ExecContext(ctx, "DELETE FROM events WHERE time < ?", t.UnixMicro()); err != nil {
+		return err
+	}
+	_, err := s.db.ExecContext(ctx, "DELETE FROM evidence WHERE asked < ?", t.UnixMicro())
 	return err
 }
 

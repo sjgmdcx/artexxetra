@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { post } from "../api";
 import { BlockSource } from "./Blocks";
+import { HostEvidence } from "./Evidence";
 import { useRuleNames } from "../rules";
 import { useApi } from "../useApi";
 
@@ -28,6 +29,7 @@ export type Alert = {
     found: string[];
     addresses?: string[];
     foundAs?: string;
+    machine?: string;
   }[];
 };
 
@@ -116,6 +118,7 @@ function Card({ alert, onChange }: { alert: Alert; onChange: () => void }) {
   };
 
   const hosts = [...new Set(alert.evidence.map((d) => d.host))];
+  const machines = [...new Set(alert.evidence.flatMap((d) => d.machine ?? []))];
 
   return (
     <article className="panel alert">
@@ -156,6 +159,10 @@ function Card({ alert, onChange }: { alert: Alert; onChange: () => void }) {
           ))}
         </ul>
       </details>
+
+      {machines.map((machine) => (
+        <HostEvidence key={machine} alert={alert.id} machine={machine} />
+      ))}
 
       {alert.closed ? (
         <div className="row">

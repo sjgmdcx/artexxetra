@@ -54,6 +54,8 @@ tr:last-child td { border-bottom: 0; }
 .number { text-align: right; font-variant-numeric: tabular-nums; }
 .long { overflow-wrap: anywhere; }
 td.long { min-width: 16rem; }
+.scrolls { max-height: 24rem; overflow-y: auto; }
+.scrolls td.long { min-width: 0; }
 
 
 .muted { color: var(--muted-foreground); }
