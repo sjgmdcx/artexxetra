@@ -1,14 +1,6 @@
-import { useEffect, useState } from "react";
 import { useApi } from "../useApi";
-import { Alerts } from "./Alerts";
-import { Attacks } from "./Attacks";
-import { Blocks } from "./Blocks";
-import { Coverage } from "./Coverage";
-import { Fixes } from "./Fixes";
-import { Replay } from "./Replay";
-import { Rules } from "./Rules";
 
-type Log = { file: string; host: string; stored: number; skipped: number };
+export type Log = { file: string; host: string; stored: number; skipped: number };
 
 type AppEvent = {
   id: number;
@@ -20,7 +12,7 @@ type AppEvent = {
   request?: { method: string; path: string; status: number };
 };
 
-type Run = {
+export type Run = {
   id: number;
   task: string;
   name: string;
@@ -32,68 +24,7 @@ type Run = {
   warnings: string[];
 };
 
-const pages = [
-  { id: "", name: "Replay", Page: Replay },
-  { id: "alerts", name: "Alerts", Page: Alerts },
-  { id: "attacks", name: "Attacks", Page: Attacks },
-  { id: "blocks", name: "Blocks", Page: Blocks },
-  { id: "rules", name: "Rules", Page: Rules },
-  { id: "fixes", name: "Fixes", Page: Fixes },
-  { id: "coverage", name: "Coverage", Page: Coverage },
-  { id: "activity", name: "Activity", Page: Activity },
-] as const;
-
-const pageFromPath = () => pages.find((page) => page.id === (window.location.pathname.split("/")[2] ?? "")) ?? pages[0];
-
-export function Defensive() {
-  const [current, setCurrent] = useState(pageFromPath);
-
-  useEffect(() => {
-    const onBack = () => setCurrent(pageFromPath());
-    window.addEventListener("popstate", onBack);
-    return () => window.removeEventListener("popstate", onBack);
-  }, []);
-
-  return (
-    <>
-      <nav className="tabs" aria-label="Defensive pages">
-        {pages.map((page) => {
-          const href = page.id ? `/defensive/${page.id}` : "/defensive";
-          return (
-            <a
-              key={page.name}
-              href={href}
-              aria-current={page === current ? "page" : undefined}
-              onClick={(event) => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                event.preventDefault();
-                if (page !== current) window.history.pushState(null, "", href);
-                setCurrent(page);
-              }}
-            >
-              {page.name}
-            </a>
-          );
-        })}
-      </nav>
-      <current.Page />
-    </>
-  );
-}
-
-function Activity() {
-  return (
-    <>
-      <h1>Activity</h1>
-      <AppEvents />
-      <HostEvents />
-      <Runs />
-      <Logs />
-    </>
-  );
-}
-
-function AppEvents() {
+export function AppEvents() {
   const { data, failed } = useApi<{ events: AppEvent[] }>("/api/events?kind=app&limit=50");
   const events = data?.events;
   return (
@@ -146,7 +77,7 @@ function did({ activity: a }: HostEvent) {
   }
 }
 
-function HostEvents() {
+export function HostEvents() {
   const { data, failed } = useApi<{ events: HostEvent[] }>("/api/events?kind=host&limit=50");
   const events = data?.events;
   return (
@@ -170,7 +101,7 @@ function HostEvents() {
   );
 }
 
-function Logs() {
+export function Logs() {
   const { data: logs, failed } = useApi<Log[]>("/api/logs");
   return (
     <section className="panel">
@@ -205,7 +136,7 @@ function Logs() {
   );
 }
 
-function Runs() {
+export function Runs() {
   const { data: runs, failed } = useApi<Run[]>("/api/runs");
   return (
     <section className="panel">

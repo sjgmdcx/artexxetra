@@ -73,17 +73,17 @@ const pages = {
     box("A person, in a browser", "Same machine only. There is no login.") +
       arrow("HTTP on <code>127.0.0.1:8080</code>", "both") +
       zone("DEFENSIVE: one Go service", stack(
-        box("React console", "Replay, Alerts, Attacks, Blocks, Rules, Fixes, Coverage, Activity", "blue"),
+        box("React console", "Offensive, Defensive and Settings. Screens say what is connected.", "blue"),
         box("Collect, detect, alert, respond", "<code>defensive/</code>", "blue"),
         box("SQLite database", "In <code>data/</code>. Events kept 30 days.", "blue"),
-        box("Login, redesigned console", "", "plan"),
+        box("Sign-in and roles, EXXE, log import and team chat", "", "plan"),
       ), "blue") +
       row(arrow("logs in, blocks out", "both"), arrow("reads runs and retests", "up")) +
       row(
         box("Protected systems", "Web and app servers, Linux machines, firewalls, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL, AI apps and MCP servers"),
         zone("OFFENSIVE", stack(
           box("ARTEX v0.7.2", "Separate service with its own database and AI key", "red"),
-          box("Our own ARTEX screens", "", "plan"),
+          box("Our own ARTEX screens", "Status and imported runs. The rest say not connected.", "red"),
         ), "red"),
       ) +
       row(arrow("attack", "up"), arrow("tests, in a lab", "down", true)) +

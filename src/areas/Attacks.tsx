@@ -24,7 +24,7 @@ export function Attacks() {
 
   return (
     <>
-      <h1>{data ? `${data.stories.length} linked attacks` : "Attacks"}</h1>
+      <h1>{data ? `${data.stories.length} linked attacks` : "Investigations"}</h1>
       <p className="muted">Alerts that look like steps of one attack, in the order they happened. Check each reason before you act on it.</p>
       {failed && <p>The ARTEXXETRA service did not answer. Check that it is running.</p>}
       <p role="status">{problem}</p>

@@ -1,0 +1,40 @@
+import type { ComponentType } from "react";
+import { Alerts } from "../areas/Alerts";
+import { Attacks } from "../areas/Attacks";
+import { Blocks } from "../areas/Blocks";
+import { Coverage } from "../areas/Coverage";
+import { Fixes } from "../areas/Fixes";
+import { Replay } from "../areas/Replay";
+import { Rules } from "../areas/Rules";
+import type { Screen } from "../shell/nav";
+import { LogSources, ProtectedAssets, Requests } from "./defensive";
+import { Matched } from "./Matched";
+import { Dashboard, Findings, Tasks, ToolExecution, Traffic } from "./offensive";
+import { Overview } from "./Overview";
+import { Pending } from "./Pending";
+
+const pages: Record<string, ComponentType> = {
+  "/offensive": Dashboard,
+  "/offensive/matched": Matched,
+  "/offensive/tasks": Tasks,
+  "/offensive/findings": Findings,
+  "/offensive/traffic": Traffic,
+  "/offensive/tools": ToolExecution,
+  "/defensive": Overview,
+  "/defensive/matched": Matched,
+  "/defensive/investigations": Attacks,
+  "/defensive/alerts": Alerts,
+  "/defensive/requests": Requests,
+  "/defensive/actions": Blocks,
+  "/defensive/assets": ProtectedAssets,
+  "/defensive/sources": LogSources,
+  "/defensive/replay": Replay,
+  "/defensive/coverage": Coverage,
+  "/defensive/fixes": Fixes,
+  "/settings/rules/defensive": Rules,
+};
+
+export function Page({ screen }: { screen: Screen }) {
+  const Live = pages[screen.path];
+  return Live ? <Live /> : <Pending screen={screen} />;
+}

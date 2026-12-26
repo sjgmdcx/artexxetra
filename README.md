@@ -57,6 +57,10 @@ A GitHub Projects board collects every issue labelled `defensive-backlog`:
 
 Code agents work in title order, one issue per pull request, and take report checks as they arrive. A person reviews and merges, and does the lab tests, which are tracked as `Lab run:` issues outside the board. The rules are in [AGENTS.md](AGENTS.md).
 
+## The console
+
+Two areas, **Offensive** and **Defensive**, have matching screens, and **Matched view** shows the pairs. **Settings** holds configuration and, later, users and roles. Every screen says how much of it works today: a screen marked not connected shows no data and has no controls. Sign-in, starting runs from the console, the EXXE assistant, and log import with team chat are not built yet.
+
 ## Run it
 
 You need Go 1.26 or later and Node 22 or later. You don't need ARTEX to start the console.
@@ -400,11 +404,11 @@ bin/artexxetra -net-log /var/log/messages
 
 The first command assumes your ruleset has an `input` chain in the `inet filter` table. Kernel log lines from iptables or nftables are read, and so is JSON with `time`, `source`, `destination`, `port`, `protocol` and `action`. Other machines can post theirs to `/intake/net`. Log new connections only, because replies would look like a scan.
 
-Add your approved scanners and monitoring to the two scan rules, under **Rules**.
+Add your approved scanners and monitoring to the two scan rules, under **Settings**, **Rules**.
 
 ## Contain a machine or account
 
-Once an attacker has a login or a shell, blocking their address may not be enough. Under **Blocks**, you can cut a machine off or lock an account. The console shows what it would interrupt, asks you to confirm, keeps a record and lets you undo it.
+Once an attacker has a login or a shell, blocking their address may not be enough. Under **Response actions**, you can cut a machine off or lock an account. The console shows what it would interrupt, asks you to confirm, keeps a record and lets you undo it.
 
 Nothing happens until the machine applies it. As root, every few seconds:
 
@@ -457,7 +461,7 @@ A decoy is a file, account or record that no real user has a reason to touch, so
 bin/artexxetra make-decoy > settings.old
 ```
 
-That writes a made-up settings file with an account that doesn't exist. Serve it from your site under a path you don't link to. Then, under **Rules**, add the path to **Decoy file requested** and the account name to **Decoy password used**. For **Decoy record opened**, pick a record number that belongs to nobody. Sign-ins and record use come from your [application log](#collect-application-and-sign-in-logs), so the first rule alone works with web logs only.
+That writes a made-up settings file with an account that doesn't exist. Serve it from your site under a path you don't link to. Then, under **Settings**, **Rules**, add the path to **Decoy file requested** and the account name to **Decoy password used**. For **Decoy record opened**, pick a record number that belongs to nobody. Sign-ins and record use come from your [application log](#collect-application-and-sign-in-logs), so the first rule alone works with web logs only.
 
 List the addresses or accounts of your backups, crawlers and scanners on each rule, so that they stay quiet. They are matched by address, never by User-Agent. Paths and records must match exactly.
 
@@ -473,11 +477,11 @@ Close an alert with a reason, and reopen it if you need to. A closed alert stays
 
 ### Linked attacks
 
-**Attacks**, in the Defensive area, lists alerts from within a day of each other that share an account, a session, a machine or an address, and says which. An address that four or more accounts sign in from is taken to be shared, and links nothing. Split off an alert that doesn't belong. Alerts from one address within an hour are still one alert.
+**Investigations**, in the Defensive area, lists alerts from within a day of each other that share an account, a session, a machine or an address, and says which. An address that four or more accounts sign in from is taken to be shared, and links nothing. Split off an alert that doesn't belong. Alerts from one address within an hour are still one alert.
 
 ### Write and tune rules
 
-**Rules**, in the Defensive area, tries a rule before you save it. It shows how many attackers it catches and how many others it flags by mistake, at your limit and at others.
+**Rules**, in Settings, tries a rule before you save it. It shows how many attackers it catches and how many others it flags by mistake, at your limit and at others.
 
 A rule counts events, different paths, accounts or objects, for each source address or account on one site, within a time window. Path guessing is built in, and you can change its limits or turn it off.
 
@@ -628,7 +632,7 @@ The log needs `contentType`, as in the JSON format above. It holds headers and n
 
 An alert about one address has **Block this source**. Before you block, it shows who else uses that address: accounts that signed in from it in 7 days, and requests answered normally in 24 hours. It can only see what our logs hold, so people behind a shared address who never signed in may not show.
 
-A block lasts from an hour to 30 days, ends by itself and can be undone on the **Blocks** page, which keeps the record of every block and unblock. An IPv6 address blocks its /64 network. Local, private and shared carrier addresses are never blocked. Add your own with `-never-block`, once for each:
+A block lasts from an hour to 30 days, ends by itself and can be undone on the **Response actions** page, which keeps the record of every block and unblock. An IPv6 address blocks its /64 network. Local, private and shared carrier addresses are never blocked. Add your own with `-never-block`, once for each:
 
 ```bash
 bin/artexxetra -never-block 198.51.100.7 -never-block 2001:db8:1::/64
