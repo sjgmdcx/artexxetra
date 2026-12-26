@@ -79,7 +79,7 @@ func (s *Store) BlockerAsked(ctx context.Context, name string, at time.Time) err
 // EndedSince returns the sources whose block was lifted or ran out after a time.
 func (s *Store) EndedSince(ctx context.Context, since time.Time) ([]Block, error) {
 	now := time.Now().UnixMicro()
-	rows, err := s.db.QueryContext(ctx, `SELECT id, source FROM blocks
+	rows, err := s.db.QueryContext(ctx, `SELECT id, source, challenge FROM blocks
 		WHERE (lifted IS NOT NULL AND lifted >= ?1) OR (lifted IS NULL AND until >= ?1 AND until <= ?2)`, since.UnixMicro(), now)
 	if err != nil {
 		return nil, err
@@ -88,7 +88,7 @@ func (s *Store) EndedSince(ctx context.Context, since time.Time) ([]Block, error
 	var ended []Block
 	for rows.Next() {
 		var b Block
-		if err := rows.Scan(&b.ID, &b.Source); err != nil {
+		if err := rows.Scan(&b.ID, &b.Source, &b.Challenge); err != nil {
 			return nil, err
 		}
 		ended = append(ended, b)

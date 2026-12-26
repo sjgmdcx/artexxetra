@@ -122,3 +122,59 @@ func TestBlockersReadTheBlocks(t *testing.T) {
 		t.Errorf("blockers: %v %v", all, err)
 	}
 }
+
+func TestBlockersAreToldOfChallenges(t *testing.T) {
+	s, err := store.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	key, err := s.AddBlocker(t.Context(), "edge")
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := New(Config{Store: s})
+	stream := func(query string) (c struct{ New, Deleted []decision }) {
+		t.Helper()
+		r := httptest.NewRequest("GET", "/v1/decisions/stream"+query, nil)
+		r.Header.Set("X-Api-Key", key)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if err := json.Unmarshal(w.Body.Bytes(), &c); err != nil {
+			t.Fatal(err)
+		}
+		return c
+	}
+	if _, err := s.AddChallenge(t.Context(), "192.0.2.7", "test", time.Hour); err != nil {
+		t.Fatal(err)
+	}
+	if c := stream("?startup=true"); len(c.New) != 1 || c.New[0].Type != "captcha" || c.New[0].Scenario != "artexxetra/challenge" {
+		t.Errorf("challenge: %+v", c)
+	}
+	// Blocking it ends the challenge, so both changes are sent.
+	if _, err := s.AddBlock(t.Context(), "192.0.2.7", "test", time.Hour); err != nil {
+		t.Fatal(err)
+	}
+	c := stream("")
+	if len(c.New) != 1 || c.New[0].Type != "ban" || len(c.Deleted) != 1 || c.Deleted[0].Type != "captcha" {
+		t.Errorf("after blocking: %+v", c)
+	}
+	// And going back the other way lifts the block where only blocks apply.
+	all, err := s.Blocks(t.Context(), -1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.LiftBlock(t.Context(), all[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.AddChallenge(t.Context(), "192.0.2.7", "test", time.Hour); err != nil {
+		t.Fatal(err)
+	}
+	ended := false
+	for _, d := range stream("").Deleted {
+		ended = ended || d.Type == "ban" && d.Value == "192.0.2.7"
+	}
+	if !ended {
+		t.Error("the block was not withdrawn")
+	}
+}

@@ -3,7 +3,7 @@ import { post } from "../api";
 import { useApi } from "../useApi";
 import { Contain } from "./Contain";
 
-type Block = { id: number; source: string; reason: string; created: string; until: string; lifted?: string; active: boolean };
+type Block = { id: number; source: string; reason: string; created: string; until: string; lifted?: string; active: boolean; challenge?: boolean };
 
 type Check = {
   source: string;
@@ -38,8 +38,15 @@ export function Blocks() {
 
   return (
     <>
-      <h1>{blocks ? `${active.length} blocked` : "Blocks"}</h1>
-      <p className="muted">A block takes effect on the machines that run apply-blocks.sh, and nowhere else.</p>
+      <h1>
+        {blocks
+          ? `${active.filter((b) => !b.challenge).length} blocked` +
+            (active.some((b) => b.challenge) ? `, ${active.filter((b) => b.challenge).length} challenged` : "")
+          : "Blocks"}
+      </h1>
+      <p className="muted">
+        A block takes effect on the machines that run apply-blocks.sh or a CrowdSec blocker. A challenge needs a blocker that can show one.
+      </p>
       {failed && <p>The ARTEXXETRA service did not answer. Check that it is running.</p>}
       {blocks && (
         <section className="panel">
@@ -49,10 +56,10 @@ export function Blocks() {
             {active.map((b) => (
               <li key={b.id} className="row">
                 <span className="long">
-                  <b className="mono">{b.source}</b> until {new Date(b.until).toLocaleString()}. {b.reason}
+                  <b className="mono">{b.source}</b> {b.challenge ? "challenged " : ""}until {new Date(b.until).toLocaleString()}. {b.reason}
                 </span>
                 <button type="button" className="button quiet" onClick={() => lift(b.id)}>
-                  Unblock
+                  {b.challenge ? "End challenge" : "Unblock"}
                 </button>
               </li>
             ))}
@@ -66,7 +73,9 @@ export function Blocks() {
                   <li key={b.id}>
                     <p className="long">
                       <b className="mono">{b.source}</b> from {new Date(b.created).toLocaleString()},{" "}
-                      {b.lifted ? `unblocked ${new Date(b.lifted).toLocaleString()}` : `ended ${new Date(b.until).toLocaleString()}`}
+                      {b.lifted
+                        ? `${b.challenge ? "challenge ended" : "unblocked"} ${new Date(b.lifted).toLocaleString()}`
+                        : `${b.challenge ? "challenge " : ""}ended ${new Date(b.until).toLocaleString()}`}
                       . {b.reason}
                     </p>
                   </li>
@@ -107,9 +116,10 @@ function BlockForm({ source, reason, onDone }: { source: string; reason: string;
   const send = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    post("/api/blocks", { source, minutes: Number(form.get("minutes")), reason: form.get("reason") })
+    const challenge = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "challenge";
+    post("/api/blocks", { source, minutes: Number(form.get("minutes")), reason: form.get("reason"), challenge })
       .then(() => {
-        setMessage("Blocked. Undo it on the Response actions page.");
+        setMessage(`${challenge ? "Challenged" : "Blocked"}. Undo it on the Response actions page.`);
         onDone?.();
       })
       .catch((error: Error) => setMessage(error.message));
@@ -148,6 +158,9 @@ function BlockForm({ source, reason, onDone }: { source: string; reason: string;
         </label>
         <button className="button" type="submit">
           Block
+        </button>
+        <button className="button quiet" type="submit" value="challenge">
+          Challenge
         </button>
       </form>
       <p role="status">{message}</p>

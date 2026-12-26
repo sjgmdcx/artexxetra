@@ -39,9 +39,15 @@ func asDecision(b store.Block, now time.Time) decision {
 	if strings.Contains(b.Source, "/") {
 		scope = "Range"
 	}
+	// CrowdSec calls a challenge a captcha. Blockers leave out the types they
+	// can't apply.
+	kind, scenario := "ban", "artexxetra/block"
+	if b.Challenge {
+		kind, scenario = "captcha", "artexxetra/challenge"
+	}
 	left := max(b.Until.Sub(now), 0).Round(time.Second)
-	return decision{ID: b.ID, Origin: "artexxetra", Type: "ban", Scope: scope, Value: b.Source,
-		Duration: left.String(), Scenario: "artexxetra/block"}
+	return decision{ID: b.ID, Origin: "artexxetra", Type: kind, Scope: scope, Value: b.Source,
+		Duration: left.String(), Scenario: scenario}
 }
 
 // blocker runs next for the blocker whose key the request carries.
@@ -112,8 +118,9 @@ func (cfg Config) stream(w http.ResponseWriter, r *http.Request, from store.Bloc
 		ended = append(ended, gone...)
 	}
 	for _, b := range ended {
-		// One that has since been blocked again stays blocked.
-		if !slices.ContainsFunc(apply, func(a store.Block) bool { return a.Source == b.Source }) {
+		// One that has since been blocked again stays blocked. A challenge and a
+		// block are told apart, as not every blocker applies both.
+		if !slices.ContainsFunc(apply, func(a store.Block) bool { return a.Source == b.Source && a.Challenge == b.Challenge }) {
 			b.Until = now
 			deleted = append(deleted, asDecision(b, now))
 		}

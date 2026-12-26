@@ -22,7 +22,7 @@ Each diagram says when it was drawn. Solid boxes are built and dashed ones are p
 <details>
 <summary>Inside Defensive: from a log line to an alert, a response and a test</summary>
 
-<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 78 built-in rules. Alerts are linked into attacks and a person can block or contain. Replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
+<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 79 built-in rules. Alerts are linked into attacks and a person can block or contain. Replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
 
 </details>
 
@@ -765,6 +765,14 @@ while :; do ./apply-blocks.sh https://artexxetra.internal:8443/intake/blocklist 
 
 Behind a proxy, load balancer or content network, the firewall sees only its address, so blocking there does nothing. Feed the same list, one `ADDRESS SECONDS` per line, to whatever sits in front. `nft delete table inet artexxetra` removes it all.
 
+### Challenge instead of block
+
+**Challenge** asks a source to prove it is a person, for when you suspect automation but don't want to shut people out. It lasts and is undone like a block, and blocking a challenged source replaces the challenge.
+
+Only a [CrowdSec blocker](#crowdsec-blockers) that can show a captcha applies it, such as the [NGINX one](https://github.com/crowdsecurity/cs-nginx-bouncer), set up with a key from reCAPTCHA, hCaptcha or Turnstile. `apply-blocks.sh` and the firewall blocker leave challenges out. A web blocker with no captcha set up may block instead (its `FALLBACK_REMEDIATION`), so set it up first. An API client that is challenged can't answer, so challenge an address only when you don't expect one there.
+
+Tested with the NGINX blocker's Lua library (MIT) and made-up addresses: the challenged address got the captcha page, a blocked one was refused, and another was served as usual. Solving the captcha was not tested.
+
 ### CrowdSec blockers
 
 [CrowdSec's blockers](https://docs.crowdsec.net/u/bouncers/intro), which it calls bouncers, can apply our blocks in place of the script. You don't need CrowdSec itself: the address machines send logs to answers the part of CrowdSec's API that blockers use. Give each blocker its own key, which reads blocks and nothing else:
@@ -794,13 +802,14 @@ A request that looks like an attack raises **Attack let through by the web firew
 
 - Only `GET`, `HEAD`, `POST` and `OPTIONS` are allowed. For an API that uses others, put this in a file and give it with `-rules`:
   `SecAction "id:900200,phase:1,pass,nolog,setvar:'tx.allowed_methods=GET HEAD POST OPTIONS PUT PATCH DELETE'"`
+- `-rate 300` lets each source make 300 requests a minute, with up to that many at once. Past it they get a 429 and you get **Source slowed by the web firewall** (low). It works with or without `-block`. Give your own monitoring and API clients `-unlimited ADDRESS`. It counts per address, so people behind a shared one share the limit. In a test, one address sending 200 requests at once had 61 answered at a limit of 60, while an unlimited one had all 200.
 - `-exclude 942100` switches one rule off. The alert names the rules that matched.
 - `-body-limit` is how much of a request body is inspected, 256 KiB by default. With `-block` a longer one is refused, uploads included. To let one path through uninspected, add to the rules file:
   `SecRule REQUEST_URI "@streq /upload" "id:1002,phase:1,pass,nolog,ctl:requestBodyAccess=Off"`
 
 The `-rules` file also takes your own rules, such as a patch for one known flaw, with ids below 200000. It is read at start.
 
-Tested on one machine with made-up traffic: scripted SQL injection, cross-site scripting and path traversal were flagged, then refused with `-block`, and a few normal requests passed. A request without a body took about 1.5 ms. Bodies are slow to inspect, about a second of one core for each 256 KiB, so large ones can be used to tie it up. It used about 60 MB of memory, more while inspecting large bodies. It has not been tried with a real application's traffic or a real attack tool. It does not inspect responses or WebSocket messages, and nothing limits how fast one visitor may ask.
+Tested on one machine with made-up traffic: scripted SQL injection, cross-site scripting and path traversal were flagged, then refused with `-block`, and a few normal requests passed. A request without a body took about 1.5 ms. Bodies are slow to inspect, about a second of one core for each 256 KiB, so large ones can be used to tie it up. It used about 60 MB of memory, more while inspecting large bodies. It has not been tried with a real application's traffic or a real attack tool. It does not inspect responses or WebSocket messages.
 
 ## ATT&CK coverage
 

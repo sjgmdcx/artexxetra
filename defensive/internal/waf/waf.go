@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math"
 	"net"
 	"net/http"
 	"net/http/httputil"
@@ -31,6 +32,7 @@ import (
 const (
 	Flagged = "flagged" // looks like an attack, and was passed on
 	Refused = "refused" // was not passed on
+	Limited = "limited" // was not passed on, as its source asked too often
 )
 
 // Rules of the Core Rule Set and of Coraza's recommended settings that matter here.
@@ -67,7 +69,13 @@ type Config struct {
 	// Trusted are proxies in front of the firewall, whose X-Forwarded-For is
 	// believed.
 	Trusted []netip.Prefix
-	Log     io.Writer // one JSON object to a line
+	// Rate is how many requests a minute one source may make, with as many at
+	// once. Zero is no limit. It applies with or without Block.
+	Rate int
+	// Unlimited are sources that Rate does not apply to, such as your own
+	// monitoring and API clients.
+	Unlimited []netip.Prefix
+	Log       io.Writer // one JSON object to a line
 }
 
 // New returns the firewall as a handler.
@@ -102,7 +110,7 @@ func New(cfg Config) (http.Handler, error) {
 	if err != nil {
 		return nil, fmt.Errorf("load the rules: %w", err)
 	}
-	f := &firewall{cfg: cfg, rules: rules}
+	f := &firewall{cfg: cfg, rules: rules, limit: newLimiter(cfg.Rate)}
 	f.proxy = &httputil.ReverseProxy{Rewrite: func(r *httputil.ProxyRequest) {
 		r.SetURL(cfg.Upstream)
 		r.Out.Host = r.In.Host
@@ -125,6 +133,7 @@ type firewall struct {
 	rules coraza.WAF
 	proxy *httputil.ReverseProxy
 	mu    sync.Mutex // one log line at a time
+	limit *limiter
 }
 
 func (f *firewall) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -139,6 +148,16 @@ func (f *firewall) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		TransferEncoding: strings.Join(r.TransferEncoding, ", "),
 	}
 	rec := &recorder{ResponseWriter: w}
+
+	// Before the rules, which cost far more than counting does.
+	if wait := f.tooSoon(from, started); wait > 0 {
+		line.Firewall = Limited
+		rec.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(wait.Seconds()))))
+		http.Error(rec, "Too many requests", http.StatusTooManyRequests)
+		line.Status, line.Bytes = rec.status(), rec.bytes
+		f.write(line)
+		return
+	}
 
 	tx := f.rules.NewTransaction()
 	defer func() {

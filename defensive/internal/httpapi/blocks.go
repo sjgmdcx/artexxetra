@@ -52,6 +52,8 @@ func (cfg Config) addBlock(w http.ResponseWriter, r *http.Request) {
 		Source  string `json:"source"`
 		Minutes int    `json:"minutes"`
 		Reason  string `json:"reason"`
+		// Challenge asks the source to prove it is a person instead.
+		Challenge bool `json:"challenge"`
 	}
 	if !readJSON(w, r, &in) {
 		return
@@ -73,12 +75,16 @@ func (cfg Config) addBlock(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": problem})
 		return
 	}
-	done, err := cfg.Store.AddBlock(r.Context(), block.Name(p), reason, time.Duration(in.Minutes)*time.Minute)
+	add, taken := cfg.Store.AddBlock, "It is already blocked."
+	if in.Challenge {
+		add, taken = cfg.Store.AddChallenge, "It is already challenged or blocked."
+	}
+	done, err := add(r.Context(), block.Name(p), reason, time.Duration(in.Minutes)*time.Minute)
 	switch {
 	case err != nil:
 		serverError(w, err)
 	case !done:
-		writeJSON(w, http.StatusConflict, map[string]string{"error": "It is already blocked."})
+		writeJSON(w, http.StatusConflict, map[string]string{"error": taken})
 	default:
 		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 	}

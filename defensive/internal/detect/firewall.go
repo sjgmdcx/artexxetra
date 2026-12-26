@@ -14,6 +14,7 @@ import (
 const (
 	firewallFlagged = "firewall-flagged"
 	firewallRefused = "firewall-refused"
+	firewallLimited = "firewall-limited"
 )
 
 func firewallRules() []Rule {
@@ -26,10 +27,14 @@ func firewallRules() []Rule {
 			"The application received it. Check what it answered, then block the source. Once you trust the flags, start the firewall with -block."),
 		rule(firewallRefused, "Attack refused by the web firewall", "medium",
 			"The application never saw it. Block the source if it keeps trying. If it was a real visitor, exclude the rule that matched."),
+		rule(firewallLimited, "Source slowed by the web firewall", "low",
+			"It asked more often than -rate allows. Challenge or block it, or if it is one of your own clients, give it -unlimited."),
 	}
 }
 
-func (r Rule) isFirewall() bool { return r.Kind == firewallFlagged || r.Kind == firewallRefused }
+func (r Rule) isFirewall() bool {
+	return r.Kind == firewallFlagged || r.Kind == firewallRefused || r.Kind == firewallLimited
+}
 
 func (r Rule) refusedOrFlagged(e store.Record) bool {
 	return e.Firewall != "" && "firewall-"+e.Firewall == r.Kind && !r.leftOut(e.Source)
@@ -49,7 +54,10 @@ func firewallEpisodes(r Rule, events []store.Record) ([]episode, int) {
 			if !r.refusedOrFlagged(e) {
 				continue
 			}
-			text := strings.TrimSpace(e.Method + " " + e.Path + " (rules " + e.FirewallRules + ")")
+			text := strings.TrimSpace(e.Method + " " + e.Path)
+			if e.FirewallRules != "" {
+				text += " (rules " + e.FirewallRules + ")"
+			}
 			if len(found.examples) < maxSamples && !slices.Contains(found.examples, text) {
 				found.examples = append(found.examples, text)
 			}
@@ -59,7 +67,7 @@ func firewallEpisodes(r Rule, events []store.Record) ([]episode, int) {
 }
 
 func init() {
-	for _, id := range []string{firewallFlagged, firewallRefused} {
+	for _, id := range []string{firewallFlagged, firewallRefused, firewallLimited} {
 		kinds[id] = kind{
 			episodes: firewallEpisodes, counted: "requests",
 			relevantTo: func(r Rule, e store.Record) bool { return r.refusedOrFlagged(e) },

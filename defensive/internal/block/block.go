@@ -66,7 +66,7 @@ func Never(p netip.Prefix, keep []netip.Prefix) string {
 	return ""
 }
 
-// List returns the sources to refuse now, one to a line, each followed by the
+// List returns the sources to refuse now (not those only challenged), one to a line, each followed by the
 // seconds left. Those on the never-block list are left out, even if they were
 // blocked before they were added to it.
 func List(ctx context.Context, s *store.Store, keep []netip.Prefix) (string, error) {
@@ -78,7 +78,7 @@ func List(ctx context.Context, s *store.Store, keep []netip.Prefix) (string, err
 	now := time.Now()
 	for _, b := range blocks {
 		p, err := Source(b.Source)
-		if err == nil && b.Active(now) && Never(p, keep) == "" {
+		if err == nil && !b.Challenge && b.Active(now) && Never(p, keep) == "" {
 			fmt.Fprintf(&out, "%s %d\n", b.Source, int(math.Ceil(b.Until.Sub(now).Seconds())))
 		}
 	}
