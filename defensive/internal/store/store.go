@@ -256,6 +256,17 @@ var migrations = []string{
 		at     INTEGER NOT NULL,
 		UNIQUE (rule, server, key)
 	);`,
+	`CREATE TABLE held_calls (
+		id        INTEGER PRIMARY KEY AUTOINCREMENT,
+		hash      TEXT NOT NULL,
+		agent     TEXT NOT NULL,
+		tool      TEXT NOT NULL,
+		arguments TEXT NOT NULL,
+		asked     INTEGER NOT NULL,
+		state     TEXT NOT NULL,
+		decided   INTEGER
+	);
+	CREATE INDEX held_calls_hash ON held_calls (hash);`,
 }
 
 // Store is safe for use by several goroutines, and by several processes.

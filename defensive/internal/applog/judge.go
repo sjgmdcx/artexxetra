@@ -57,3 +57,14 @@ func judge(l line) (flag, note string) {
 	}
 	return "", ""
 }
+
+// ReachesOut returns the part of a tool call's argument that reaches where it
+// should not, such as a system file, a cloud's metadata service or a command
+// joined on. It is empty when there is none.
+func ReachesOut(argument string) string {
+	found := reach.FindString(argument)
+	if len(found) > maxNote {
+		found = strings.ToValidUTF8(found[:maxNote], "")
+	}
+	return found
+}

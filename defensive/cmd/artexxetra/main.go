@@ -26,6 +26,7 @@ import (
 	"github.com/sjgmdcx/artexxetra/defensive/internal/dnslog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/entralog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/event"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/gate"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/hostlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/httpapi"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/intake"
@@ -101,6 +102,8 @@ func serve() error {
 		return err
 	})
 	taxii := flag.String("taxii", "", "TAXII 2.1 collection to read threat indicators from every hour (optional)")
+	gateAddr := flag.String("gate-addr", "", "address on this machine for an agent gateway to ask about tool calls, such as 127.0.0.1:8090 (optional)")
+	gatePolicy := flag.String("gate-policy", "", "JSON file saying which tool calls -gate-addr allows, holds or refuses")
 	sites := map[string][]string{} // by machine
 	flag.Func("serves", "a site a machine serves, as machine=site. Repeat it for more", func(value string) error {
 		machine, site, ok := strings.Cut(value, "=")
@@ -148,6 +151,18 @@ func serve() error {
 		cfg.ARTEX = client
 	}
 
+	var policy gate.Policy
+	if *gateAddr != "" {
+		if !gate.Local(*gateAddr) {
+			return errors.New("-gate-addr must be on this machine, such as 127.0.0.1:8090, because it asks for no sign-in")
+		}
+		if *gatePolicy == "" {
+			return errors.New("-gate-addr needs -gate-policy")
+		}
+		if policy, err = gate.Load(*gatePolicy); err != nil {
+			return err
+		}
+	}
 	var feed *intel.Collection
 	if *taxii != "" {
 		if feed, err = collection(*taxii); err != nil {
@@ -181,8 +196,21 @@ func serve() error {
 		WriteTimeout:      30 * time.Second,
 		IdleTimeout:       time.Minute,
 	}
-	failed := make(chan error, 2)
+	failed := make(chan error, 3)
 	go func() { failed <- srv.ListenAndServe() }()
+	if *gateAddr != "" {
+		check := &http.Server{
+			Addr:              *gateAddr,
+			Handler:           gate.Gate{Store: db, Policy: policy},
+			ReadHeaderTimeout: 5 * time.Second,
+			ReadTimeout:       15 * time.Second,
+			WriteTimeout:      15 * time.Second,
+			IdleTimeout:       time.Minute,
+		}
+		defer check.Close()
+		go func() { failed <- check.ListenAndServe() }()
+		slog.Info("checking agents' tool calls", "address", *gateAddr)
+	}
 	if *intakeAddr != "" {
 		receive := &http.Server{
 			Addr:              *intakeAddr,
