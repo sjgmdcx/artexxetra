@@ -1,7 +1,8 @@
 // Package waf is a web firewall that sits in front of an application. It passes
 // each request through the Coraza engine with the OWASP Core Rule Set (both
 // Apache 2.0), flags or refuses what looks like an attack, and writes an access
-// log that ARTEXXETRA collects. It reads requests only, not responses.
+// log that ARTEXXETRA collects. It reads requests only, not responses. It can
+// also answer decoy addresses itself, so that an attacker shows themselves.
 package waf
 
 import (
@@ -75,7 +76,9 @@ type Config struct {
 	// Unlimited are sources that Rate does not apply to, such as your own
 	// monitoring and API clients.
 	Unlimited []netip.Prefix
-	Log       io.Writer // one JSON object to a line
+	// Traps are the decoy addresses and bait login, or nil for none.
+	Traps *Traps
+	Log   io.Writer // one JSON object to a line
 }
 
 // New returns the firewall as a handler.
@@ -83,6 +86,11 @@ func New(cfg Config) (http.Handler, error) {
 	engine, overLimit := "DetectionOnly", "ProcessPartial"
 	if cfg.Block {
 		engine, overLimit = "On", "Reject"
+	}
+	if cfg.Traps != nil {
+		if err := cfg.Traps.check(); err != nil {
+			return nil, fmt.Errorf("the decoys: %w", err)
+		}
 	}
 	if cfg.BodyLimit == 0 {
 		cfg.BodyLimit = DefaultBodyLimit
@@ -148,12 +156,21 @@ func (f *firewall) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		TransferEncoding: strings.Join(r.TransferEncoding, ", "),
 	}
 	rec := &recorder{ResponseWriter: w}
-
+	// Before the rules, which take the body.
+	line.Trap = f.cfg.Traps.touched(r)
 	// Before the rules, which cost far more than counting does.
 	if wait := f.tooSoon(from, started); wait > 0 {
 		line.Firewall = Limited
 		rec.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(wait.Seconds()))))
 		http.Error(rec, "Too many requests", http.StatusTooManyRequests)
+		line.Status, line.Bytes = rec.status(), rec.bytes
+		f.write(line)
+		return
+	}
+
+	// A decoy is answered before the rules see it. Nothing real is behind it, and
+	// they would refuse a file such as settings.old, which is the bait.
+	if f.cfg.Traps.serve(rec, r) {
 		line.Status, line.Bytes = rec.status(), rec.bytes
 		f.write(line)
 		return
@@ -300,6 +317,7 @@ type entry struct {
 	ContentType      string `json:"contentType"`
 	Firewall         string `json:"firewall,omitempty"`
 	FirewallRules    string `json:"firewallRules,omitempty"`
+	Trap             string `json:"trap,omitempty"`
 }
 
 func (f *firewall) write(line entry) {
