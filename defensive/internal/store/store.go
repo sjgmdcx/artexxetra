@@ -479,7 +479,7 @@ func (s *Store) Search(ctx context.Context, q Query) ([]event.Event, error) {
 			err = json.Unmarshal(details, &e.App)
 		case event.KindHost:
 			err = json.Unmarshal(details, &e.Activity)
-		case event.KindNet:
+		case event.KindNet, event.KindSensor:
 			err = json.Unmarshal(details, &e.Flow)
 		case event.KindCloud:
 			err = json.Unmarshal(details, &e.Cloud)

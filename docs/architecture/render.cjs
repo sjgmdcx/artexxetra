@@ -80,7 +80,7 @@ const pages = {
       ), "blue") +
       row(arrow("logs in, blocks out", "both"), arrow("reads runs and retests", "up")) +
       row(
-        box("Protected systems", "Web and app servers, Linux machines, firewalls, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL, AI apps and MCP servers"),
+        box("Protected systems", "Web and app servers, Linux machines, firewalls, network sensors, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL, AI apps and MCP servers"),
         zone("OFFENSIVE", stack(
           box("ARTEX v0.7.2", "Separate service with its own database and AI key", "red"),
           box("Our own ARTEX screens", "Status and imported runs. The rest say not connected.", "red"),
@@ -101,6 +101,7 @@ const pages = {
     zone("What it reads", stack(
       row(box("Web and apps", "NGINX, Apache, app events, sign-ins", "blue"), box("Machines", "Programs, files, connections, DNS lookups, SSH, firewall", "blue")),
       row(box("Cloud and identity", "AWS CloudTrail, Kubernetes, Active Directory, Microsoft 365", "blue"), box("Data and AI", "PostgreSQL with pgAudit, AI apps, MCP servers", "blue")),
+      box("Network sensors", "Zeek and Suricata, run separately. Only their JSON output is read.", "blue"),
       box("<code>artexxetra-collect</code>", "Turns the Linux audit log into machine events", "blue"),
       box("<code>artexxetra-waf</code>", "A web firewall in front of an application. Flags or refuses attacks with the OWASP Core Rule Set, and writes its own web log.", "blue"),
     )) +
@@ -108,10 +109,10 @@ const pages = {
       box("Parse and mask secrets", "Bad lines are counted and skipped", "blue") + arrow() +
       box("SQLite", "Events, runs, rules, alerts, blocks, test results", "blue") +
       arrow("new events, every 10 seconds") +
-      zone("Rule engine: 72 built-in rules", stack(
+      zone("Rule engine: 76 built-in rules", stack(
         box("Web and sign-ins: 25", "Guessing, mapping, injection, access, passwords, attacks from many addresses, attack tool names, firewall bypass, what our web firewall flags or refuses", "blue"),
         box("Traps, tokens and timing: 10", "Decoys, scans, forged tokens, races, request smuggling, stolen credentials", "blue"),
-        box("Machines: 10", "Outbound connections, server takeover, activity after a break-in, attack agents starting", "blue"),
+        box("Machines and network: 14", "Outbound connections, server takeover, activity after a break-in, attack agents starting, DNS tunnels, beacons, sensor signatures", "blue"),
         box("Cloud, identity, data and AI: 27", "Cloud keys 4, Kubernetes 5, Active Directory 6, Microsoft 365 4, database 2, AI apps 6 (Kubernetes also uses the cloud rules)", "blue"),
       ), "blue") +
       arrow("detections") +

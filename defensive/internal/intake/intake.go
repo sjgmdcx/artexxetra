@@ -23,6 +23,7 @@ import (
 	"github.com/sjgmdcx/artexxetra/defensive/internal/event"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/hostlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/netlog"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/sensorlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/sshlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/store"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/weblog"
@@ -84,6 +85,10 @@ func New(cfg Config) http.Handler {
 	// the network, with no site to check.
 	mux.HandleFunc("POST /intake/net", cfg.as(func(w http.ResponseWriter, r *http.Request, sender string) {
 		cfg.receive(w, r, sender+" (net)", netlog.Network, netlog.Parse)
+	}))
+	// A network sensor sees many machines, as a firewall does.
+	mux.HandleFunc("POST /intake/sensor", cfg.as(func(w http.ResponseWriter, r *http.Request, sender string) {
+		cfg.receive(w, r, sender+" (sensor)", netlog.Network, sensorlog.Parse)
 	}))
 	// What this machine should cut off, for scripts/apply-containment.sh.
 	mux.HandleFunc("GET /intake/containment", cfg.as(func(w http.ResponseWriter, r *http.Request, sender string) {
