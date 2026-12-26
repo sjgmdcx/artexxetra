@@ -110,11 +110,11 @@ const pages = {
       box("Parse and mask secrets", "Bad lines are counted and skipped", "blue") + arrow() +
       box("SQLite", "Events, runs, rules, alerts, blocks, test results", "blue") +
       arrow("new events, every 10 seconds") +
-      zone("Rule engine: 83 built-in rules", stack(
+      zone("Rule engine: 86 built-in rules", stack(
         box("Web and sign-ins: 26", "Guessing, mapping, injection, access, passwords, attacks from many addresses, attack tool names, firewall bypass, what our web firewall flags, refuses or slows", "blue"),
         box("Traps, tokens, timing and threat lists: 16", "Decoys, firewall bait logins, honeypots, scans, forged tokens, races, request smuggling, stolen credentials, listed addresses and domains", "blue"),
         box("Machines and network: 14", "Outbound connections, server takeover, activity after a break-in, attack agents starting, DNS tunnels, beacons, sensor signatures", "blue"),
-        box("Cloud, identity, data and AI: 27", "Cloud keys 4, Kubernetes 5, Active Directory 6, Microsoft 365 4, database 2, AI apps 6 (Kubernetes also uses the cloud rules)", "blue"),
+        box("Cloud, identity, data and AI: 30", "Cloud keys 4, Kubernetes 5, Active Directory 6, Microsoft 365 4, database 2, AI apps 6, tool servers 3 (Kubernetes also uses the cloud rules)", "blue"),
       ), "blue") +
       arrow("detections") +
       box("Alerts, linked into attacks", "One alert per source. Alerts sharing an account, session, machine or address are linked.", "blue") +
@@ -131,6 +131,7 @@ const pages = {
       )) +
       gap +
       zone("Look before an attacker does (run by hand or on a schedule)", stack(
+        box("<code>scan-mcp</code>", "Lists your MCP tool servers and flags open, changed or poisoned ones", "blue"),
         box("<code>watch-exposure</code>", "Public certificate names and exposed files, via crt.sh", "blue"),
         box("<code>patches</code>", "Ranks flaws using OSV and CISA's exploited list", "blue"),
         box("<code>artexxetra-collect -find-agents</code>", "Looks over a Linux machine for ARTEX, HexStrike and Decepticon", "blue"),
