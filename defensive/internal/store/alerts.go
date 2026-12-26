@@ -108,8 +108,13 @@ func (s *Store) GroupAlerts(ctx context.Context, severity map[string]int) error 
 // Alerts returns open alerts, most severe and then latest first, followed by
 // those closed most recently.
 func (s *Store) Alerts(ctx context.Context, limit int) ([]Alert, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id, source, severity, first, last, closed, reason FROM alerts
+	return s.alerts(ctx, `SELECT id, source, severity, first, last, closed, reason FROM alerts
 		ORDER BY closed IS NOT NULL, closed DESC, severity DESC, last DESC, id DESC LIMIT ?`, limit)
+}
+
+// alerts reads those a query selects, with their evidence.
+func (s *Store) alerts(ctx context.Context, query string, args ...any) ([]Alert, error) {
+	rows, err := s.db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}

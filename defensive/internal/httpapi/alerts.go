@@ -43,22 +43,8 @@ func (cfg Config) described(ctx context.Context, found []store.Alert) ([]alert, 
 	}
 	out := make([]alert, len(found))
 	for i, a := range found {
-		out[i] = alert{Alert: a, Severity: detect.Severities[min(max(a.Severity, 0), len(detect.Severities)-1)], Rules: []string{}}
-		fired := map[string]bool{}
-		for _, d := range a.Evidence {
-			fired[d.Rule] = true
-		}
-		// Most severe first. Rules of equal severity keep the order of the list.
-		for level := len(detect.Severities) - 1; level >= 0; level-- {
-			for _, rule := range rules {
-				if fired[rule.ID] && rule.Severity == detect.Severities[level] {
-					if len(out[i].Rules) == 0 {
-						out[i].Next = rule.Next
-					}
-					out[i].Rules = append(out[i].Rules, rule.Name)
-				}
-			}
-		}
+		out[i] = alert{Alert: a, Severity: detect.Severities[min(max(a.Severity, 0), len(detect.Severities)-1)]}
+		out[i].Rules, out[i].Next = detect.Fired(rules, a)
 	}
 	return out, nil
 }

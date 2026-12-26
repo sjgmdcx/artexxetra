@@ -868,6 +868,39 @@ A web application firewall that refuses a request can sometimes be passed by wri
 
 The log needs `contentType`, as in the JSON format above. It holds headers and not bodies, so chunk extensions, JSON escapes on their own and headers inside a multipart body are not seen. A user who switches format after a real refusal many times could also set it off. The limits have not been tuned on a lab run.
 
+## Send alerts to people and a SIEM
+
+The console only helps someone who is looking at it. Give `-notify` a file that says where each new alert should go:
+
+```json
+{
+  "console": "https://artexxetra.internal",
+  "channels": [
+    { "name": "team-chat", "type": "chat", "url": "https://hooks.slack.com/services/..." },
+    { "name": "mail", "type": "email", "server": "smtp.example.com:587", "from": "artexxetra@example.com",
+      "to": ["soc@example.com"], "user": "artexxetra", "password": "..." },
+    { "name": "splunk", "type": "webhook", "url": "https://splunk.example.com:8088/services/collector/event",
+      "headers": { "Authorization": "Splunk ..." }, "wrap": "event" },
+    { "name": "siem-file", "type": "file", "path": "/var/log/artexxetra/alerts.jsonl" }
+  ]
+}
+```
+
+```bash
+chmod 600 notify.json
+bin/artexxetra test-notify -notify notify.json   # send a test message to each
+bin/artexxetra -notify notify.json
+```
+
+- **webhook** posts an [OCSF](https://schema.ocsf.io) 1.6 Detection Finding as JSON. `headers` carries a key, and `wrap` puts the record inside a named field.
+- **chat** posts `{"text": ...}`, which Slack, Mattermost and Google Chat accept. Teams needs a different shape and is not supported.
+- **email** uses TLS, from the start on port 465 and by STARTTLS otherwise.
+- **file** adds one OCSF record to a line, for a SIEM's agent to collect. Rotate it yourself.
+
+A message holds the rules, the source, the times and the next step, not the log lines. An alert waits in the database until the channel accepts it, so an outage or a restart loses nothing. Retries start after 5 seconds and slow to every 5 minutes. A lost reply can make one arrive twice. **Settings, Notifications** shows what is waiting and the last error.
+
+Only new alerts are sent: not the ones that were there when you added a channel, and not again when an alert gains evidence or becomes more severe. There is one message for each alert with no grouping, so a burst of sources means a burst of messages.
+
 ## Block a source
 
 An alert about one address has **Block this source**. Before you block, it shows who else uses that address: accounts that signed in from it in 7 days, and requests answered normally in 24 hours. It can only see what our logs hold, so people behind a shared address who never signed in may not show.

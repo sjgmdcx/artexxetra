@@ -32,6 +32,7 @@ import (
 	"github.com/sjgmdcx/artexxetra/defensive/internal/intake"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/intel"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/netlog"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/notify"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/sensorlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/sshlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/store"
@@ -61,6 +62,8 @@ func main() {
 			do = func() error { return score(os.Args[2:]) }
 		case "scan-mcp":
 			do = func() error { return scanMCP(os.Args[2:]) }
+		case "test-notify":
+			do = func() error { return testNotify(os.Args[2:]) }
 		case "import-intel":
 			do = func() error { return importIntel(os.Args[2:]) }
 		case "make-decoy":
@@ -128,6 +131,7 @@ func serve() error {
 	intakeAddr := flag.String("intake-addr", "", "address to receive logs from other machines on, such as :8443 (optional)")
 	intakeCert := flag.String("intake-cert", "", "TLS certificate file for -intake-addr")
 	intakeKey := flag.String("intake-key", "", "TLS key file for -intake-addr")
+	notifyFile := flag.String("notify", "", "file naming where new alerts are sent (optional)")
 	flag.Parse()
 	if *intakeAddr != "" && (*intakeCert == "" || *intakeKey == "") {
 		return errors.New("-intake-addr needs -intake-cert and -intake-key, so that logs are never sent in the clear")
@@ -170,6 +174,13 @@ func serve() error {
 		}
 	}
 
+	var tell notify.Config
+	if *notifyFile != "" {
+		if tell, err = notify.Load(*notifyFile); err != nil {
+			return err
+		}
+	}
+
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	var background sync.WaitGroup
 	defer background.Wait()
@@ -187,6 +198,12 @@ func serve() error {
 		background.Go(func() { follow(ctx, db, feed) })
 	}
 	background.Go(func() { prune(ctx, db, *keep) })
+	// Also without a file, to forget channels that have been removed.
+	background.Go(func() {
+		if err := notify.Run(ctx, db, tell); err != nil && ctx.Err() == nil {
+			slog.Error("alerts are not being delivered", "error", err)
+		}
+	})
 
 	srv := &http.Server{
 		Addr:              *addr,

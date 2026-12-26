@@ -278,6 +278,20 @@ var migrations = []string{
 		at      INTEGER NOT NULL,
 		PRIMARY KEY (block, machine)
 	) WITHOUT ROWID;`,
+
+	// Where alerts are sent, and those still waiting to be.
+	`CREATE TABLE channels (
+		name TEXT PRIMARY KEY,
+		seen INTEGER NOT NULL,
+		sent INTEGER NOT NULL DEFAULT 0,
+		error TEXT NOT NULL DEFAULT ''
+	) WITHOUT ROWID;
+	CREATE TABLE deliveries (
+		channel  TEXT NOT NULL REFERENCES channels ON DELETE CASCADE,
+		alert    INTEGER NOT NULL REFERENCES alerts ON DELETE CASCADE,
+		attempts INTEGER NOT NULL DEFAULT 0,
+		PRIMARY KEY (channel, alert)
+	) WITHOUT ROWID;`,
 }
 
 // Store is safe for use by several goroutines, and by several processes.
