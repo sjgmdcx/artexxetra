@@ -109,7 +109,7 @@ function BlockForm({ source, reason, onDone }: { source: string; reason: string;
     const form = new FormData(event.currentTarget);
     post("/api/blocks", { source, minutes: Number(form.get("minutes")), reason: form.get("reason") })
       .then(() => {
-        setMessage("Blocked. Undo it on the Blocks page.");
+        setMessage("Blocked. Undo it on the Response actions page.");
         onDone?.();
       })
       .catch((error: Error) => setMessage(error.message));
