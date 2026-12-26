@@ -595,6 +595,29 @@ It lists the names in public certificates (from [crt.sh](https://crt.sh)), flags
 
 Only give it domains you own. It doesn't ask for files from a name that points outside them, and it never keeps what a file holds. It does send your domain name to crt.sh.
 
+## Take stock of your tool servers
+
+AI agents get their abilities from MCP servers, and read each tool's description as they would an instruction. `scan-mcp` lists what your servers offer and raises an alert when something is wrong. It lists tools and never calls one.
+
+```bash
+bin/artexxetra scan-mcp -server http://10.0.0.5:8000/mcp -find 10.0.0.6
+```
+
+| Rule | Fires when | Severity |
+| --- | --- | --- |
+| Tool server answers without a sign-in | Its tools can be listed with no credentials | high |
+| Tool server changed what it offers | A tool is new, or anything a model is shown about it differs from the last check | medium |
+| Tool description carries hidden orders | It has hidden characters, words meant to take over the model, an order to keep something from the user, or names a file that holds secrets | critical |
+
+- Run it on a timer. The running service raises the alerts. The first check of a server is what later ones are compared with.
+- `-find` looks for servers on a private address of yours, on common ports, at `/mcp` and `/sse`. Only scan machines you own.
+- For a server that needs a sign-in, set `ARTEXXETRA_MCP_TOKEN` and name that one `-server`.
+- With [SkillSpector](https://github.com/NVIDIA/SkillSpector) (Apache 2.0) installed, `-skillspector /path/to/skillspector` has it check each description too, without a model, so nothing leaves the machine. None of its code is part of ARTEXXETRA.
+- Not covered: servers that run over standard input and output, the tools of servers on the older SSE transport, and what a tool does when called.
+- The patterns catch careless poisoning. A well worded one will pass, which is why changes are reported too.
+
+Tested against servers built with the official MCP Python library and SkillSpector 2.14.0, on one machine.
+
 ## Patch the urgent things first
 
 List what a machine has installed, then rank it:
