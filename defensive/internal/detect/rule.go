@@ -66,7 +66,7 @@ type Rule struct {
 
 // builtins are the rules that exist before anyone saves one, in the order shown.
 func builtins() []Rule {
-	return slices.Concat([]Rule{PathGuessing()}, mappingRules(), bodyRules(), injectionRules(), quoteRules(), accessRules(), replayRules(), passwordRules(), spreadRules(), outboundRules(), takeoverRules(), decoyRules(), scanRules(), tokenRules(), raceRules(), stolenRules(), rewriteRules(), markRules(), firewallRules(), intrusionRules(), toolRules(), cloudRules(), dbRules(), aiRules(), kubeRules(), adRules(), entraRules())
+	return slices.Concat([]Rule{PathGuessing()}, mappingRules(), bodyRules(), injectionRules(), quoteRules(), accessRules(), replayRules(), passwordRules(), spreadRules(), outboundRules(), takeoverRules(), decoyRules(), scanRules(), sensorRules(), tokenRules(), raceRules(), stolenRules(), rewriteRules(), markRules(), firewallRules(), intrusionRules(), toolRules(), cloudRules(), dbRules(), aiRules(), kubeRules(), adRules(), entraRules())
 }
 
 func builtin(id string) (Rule, bool) {
@@ -149,7 +149,7 @@ func (m Match) matches(e store.Record) bool {
 // fixed reports whether what a rule looks for is set by the code, or by names
 // the person gives, so there is no traffic to try it on.
 func (r Rule) fixed() bool {
-	return r.onHost() || r.isDecoy() || r.isMark() || r.isFirewall() || r.Match.Flag != "" || queryRules[r.Kind] != nil
+	return r.onHost() || r.isDecoy() || r.isMark() || r.isFirewall() || r.isSensor() || r.Match.Flag != "" || queryRules[r.Kind] != nil
 }
 
 // Saved is a rule with its history.

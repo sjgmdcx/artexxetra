@@ -20,6 +20,9 @@ const (
 	KindCloud Kind = "cloud"
 	// KindDB is one statement that a database's audit log recorded.
 	KindDB Kind = "db"
+	// KindSensor is one thing a network sensor saw: a connection, a DNS lookup,
+	// a TLS handshake or a signature that matched.
+	KindSensor Kind = "sensor"
 )
 
 // Event is one thing that happened, whichever log recorded it. The top fields
@@ -37,7 +40,7 @@ type Event struct {
 	Web      *Web       `json:"web,omitempty"`
 	App      *App       `json:"app,omitempty"`
 	Activity *Activity  `json:"activity,omitempty"` // of a host event
-	Flow     *Flow      `json:"flow,omitempty"`     // of a net event
+	Flow     *Flow      `json:"flow,omitempty"`     // of a net or sensor event
 	Cloud    *Cloud     `json:"cloud,omitempty"`
 	DB       *DB        `json:"db,omitempty"`
 	// Request is the logged web request that an application event came from,
@@ -97,12 +100,30 @@ type DB struct {
 	Note string `json:"note,omitempty"`
 }
 
-// Flow is one connection, as a firewall or flow log saw it.
+// What a network sensor saw.
+const (
+	Connection = "connection"
+	Lookup     = "dns"
+	Handshake  = "tls"
+	Signature  = "alert"
+)
+
+// LongName is the note on a looked up name long enough to be carrying data.
+const LongName = "long name"
+
+// Flow is one connection, as a firewall, flow log or network sensor saw it.
 type Flow struct {
 	Destination string `json:"destination"`
 	Port        int    `json:"port"`
 	Protocol    string `json:"protocol"`
-	Action      string `json:"action,omitempty"` // allowed or dropped, when the log says
+	// Action is allowed or dropped, when a firewall log says. Of a sensor event
+	// it is what was seen, such as Lookup.
+	Action string `json:"action,omitempty"`
+	// Object is the name looked up, or that a TLS client asked for.
+	Object string `json:"object,omitempty"`
+	// Note is the signature that matched, what is wrong with a certificate, or
+	// LongName.
+	Note string `json:"note,omitempty"`
 }
 
 // Results of an application event.

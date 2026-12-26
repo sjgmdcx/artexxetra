@@ -30,6 +30,7 @@ import (
 	"github.com/sjgmdcx/artexxetra/defensive/internal/httpapi"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/intake"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/netlog"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/sensorlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/sshlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/store"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/weblog"
@@ -87,6 +88,11 @@ func serve() error {
 	flag.Func("net-log", "firewall or network flow log to collect. Repeat it for more logs", func(value string) error {
 		file, err := filepath.Abs(value)
 		logs[file] = collected{netlog.Network, netlog.Parse}
+		return err
+	})
+	flag.Func("sensor-log", "Zeek or Suricata JSON log to collect. Repeat it for more logs", func(value string) error {
+		file, err := filepath.Abs(value)
+		logs[file] = collected{netlog.Network, sensorlog.Parse}
 		return err
 	})
 	sites := map[string][]string{} // by machine

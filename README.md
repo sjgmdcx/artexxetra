@@ -13,7 +13,7 @@ A security platform in two areas. The offensive area is ARTEX, which shows what 
 
 ## Architecture
 
-One Go service with a React console. The console listens on the local machine only, and other machines send logs to a separate address over TLS. It reads logs from web servers and applications, machines, firewalls, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL and AI applications, finds attacks, links alerts into attacks and, when a person says so, blocks an address or contains a machine or account. Its blocks are applied by our firewall script or by CrowdSec blockers. A separate web firewall can stand in front of an application and flag or refuse attacks. It also replays ARTEX runs against what we saw, and looks for attack agents running on your own machines. ARTEX is a separate service: its code is linked at an approved release and never imported.
+One Go service with a React console. The console listens on the local machine only, and other machines send logs to a separate address over TLS. It reads logs from web servers and applications, machines, firewalls, network sensors, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL and AI applications, finds attacks, links alerts into attacks and, when a person says so, blocks an address or contains a machine or account. Its blocks are applied by our firewall script or by CrowdSec blockers. A separate web firewall can stand in front of an application and flag or refuse attacks. It also replays ARTEX runs against what we saw, and looks for attack agents running on your own machines. ARTEX is a separate service: its code is linked at an approved release and never imported.
 
 Each diagram says when it was drawn. Solid boxes are built and dashed ones are planned. Nothing is deployed yet. Their source is [docs/architecture/render.cjs](docs/architecture/render.cjs), and a [workflow](.github/workflows/diagrams.yml) redraws them when it changes.
 
@@ -22,7 +22,7 @@ Each diagram says when it was drawn. Solid boxes are built and dashed ones are p
 <details>
 <summary>Inside Defensive: from a log line to an alert, a response and a test</summary>
 
-<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 72 built-in rules. Alerts are linked into attacks and a person can block or contain. Replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
+<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 76 built-in rules. Alerts are linked into attacks and a person can block or contain. Replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
 
 </details>
 
@@ -456,6 +456,34 @@ bin/artexxetra -net-log /var/log/messages
 The first command assumes your ruleset has an `input` chain in the `inet filter` table. Kernel log lines from iptables or nftables are read, and so is JSON with `time`, `source`, `destination`, `port`, `protocol` and `action`. Other machines can post theirs to `/intake/net`. Log new connections only, because replies would look like a scan.
 
 Add your approved scanners and monitoring to the two scan rules, under **Settings**, **Rules**.
+
+## Collect network sensor logs
+
+A sensor that sees your network's traffic shows what no machine's own log does. ARTEXXETRA reads the JSON output of [Zeek](https://zeek.org) (BSD) or [Suricata](https://suricata.io) (GPL-2.0). Run them yourself, on a mirror port or your gateway. None of their code is part of ARTEXXETRA.
+
+```bash
+# Zeek: JSON logs, and check certificates so self-signed ones are noted
+zeek -i eth1 LogAscii::use_json=T protocols/ssl/validate-certs
+bin/artexxetra -sensor-log conn.log -sensor-log dns.log -sensor-log ssl.log
+
+# Suricata: its usual eve.json
+bin/artexxetra -sensor-log /var/log/suricata/eve.json
+```
+
+A sensor on another machine can post the same lines to `/intake/sensor`. Records that aren't used, such as statistics, are skipped.
+
+| Rule | Fires on | Within |
+| --- | --- | --- |
+| Data carried in DNS lookups (high, ATT&CK T1071.004) | One machine looking up 30 different names of 50 characters or more under one domain | 10 minutes |
+| Machine calling out on a timer (medium, T1071.001) | 12 or more connections from a private address to one public address and port, at near equal gaps of 5 seconds to an hour | 24 hours |
+| Encrypted connection with a self-signed certificate (medium, T1573.002) | A connection from a private address to a public one | at once |
+| Network sensor signature matched (high) | A Suricata alert of priority 1 or 2 | at once |
+
+A connection that was never accepted counts towards the two scan rules, as a firewall log's would. Leave your update, monitoring and security services out under **Settings**, **Rules**, as many of them call out on a timer or use long names.
+
+A looked up name of 50 characters or more is not kept whole: each long part becomes its first 6 characters and a fingerprint. An implant that varies its timing by more than about 15%, or waits longer than an hour, is missed, as is a slow tunnel or one using short names. Zeek only says a certificate is self-signed with the script above, and encryption newer than TLS 1.2 hides the certificate from both sensors.
+
+Tested with Zeek and Suricata on captured traffic made up on one machine: the tunnel, the timed calls, the certificate and a port scan were raised from both, and a signature from Suricata. The limits have not been tuned on real network traffic.
 
 ## Contain a machine or account
 
