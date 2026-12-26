@@ -15,14 +15,14 @@ A security platform in two areas. The offensive area is ARTEX, which shows what 
 
 One Go service with a React console. The console listens on the local machine only, and other machines send logs to a separate address over TLS. It reads logs from web servers and applications, machines, firewalls, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL and AI applications, finds attacks, links alerts into attacks and, when a person says so, blocks an address or contains a machine or account. It also replays ARTEX runs against what we saw, and looks for attack agents running on your own machines. ARTEX is a separate service: its code is linked at an approved release and never imported.
 
-The diagrams show the code as of 25 December 2026. Solid boxes are built and dashed ones are planned. Nothing is deployed yet. Their source is [docs/architecture/render.cjs](docs/architecture/render.cjs).
+The diagrams show the code as of 26 December 2026. Solid boxes are built and dashed ones are planned. Nothing is deployed yet. Their source is [docs/architecture/render.cjs](docs/architecture/render.cjs).
 
 <img src="docs/architecture/1-overview.png" alt="Overview: the Go service and console, the systems it protects, and ARTEX as a separate service" width="720">
 
 <details>
 <summary>Inside Defensive: from a log line to an alert, a response and a test</summary>
 
-<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 70 built-in rules. Alerts are linked into attacks and a person can block or contain. Replay, retests, coverage, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
+<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 70 built-in rules. Alerts are linked into attacks and a person can block or contain. Replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
 
 </details>
 
@@ -69,6 +69,16 @@ bin/artexxetra
 Open http://127.0.0.1:8080. There is no login yet, so keep the service on this address.
 
 To work on the console, leave `bin/artexxetra` running, run `npm run dev` in a second terminal and open the address it prints.
+
+## Measure the rules
+
+The scorecard replays labelled logs through the real parsers and built-in rules, and says what was caught, what was missed and what ordinary traffic was wrongly flagged. It uses a temporary database, so it touches nothing in `data/`.
+
+```bash
+bin/artexxetra scorecard
+```
+
+The attack traffic is a recording of ARTEX published by Splunk. The ordinary traffic is made up. The last results are in [defensive/intel/scorecard.md](defensive/intel/scorecard.md), and a test fails if a change to the rules alters them: run `go test ./internal/scorecard -update` in `defensive/` and commit the new file. To add your own recording, list it in [cases.json](defensive/internal/scorecard/testdata/cases.json), or give another directory with `-cases`.
 
 ## Collect web logs
 

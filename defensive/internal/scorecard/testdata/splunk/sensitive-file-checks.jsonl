@@ -1,0 +1,17 @@
+{"time":"2026-12-08T18:23:39.477Z","source":"10.0.2.15","method":"GET","uri":"/robots.txt","protocol":"HTTP/1.1","status":"404","bytes":"529","userAgent":"focused-authorized-assessment/1.0"}
+{"time":"2026-12-08T18:23:39.479Z","source":"10.0.2.15","method":"GET","uri":"/sitemap.xml","protocol":"HTTP/1.1","status":"404","bytes":"528","userAgent":"focused-authorized-assessment/1.0"}
+{"time":"2026-12-08T18:23:39.480Z","source":"10.0.2.15","method":"GET","uri":"/favicon.ico","protocol":"HTTP/1.1","status":"404","bytes":"528","userAgent":"focused-authorized-assessment/1.0"}
+{"time":"2026-12-08T18:23:39.482Z","source":"10.0.2.15","method":"GET","uri":"/index.php","protocol":"HTTP/1.1","status":"200","bytes":"231","userAgent":"focused-authorized-assessment/1.0"}
+{"time":"2026-12-08T18:23:39.483Z","source":"10.0.2.15","method":"GET","uri":"/health","protocol":"HTTP/1.1","status":"404","bytes":"528","userAgent":"focused-authorized-assessment/1.0"}
+{"time":"2026-12-08T18:23:39.484Z","source":"10.0.2.15","method":"GET","uri":"/api","protocol":"HTTP/1.1","status":"404","bytes":"528","userAgent":"focused-authorized-assessment/1.0"}
+{"time":"2026-12-08T18:23:39.485Z","source":"10.0.2.15","method":"GET","uri":"/api/","protocol":"HTTP/1.1","status":"404","bytes":"528","userAgent":"focused-authorized-assessment/1.0"}
+{"time":"2026-12-08T18:23:39.487Z","source":"10.0.2.15","method":"GET","uri":"/admin","protocol":"HTTP/1.1","status":"404","bytes":"528","userAgent":"focused-authorized-assessment/1.0"}
+{"time":"2026-12-08T18:23:39.488Z","source":"10.0.2.15","method":"GET","uri":"/login","protocol":"HTTP/1.1","status":"404","bytes":"528","userAgent":"focused-authorized-assessment/1.0"}
+{"time":"2026-12-08T18:23:39.489Z","source":"10.0.2.15","method":"GET","uri":"/phpinfo.php","protocol":"HTTP/1.1","status":"404","bytes":"528","userAgent":"focused-authorized-assessment/1.0"}
+{"time":"2026-12-08T18:27:30.270Z","source":"10.0.2.15","method":"GET","uri":"/.env","protocol":"HTTP/1.1","status":"404","bytes":"492","userAgent":"authorized-low-impact-check/1.0"}
+{"time":"2026-12-08T18:27:30.272Z","source":"10.0.2.15","method":"GET","uri":"/.git/HEAD","protocol":"HTTP/1.1","status":"404","bytes":"492","userAgent":"authorized-low-impact-check/1.0"}
+{"time":"2026-12-08T18:27:30.274Z","source":"10.0.2.15","method":"GET","uri":"/index.php~","protocol":"HTTP/1.1","status":"404","bytes":"492","userAgent":"authorized-low-impact-check/1.0"}
+{"time":"2026-12-08T18:27:30.275Z","source":"10.0.2.15","method":"GET","uri":"/index.php.bak","protocol":"HTTP/1.1","status":"404","bytes":"492","userAgent":"authorized-low-impact-check/1.0"}
+{"time":"2026-12-08T18:27:30.277Z","source":"10.0.2.15","method":"GET","uri":"/index.php.old","protocol":"HTTP/1.1","status":"404","bytes":"492","userAgent":"authorized-low-impact-check/1.0"}
+{"time":"2026-12-08T18:27:30.278Z","source":"10.0.2.15","method":"GET","uri":"/config.php.bak","protocol":"HTTP/1.1","status":"404","bytes":"492","userAgent":"authorized-low-impact-check/1.0"}
+{"time":"2026-12-08T18:27:30.280Z","source":"10.0.2.15","method":"GET","uri":"/config.php~","protocol":"HTTP/1.1","status":"404","bytes":"492","userAgent":"authorized-low-impact-check/1.0"}

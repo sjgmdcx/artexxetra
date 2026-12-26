@@ -92,3 +92,12 @@ func TestMarksOfOtherToolsAreDetected(t *testing.T) {
 		t.Errorf("got %+v", got)
 	}
 }
+
+func TestAMarkFollowedByMoreInTheBracketsIsDetected(t *testing.T) {
+	var tr traffic
+	tr.add(0, "192.0.2.1", "/", 200, "")
+	tr.events[0].Web.UserAgent = "Mozilla/5.0 (spa-api-recon spider)" // from Splunk's recording
+	if _, ok := marksIn(t, &tr)[markAgent]; !ok {
+		t.Error("not detected")
+	}
+}
