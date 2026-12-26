@@ -5,8 +5,11 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
+	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -27,7 +30,51 @@ func main() {
 	}
 }
 
+// makeTraps prints new decoys for -traps, and says how to lead an attacker to them.
+func makeTraps(out, help io.Writer) error {
+	traps := waf.NewTraps()
+	data, err := json.MarshalIndent(traps, "", "  ")
+	if err != nil {
+		return err
+	}
+	if _, err := fmt.Fprintf(out, "%s\n", data); err != nil {
+		return err
+	}
+	_, err = fmt.Fprintf(help, "Save this to a file that your web server does not serve, and give it with -traps.\n"+
+		"So that an attacker finds it, add either of these to your application:\n"+
+		"  to robots.txt:  Disallow: %s\n"+
+		"  to a page:      <!-- old settings: %s -->\n", traps.SettingsFile, traps.SettingsFile)
+	return err
+}
+
+// loadTraps reads the decoys, and warns where one hides a page of the application.
+func loadTraps(file string, application *url.URL) (*waf.Traps, error) {
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return nil, err
+	}
+	traps, err := waf.ReadTraps(data)
+	if err != nil {
+		return nil, err
+	}
+	client := &http.Client{Timeout: 3 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	for _, path := range []string{traps.SettingsFile, traps.SignIn} {
+		answer, err := client.Get(application.JoinPath(path).String())
+		if err != nil {
+			continue // the application may not be up yet
+		}
+		answer.Body.Close()
+		if answer.StatusCode >= 200 && answer.StatusCode < 300 {
+			slog.Warn("the application answers a decoy address, which visitors can no longer reach. Check that it is not a real page", "path", path)
+		}
+	}
+	return traps, nil
+}
+
 func run(args []string) error {
+	if len(args) == 1 && args[0] == "make-traps" {
+		return makeTraps(os.Stdout, os.Stderr)
+	}
 	flags := flag.NewFlagSet("artexxetra-waf", flag.ContinueOnError)
 	listen := flags.String("listen", ":8000", "address visitors connect to")
 	upstream := flags.String("upstream", "", "address of the application, such as http://127.0.0.1:3000")
@@ -38,6 +85,7 @@ func run(args []string) error {
 	key := flags.String("key", "", "TLS key file")
 	bodyLimit := flags.Int("body-limit", waf.DefaultBodyLimit, "bytes of a request body to inspect. -block refuses a longer one")
 	rate := flags.Int("rate", 0, "requests a minute one source may make, or 0 for no limit")
+	trapFile := flags.String("traps", "", "file of decoy addresses and a bait login, made with: artexxetra-waf make-traps")
 	cfg := waf.Config{}
 	flags.Func("unlimited", "address or network that -rate does not apply to. Repeat it for more", func(value string) error {
 		p, err := waf.ParseProxy(value)
@@ -76,6 +124,11 @@ func run(args []string) error {
 			return err
 		}
 		cfg.Extra = string(text)
+	}
+	if *trapFile != "" {
+		if cfg.Traps, err = loadTraps(*trapFile, to); err != nil {
+			return err
+		}
 	}
 	// Addresses in the log can hold secrets, so only this user may read it.
 	out, err := os.OpenFile(*logFile, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)

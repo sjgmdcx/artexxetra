@@ -122,7 +122,8 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
   const cloud = rule.match.log === "cloud";
   const db = rule.match.log === "db";
   const sensor = rule.match.log === "sensor";
-  const fixed = host || decoy || stolen || mark || cloud || db || sensor || Boolean(rule.match.flag);
+  const trap = rule.kind.startsWith("trap-");
+  const fixed = host || decoy || trap || stolen || mark || cloud || db || sensor || Boolean(rule.match.flag);
   const net = rule.match.log === "net";
   const [decoys, setDecoys] = useState(rule.decoys?.join("\n") ?? "");
   const tried = { ...rule, id: rule.id || "new", name: rule.name || "New rule", next: rule.next || "Look into it." };
@@ -274,8 +275,8 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
               </Field>
             </>
           )}
-          {(host || net || sensor || stolen || mark || cloud || rule.kind === "race" || rule.per === "account" || rule.id === "others-records" || rule.id === "walking-records") && (
-            <Field label={db ? "Database accounts or addresses to leave out, such as the nightly export" : cloud ? "Identities, addresses or networks to leave out, such as role/deploy" : stolen ? "Public paths, accounts or addresses to leave out" : mark ? "Your own scanners, as addresses or networks, or accounts to leave out" : rule.kind === "race" ? "Paths that may repeat, such as /api/events (end with * to match a start)" : net ? "Approved scanners and monitors, as addresses or networks" : sensor ? "Expected machines, destinations or domains, such as an update service" : host ? "Expected programs, files or addresses (end with * to match a start)" : "Leave out these accounts, such as support staff"}>
+          {(host || net || sensor || trap || stolen || mark || cloud || rule.kind === "race" || rule.per === "account" || rule.id === "others-records" || rule.id === "walking-records") && (
+            <Field label={db ? "Database accounts or addresses to leave out, such as the nightly export" : cloud ? "Identities, addresses or networks to leave out, such as role/deploy" : stolen ? "Public paths, accounts or addresses to leave out" : trap ? "Your backup, monitoring and scanners, as addresses or networks" : mark ? "Your own scanners, as addresses or networks, or accounts to leave out" : rule.kind === "race" ? "Paths that may repeat, such as /api/events (end with * to match a start)" : net ? "Approved scanners and monitors, as addresses or networks" : sensor ? "Expected machines, destinations or domains, such as an update service" : host ? "Expected programs, files or addresses (end with * to match a start)" : "Leave out these accounts, such as support staff"}>
               <input
                 value={exempt}
                 onChange={(e) => {

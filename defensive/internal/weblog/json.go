@@ -36,6 +36,7 @@ func parseJSON(line string) (event.Event, error) {
 		ContentType      string      `json:"contentType"`
 		Firewall         string      `json:"firewall"`
 		FirewallRules    string      `json:"firewallRules"`
+		Trap             string      `json:"trap"`
 	}
 	if err := json.Unmarshal([]byte(line), &l); err != nil {
 		return event.Event{}, errors.New("not a JSON object in the expected form")
@@ -58,6 +59,9 @@ func parseJSON(line string) (event.Event, error) {
 		ContentType: header(boundary.ReplaceAllString(l.ContentType, `$1$2*$3`))}
 	if l.Firewall == "flagged" || l.Firewall == "refused" || l.Firewall == "limited" {
 		web.Firewall, web.FirewallRules = l.Firewall, header(l.FirewallRules)
+	}
+	if l.Trap == "page" || l.Trap == "login" {
+		web.Trap = l.Trap
 	}
 	request := l.Method + " " + l.URI
 	if l.Protocol != "" {
