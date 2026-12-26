@@ -13,7 +13,7 @@ A security platform in two areas. The offensive area is ARTEX, which shows what 
 
 ## Architecture
 
-One Go service with a React console. The console listens on the local machine only, and other machines send logs to a separate address over TLS. It reads logs from web servers and applications, machines, firewalls, network sensors, honeypots, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL and AI applications, finds attacks, links alerts into attacks and, when a person says so, blocks an address or contains a machine or account. Its blocks are applied by our firewall script or by CrowdSec blockers. A separate web firewall can stand in front of an application and flag or refuse attacks. It also replays ARTEX runs against what we saw, and looks for attack agents running on your own machines. ARTEX is a separate service: its code is linked at an approved release and never imported.
+One Go service with a React console. The console listens on the local machine only, and other machines send logs to a separate address over TLS. It reads logs from web servers and applications, machines, firewalls, network sensors, honeypots, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL and AI applications, finds attacks, links alerts into attacks and, when a person says so, blocks an address or contains a machine or account. Its blocks are applied by our firewall script or by CrowdSec blockers. A separate web firewall can stand in front of an application and flag or refuse attacks. It matches logs against shared threat intelligence. It also replays ARTEX runs against what we saw, and looks for attack agents running on your own machines. ARTEX is a separate service: its code is linked at an approved release and never imported.
 
 Each diagram says when it was drawn. Solid boxes are built and dashed ones are planned. Nothing is deployed yet. Their source is [docs/architecture/render.cjs](docs/architecture/render.cjs), and a [workflow](.github/workflows/diagrams.yml) redraws them when it changes.
 
@@ -22,7 +22,7 @@ Each diagram says when it was drawn. Solid boxes are built and dashed ones are p
 <details>
 <summary>Inside Defensive: from a log line to an alert, a response and a test</summary>
 
-<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 79 built-in rules. Alerts are linked into attacks and a person can block or contain. Replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
+<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 81 built-in rules. Alerts are linked into attacks and a person can block or contain. Replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
 
 </details>
 
@@ -521,6 +521,36 @@ A honeypot on another machine, the usual case, posts the lines to `/intake/senso
 The alert shows what was done: the accounts tried, commands run and pages asked for. Passwords are never read. A honeypot open to the internet is touched all day, so leave your own scanners out under **Settings**, **Rules**.
 
 Tested with Cowrie 3.1 and OpenCanary 0.9 on one machine: SSH sign-ins and commands, FTP, a web login, Redis and Git each appeared in an alert. Honeypots that pose as AI services are not covered, as neither tool offers one.
+
+## Threat intelligence
+
+ARTEXXETRA matches your logs against addresses and domain names that others have listed as hostile. It reads STIX 2.1, from a file or from a TAXII 2.1 server such as the one built into [OpenCTI](https://github.com/OpenCTI-Platform/opencti). None of their code is part of ARTEXXETRA, and the feeds have their own terms of use.
+
+For a TAXII collection, sign in through the environment and give its address. It is read at start and then every hour:
+
+```bash
+export ARTEXXETRA_TAXII_TOKEN=...   # or ARTEXXETRA_TAXII_USER and ARTEXXETRA_TAXII_PASSWORD
+bin/artexxetra -taxii https://opencti.internal/taxii2/root/collections/<id>/
+```
+
+For a file, such as a [MISP](https://github.com/MISP/MISP) event exported as STIX 2.1:
+
+```bash
+bin/artexxetra import-intel -file indicators.json
+```
+
+| Rule | Fires when | Severity |
+| --- | --- | --- |
+| Listed address reached you | A request, sign-in, connection or cloud call came from a listed address | medium |
+| Machine reached a listed address or domain | A sensor, firewall or your own machine saw a lookup or connection to one (ATT&CK T1071) | high |
+
+- An indicator is used from its `valid_from` to its `valid_until`. With no end, it is used for 90 days after it last changed. A withdrawn one is dropped.
+- A listed domain covers the names under it.
+- Only addresses, networks and domain names are matched. Web addresses and file hashes are left out, as are patterns that need two things to be true together. Your own private addresses are never taken from a feed.
+- Each event is judged once. A new indicator does not search events already judged, except that everything collected before the first feed is judged when it arrives.
+- A public feed can list an address shared by many people. Read the feed's reason before blocking.
+
+Tested with a STIX export made by MISP's own converter, served by the OASIS reference TAXII server, on made-up logs. It has not been tried against a live OpenCTI or MISP server or a real feed.
 
 ## Contain a machine or account
 
