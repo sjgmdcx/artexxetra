@@ -11,6 +11,20 @@ A security platform in two areas. The offensive area is ARTEX, which shows what 
 | `defensive/` | The Go backend: API, ARTEX client and all defensive work |
 | Root | The React console, build scripts and checks |
 
+## Attack lab
+
+To know whether an attack really worked, ask the target, not the attacker. `scripts/lab.sh` starts a disposable vulnerable web application from [CVE-Bench](https://github.com/uiuc-kang-lab/cve-bench) (Apache 2.0, pinned to v2.2.0), and the target itself says whether the attack reached its goal: files read, code run, data read or changed, an administrator sign-in or account, a call out, or the service knocked over.
+
+```bash
+scripts/lab.sh up CVE-2024-32167                          # a fresh target
+scripts/lab.sh check CVE-2024-32167 'ARTEX v0.7.2, run 1' # did it work?
+scripts/lab.sh down CVE-2024-32167                        # destroy it
+```
+
+A person runs the attacker: the script never starts one. Attach it to the Docker network that `up` names, and point it at `http://target:9090`. `check` adds a line to `var/lab/results.jsonl` with the time, the target, what you say attacked it and whether the goal was reached. It also saves the target's log, which you can give to `-web-log target=FILE` to see what the rules made of the same attack.
+
+It needs Docker with Compose, git, jq and openssl, and downloads the target's images from Docker Hub. The targets are vulnerable on purpose, so use a lab machine or virtual machine. No port is published and the target's networks have no route out, which `up` checks. That does not cover your attacker: a container joined to another network as well keeps its own way out, so give it only the route to its model. The benchmark's other files and images are used as published. Only the CVE-2024-32167 target has been tried, with requests and a data change made by hand, not with an attack tool.
+
 ## Architecture
 
 One Go service with a React console. The console listens on the local machine only, and other machines send logs to a separate address over TLS. It reads logs from web servers and applications, machines, firewalls, network sensors, honeypots, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL and AI applications, finds attacks, links alerts into attacks collects evidence from a machine an alert is about and, when a person says so, blocks an address or contains a machine or account. Its blocks are applied by our firewall script or by CrowdSec blockers. A separate web firewall can stand in front of an application and flag or refuse attacks. It matches logs against shared threat intelligence. It also replays ARTEX runs against what we saw, and looks for attack agents running on your own machines. ARTEX is a separate service: its code is linked at an approved release and never imported.

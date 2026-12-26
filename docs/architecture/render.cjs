@@ -89,7 +89,7 @@ const pages = {
       row(arrow("attack", "up"), arrow("tests, in a lab", "down", true)) +
       row(
         box("Real attackers", "Who may be running ARTEX or a changed copy of it"),
-        box("Lab targets", "Systems we own, sending logs to Defensive", "plan"),
+        box("Attack lab", "Disposable CVE-Bench targets that say whether an attack worked. A person runs the attacker"),
       ) +
       gap +
       box("GitHub", "Code, workflows, the issue backlog and the project board. See diagram 3."),
