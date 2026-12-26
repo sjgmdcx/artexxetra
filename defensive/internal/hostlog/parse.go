@@ -37,7 +37,12 @@ type line struct {
 // speak for itself. Errors never quote the line, which may hold secrets.
 func Parse(text string) (event.Event, error) {
 	var l line
-	if err := json.Unmarshal([]byte(text), &l); err != nil {
+	var t tetragonLine
+	if err := json.Unmarshal([]byte(text), &t); err == nil && (t.Exec != nil || t.Kprobe != nil) {
+		if l, err = t.translate(); err != nil {
+			return event.Event{}, err
+		}
+	} else if err := json.Unmarshal([]byte(text), &l); err != nil {
 		return event.Event{}, errors.New("not a JSON object")
 	}
 	at, err := time.Parse(time.RFC3339, l.Time)

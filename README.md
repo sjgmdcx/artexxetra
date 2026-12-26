@@ -245,6 +245,22 @@ bin/artexxetra -host-log web1=/var/log/web1-events.jsonl -serves web1=shop.examp
 
 `-serves` says which sites a machine runs, so that what a program did can be matched to the web request before it. Anything that writes the lines above, from eBPF or Sysmon for Linux for example, works in place of the collector.
 
+### Tetragon in place of the collector
+
+[Tetragon](https://github.com/cilium/tetragon) (Apache 2.0) watches the kernel itself, so it needs no auditd. ARTEXXETRA reads its export file as it is, with `-host-log` or one posted to `/intake/host`. It runs as its own service, and none of its code is part of ARTEXXETRA.
+
+[Install it](https://tetragon.io/docs/installation/), put [our two policies](scripts/tetragon) in `/etc/tetragon/tetragon.tp.d/`, set your web roots in `files.yaml`, and restart it. Then, on the same machine:
+
+```bash
+bin/artexxetra -host-log web1=/var/log/tetragon/tetragon.log -serves web1=shop.example
+```
+
+The service must be able to read that file, which holds command lines with any secrets still in them. ARTEXXETRA masks what it stores. Keep Tetragon's gRPC server on its local socket, the packaged setting, as anyone who can reach it can change what is watched.
+
+It reports programs that start, TCP connections a program opens, and writes. It does not see DNS lookups, UDP, or a file moved into a watched directory, which the collector does. ARTEXXETRA does not use Tetragon to kill processes.
+
+Tested with Tetragon 1.8.0 on a test machine with an Ubuntu 6.8 kernel and made-up activity: a shell started by a program posing as a web server, a script it wrote, reading the password file and a new SSH key each raised their alert. It has not run on a busy server, where the event volume and cost are not known. It needs a kernel with BTF and kprobe events.
+
 ### DNS lookups
 
 A server can be made to report to an attacker through a name lookup alone, which the collector does not see. Run dnsmasq as the machine's resolver, turn on `log-queries` and `log-facility=/var/log/dnsmasq.log`, and give the service the file, with the same machine name:
