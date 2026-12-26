@@ -3,6 +3,7 @@ package detect
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"slices"
@@ -21,6 +22,7 @@ const (
 
 // Run checks new events until ctx ends.
 func Run(ctx context.Context, s *store.Store, sites Sites) {
+	running = time.Now()
 	for {
 		if err := Check(ctx, s, sites); err != nil && ctx.Err() == nil {
 			slog.Error("could not check new events for attacks", "error", err)
@@ -41,22 +43,36 @@ func Check(ctx context.Context, s *store.Store, sites Sites) error {
 	if err != nil {
 		return err
 	}
-	for _, rule := range rules {
-		if !rule.Enabled {
-			continue
-		}
-		switch {
-		case queryRules[rule.Kind] != nil:
-			err = queryRules[rule.Kind](ctx, s, rule)
-		case rule.onHost():
-			err = checkHost(ctx, s, rule, sites)
-		case rule.Kind == KindPaths:
-			err = checkPaths(ctx, s, rule)
-		default:
-			err = checkCount(ctx, s, rule)
-		}
-		if err != nil {
-			return fmt.Errorf("rule %s: %w", rule.ID, err)
+	before, err := s.RuleFailures(ctx)
+	if err != nil {
+		return err
+	}
+	failing := map[string]bool{}
+	for _, f := range before {
+		failing[f.Rule] = true
+	}
+	// A rule that fails must not stop the others, or the alerts they raise. The
+	// health rules run last, to see what failed this time.
+	var failed []error
+	for _, health := range []bool{false, true} {
+		for _, rule := range rules {
+			if !rule.Enabled || rule.isHealth() != health {
+				continue
+			}
+			err := run(ctx, s, rule, sites)
+			switch {
+			case ctx.Err() != nil:
+				return ctx.Err()
+			case err != nil:
+				failed = append(failed, fmt.Errorf("rule %s: %w", rule.ID, err))
+				if err := s.SetRuleFailure(ctx, rule.ID, err.Error()); err != nil {
+					failed = append(failed, err)
+				}
+			case failing[rule.ID]:
+				if err := s.SetRuleFailure(ctx, rule.ID, ""); err != nil {
+					failed = append(failed, err)
+				}
+			}
 		}
 	}
 	severity := map[string]int{}
@@ -64,9 +80,27 @@ func Check(ctx context.Context, s *store.Store, sites Sites) error {
 		severity[rule.ID] = slices.Index(Severities, rule.Severity)
 	}
 	if err := s.GroupAlerts(ctx, severity); err != nil {
-		return fmt.Errorf("group alerts: %w", err)
+		failed = append(failed, fmt.Errorf("group alerts: %w", err))
 	}
-	return nil
+	return errors.Join(failed...)
+}
+
+// run runs one rule, and turns a crash in it into an error.
+func run(ctx context.Context, s *store.Store, rule Rule, sites Sites) (err error) {
+	defer func() {
+		if crash := recover(); crash != nil {
+			err = fmt.Errorf("it crashed: %v", crash)
+		}
+	}()
+	switch {
+	case queryRules[rule.Kind] != nil:
+		return queryRules[rule.Kind](ctx, s, rule)
+	case rule.onHost():
+		return checkHost(ctx, s, rule, sites)
+	case rule.Kind == KindPaths:
+		return checkPaths(ctx, s, rule)
+	}
+	return checkCount(ctx, s, rule)
 }
 
 func checkPaths(ctx context.Context, s *store.Store, rule Rule) error {

@@ -14,7 +14,7 @@ import (
 )
 
 var (
-	errOther = errors.New("not a sign-in line from sshd")
+	errOther = event.LeftOut("not a sign-in line from sshd")
 	// The program tag comes after the machine's name and, on some systems, a
 	// priority. Anything earlier in the line could be forged by another program.
 	tag = regexp.MustCompile(`^\S+ (?:[a-z0-9]+\.[a-z]+ )?sshd(?:-session|-auth)?(?:\[[0-9]+\])?: (.*)$`)

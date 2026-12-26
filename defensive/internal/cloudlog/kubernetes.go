@@ -103,14 +103,14 @@ func ParseKubernetes(text string) (event.Event, error) {
 		!strings.HasPrefix(user, "system:serviceaccount:")
 	switch {
 	case k.Stage != "ResponseComplete" && !(long && k.Stage == "ResponseStarted"):
-		return event.Event{}, errors.New("left out: not the end of a request")
+		return event.Event{}, event.LeftOut("left out: not the end of a request")
 	case k.Verb == "watch" || k.Object.Resource == "leases" || k.Object.Resource == "events":
-		return event.Event{}, errors.New("left out: routine traffic")
+		return event.Event{}, event.LeftOut("left out: routine traffic")
 	}
 	if resource == "" {
 		path, _, _ := strings.Cut(k.URI, "?")
 		if slices.ContainsFunc(publicPaths, func(p string) bool { return path == p || strings.HasPrefix(path, p+"/") }) {
-			return event.Event{}, errors.New("left out: a public path")
+			return event.Event{}, event.LeftOut("left out: a public path")
 		}
 		resource = path
 	}

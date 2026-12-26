@@ -24,7 +24,7 @@ var (
 	// dnsmasq's own log file has no machine name, and the system log does.
 	query = regexp.MustCompile(`^(?:[^\s:]+ (?:[a-z0-9]+\.[a-z]+ )?)?dnsmasq(?:\[[0-9]+\])?: (?:[0-9]+ \S+ )?query\[([A-Z0-9]+)\] (\S+) from (\S+)$`)
 
-	errOther = errors.New("not a lookup by this machine")
+	errOther = event.LeftOut("not a lookup by this machine")
 )
 
 // Parse reads one line, such as

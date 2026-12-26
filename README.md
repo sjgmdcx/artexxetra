@@ -36,7 +36,7 @@ Each diagram says when it was drawn. Solid boxes are built and dashed ones are p
 <details>
 <summary>Inside Defensive: from a log line to an alert, a response and a test</summary>
 
-<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 87 built-in rules. Alerts are linked into attacks and a person can block or contain. Replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
+<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 90 built-in rules. Alerts are linked into attacks and a person can block or contain. Replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
 
 </details>
 
@@ -336,6 +336,18 @@ artexxetra-collect -find-agents
 ```
 
 It reads running programs, open ports and a few known files, changes nothing, and prints each find with how sure it is. A port alone is `low`, as other software uses 8787 and 8888 too. Every one of these names can be changed, so finding nothing does not show there is nothing. Linux only. Tested on made-up data, not against the running tools.
+
+## Watch the pipeline itself
+
+A quiet console means nothing if logs have stopped arriving. Three rules watch ARTEXXETRA itself, and their alerts go out like any other:
+
+- **Log has stopped arriving**: nothing for 6 hours from a log that was sending. Change the window on the rule, or leave out a quiet log, such as a honeypot, by its file name or site. After a restart each log gets the whole window again.
+- **Much of a log cannot be read**: 10% or more of the last lines, out of at least 20, could not be read. Lines a parser reads and has no use for, such as most of a system log, don't count.
+- **Detection rule is failing**: a rule stopped with an error or crashed. The others carry on, and the failed rule retries from where it got to.
+
+**Log sources** shows when each log last arrived and how old its newest event was then, and how long alerts and blocks took in the last day: from the event that set off a rule to the alert, and from a block to a machine confirming it (with `artexxetra-enforce` only). Loading an old log counts its age as delay.
+
+A log that has never sent anything is not noticed, and nor is ARTEXXETRA itself being down. Watch the service from outside.
 
 ## Search the events
 

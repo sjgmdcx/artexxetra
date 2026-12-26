@@ -78,7 +78,7 @@ type record struct {
 	Properties *record `json:"properties"`
 }
 
-var leftOut = errors.New("left out: not a record the rules use")
+var leftOut = event.LeftOut("left out: not a record the rules use")
 
 // Parse reads one record. The caller sets the event's Host to the tenant. A
 // record that no rule would use is returned as an error, so it is counted as
@@ -114,7 +114,7 @@ func signIn(r record) (event.Event, error) {
 	}
 	e, err := build(r.Created, r.User, r.Address, app)
 	if err == nil && !e.Source.IsValid() {
-		return event.Event{}, errors.New("left out: a sign-in with no address")
+		return event.Event{}, event.LeftOut("left out: a sign-in with no address")
 	}
 	return e, err
 }
@@ -190,7 +190,7 @@ func build(when, account, address string, app *event.App) (event.Event, error) {
 		return event.Event{}, errors.New("the time must look like 2026-12-24T19:13:12Z")
 	}
 	if account == "" {
-		return event.Event{}, errors.New("left out: no account")
+		return event.Event{}, event.LeftOut("left out: no account")
 	}
 	e := event.Event{Time: at.UTC(), Kind: event.KindApp, User: clean(strings.ToLower(account)), App: app}
 	if a, err := netip.ParseAddr(address); err == nil && !a.IsLoopback() {

@@ -31,7 +31,7 @@ type line struct {
 }
 
 var (
-	errOther = errors.New("not a pgAudit entry")
+	errOther = event.LeftOut("not a pgAudit entry")
 	// A ransom note says what was done to the data and how to pay or make
 	// contact, or plainly asks for coins. Either half alone is ordinary text.
 	lost   = regexp.MustCompile(`(?is)(your\s+(data(base)?s?|files|tables)\b.{0,80}?\b(encrypted|deleted|dropped|downloaded|dumped|stolen|leaked|backed[\s-]?up|copied)|(recover|restore|get\s+back)\s+your\s+(lost\s+)?(data|database|files))`)

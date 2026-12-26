@@ -1,4 +1,5 @@
 import { AppEvents, HostEvents, Logs, type Log } from "../areas/Activity";
+import { Health } from "../areas/Health";
 import { useApi } from "../useApi";
 
 type WebEvent = { id: number; time: string; source: string; host: string; web?: { method: string; path: string; status: number } };
@@ -60,6 +61,7 @@ export function LogSources() {
     <>
       <h1>Log sources</h1>
       <Logs />
+      <Health />
     </>
   );
 }

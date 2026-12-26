@@ -116,6 +116,8 @@ func (f *Follower) read(ctx context.Context) error {
 	for {
 		next := f.log
 		var events []event.Event
+		var newest time.Time
+		unreadable := 0
 		done := false
 		for !done && len(events) < batchSize {
 			line, size, err := readLine(lines)
@@ -130,10 +132,16 @@ func (f *Follower) read(ctx context.Context) error {
 			e, err := f.Parse(line)
 			if err != nil {
 				next.Skipped++
+				if !errors.Is(err, event.ErrLeftOut) {
+					unreadable++
+				}
 				continue
 			}
 			e.Host = next.Host
 			next.Stored++
+			if e.Time.After(newest) {
+				newest = e.Time
+			}
 			events = append(events, e)
 		}
 		if next.Offset == f.log.Offset {
@@ -147,6 +155,10 @@ func (f *Follower) read(ctx context.Context) error {
 		}
 		if err := f.store.Add(ctx, events, next); err != nil {
 			return err
+		}
+		lines := int(next.Stored + next.Skipped - f.log.Stored - f.log.Skipped)
+		if err := f.store.Arrived(ctx, next.File, lines, unreadable, newest); err != nil {
+			slog.Warn("could not record when a log arrived", "file", next.File, "error", err)
 		}
 		f.log = next
 		if done {

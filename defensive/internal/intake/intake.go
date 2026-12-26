@@ -12,6 +12,7 @@ import (
 	"net/netip"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/sjgmdcx/artexxetra/defensive/internal/adlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/applog"
@@ -158,7 +159,8 @@ func (cfg Config) receive(w http.ResponseWriter, r *http.Request, from, host str
 	lines := bufio.NewScanner(http.MaxBytesReader(w, r.Body, maxBody))
 	lines.Buffer(make([]byte, 4096), maxLine)
 	var events []event.Event
-	skipped, problem := 0, ""
+	skipped, unreadable, problem := 0, 0, ""
+	var newest time.Time
 	for lines.Scan() {
 		text := strings.TrimSpace(lines.Text())
 		if text == "" {
@@ -167,10 +169,16 @@ func (cfg Config) receive(w http.ResponseWriter, r *http.Request, from, host str
 		e, err := parse(text)
 		if err != nil {
 			skipped++
+			if !errors.Is(err, event.ErrLeftOut) {
+				unreadable++
+			}
 			problem = err.Error()
 			continue
 		}
 		e.Host = host
+		if e.Time.After(newest) {
+			newest = e.Time
+		}
 		events = append(events, e)
 	}
 	if err := lines.Err(); err != nil {
@@ -189,6 +197,10 @@ func (cfg Config) receive(w http.ResponseWriter, r *http.Request, from, host str
 		slog.Error("could not store received logs", "from", from, "error", err)
 		refuse(w, http.StatusInternalServerError, "try again later")
 		return
+	}
+	// The events are kept, so a failure here must not make the sender repeat them.
+	if err := cfg.Store.Arrived(r.Context(), from, len(events)+skipped, unreadable, newest); err != nil {
+		slog.Warn("could not record when a log arrived", "from", from, "error", err)
 	}
 	answer(w, http.StatusOK, map[string]any{"stored": len(events), "skipped": skipped, "problem": problem})
 }
