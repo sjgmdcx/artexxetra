@@ -17,13 +17,20 @@ func (cfg Config) blocks(w http.ResponseWriter, r *http.Request) {
 		serverError(w, err)
 		return
 	}
+	reports, err := cfg.Store.BlockReports(r.Context(), blocks)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
 	type shown struct {
 		store.Block
 		Active bool `json:"active"`
+		// Machines is what each machine says it did about it.
+		Machines []store.BlockReport `json:"machines,omitempty"`
 	}
 	out := make([]shown, len(blocks))
 	for i, b := range blocks {
-		out[i] = shown{b, b.Active(time.Now())}
+		out[i] = shown{b, b.Active(time.Now()), reports[b.ID]}
 	}
 	writeJSON(w, http.StatusOK, out)
 }

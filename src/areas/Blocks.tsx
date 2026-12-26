@@ -3,7 +3,47 @@ import { post } from "../api";
 import { useApi } from "../useApi";
 import { Contain } from "./Contain";
 
-type Block = { id: number; source: string; reason: string; created: string; until: string; lifted?: string; active: boolean; challenge?: boolean };
+type Report = { machine: string; state: "applied" | "failed" | "removed"; detail?: string; ended: number; at: string };
+
+type Block = {
+  id: number;
+  source: string;
+  reason: string;
+  created: string;
+  until: string;
+  lifted?: string;
+  active: boolean;
+  challenge?: boolean;
+  machines?: Report[];
+};
+
+// artexxetra-enforce reports every few seconds, so a minute of silence means it
+// has stopped and can no longer vouch for the block.
+const fresh = (r: Report) => Date.now() - new Date(r.at).getTime() < 60_000;
+
+function says(r: Report, active: boolean) {
+  const closed = r.ended === 0 ? "" : `, ${r.ended === 1 ? "1 connection" : `${r.ended} connections`} closed`;
+  const last = `last heard ${new Date(r.at).toLocaleString()}`;
+  if (r.state === "removed") return active ? `Not applied on ${r.machine}` : `Removed from ${r.machine}${closed}`;
+  if (r.state === "failed") return `Failed on ${r.machine}${closed}`;
+  if (!active) return `Removal not confirmed by ${r.machine}, ${last}`;
+  return fresh(r) ? `Applied on ${r.machine}${closed}` : `Was applied on ${r.machine}${closed}, ${last}`;
+}
+
+/** What each machine has confirmed. Nothing counts as applied until one says so. */
+function Machines({ block }: { block: Block }) {
+  if (block.challenge) return null;
+  if (!block.machines) return block.active ? <p className="muted">Not yet confirmed by any machine.</p> : null;
+  return (
+    <>
+      {block.machines.map((r) => (
+        <p key={r.machine} className={r.state === "failed" || r.detail ? "warning" : "muted"}>
+          {says(r, block.active)}. {r.detail}
+        </p>
+      ))}
+    </>
+  );
+}
 
 type Check = {
   source: string;
@@ -45,7 +85,7 @@ export function Blocks() {
           : "Blocks"}
       </h1>
       <p className="muted">
-        A block takes effect on the machines that run apply-blocks.sh or a CrowdSec blocker. A challenge needs a blocker that can show one.
+        A block takes effect on the machines that run artexxetra-enforce, apply-blocks.sh or a CrowdSec blocker. Only artexxetra-enforce confirms it. A challenge needs a blocker that can show one.
       </p>
       {failed && <p>The ARTEXXETRA service did not answer. Check that it is running.</p>}
       {blocks && (
@@ -57,6 +97,7 @@ export function Blocks() {
               <li key={b.id} className="row">
                 <span className="long">
                   <b className="mono">{b.source}</b> {b.challenge ? "challenged " : ""}until {new Date(b.until).toLocaleString()}. {b.reason}
+                  <Machines block={b} />
                 </span>
                 <button type="button" className="button quiet" onClick={() => lift(b.id)}>
                   {b.challenge ? "End challenge" : "Unblock"}
@@ -78,6 +119,7 @@ export function Blocks() {
                         : `${b.challenge ? "challenge " : ""}ended ${new Date(b.until).toLocaleString()}`}
                       . {b.reason}
                     </p>
+                    <Machines block={b} />
                   </li>
                 ))}
               </ul>

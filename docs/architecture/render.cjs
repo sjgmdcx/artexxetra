@@ -123,7 +123,7 @@ const pages = {
       arrow("a person decides") +
       box("Respond", "Block or challenge a source, isolate a machine or lock an account. Recorded, and can be undone.", "blue") +
       arrow("blocks, over TLS with a key per blocker") +
-      box("Enforced by", "Our firewall script, or CrowdSec blockers. The web firewall refuses attacks by itself when started with <code>-block</code>, and limits request rates with <code>-rate</code>.", "blue") +
+      box("Enforced by", "Our enforcement agent, which confirms each block and closes its connections, our firewall script, or CrowdSec blockers. The web firewall refuses attacks by itself when started with <code>-block</code>, and limits request rates with <code>-rate</code>.", "blue") +
       gap +
       zone("Test our defences", stack(
         box("Replay", "Scores each step of an imported ARTEX run", "blue"),
