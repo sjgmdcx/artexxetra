@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"regexp"
 	"time"
 )
@@ -143,8 +144,9 @@ func (s *Store) AskEvidence(ctx context.Context, alert int64, machine string) (b
 	if err != nil {
 		return false, err
 	}
-	_, err = s.db.ExecContext(ctx, `INSERT INTO evidence (alert, machine, asked, paths) SELECT ?, ?, ?, ?
-		WHERE NOT EXISTS (SELECT 1 FROM evidence WHERE alert = ? AND machine = ? AND collected = 0)`,
+	_, err = s.acted(ctx, "asked for evidence", fmt.Sprintf("about alert %d", alert), `INSERT INTO evidence (alert, machine, asked, paths) SELECT ?, ?, ?, ?
+		WHERE NOT EXISTS (SELECT 1 FROM evidence WHERE alert = ? AND machine = ? AND collected = 0)
+		RETURNING machine`,
 		alert, machine, time.Now().UnixMicro(), string(text), alert, machine)
 	return true, err
 }

@@ -36,7 +36,7 @@ Each diagram says when it was drawn. Solid boxes are built and dashed ones are p
 <details>
 <summary>Inside Defensive: from a log line to an alert, a response and a test</summary>
 
-<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 90 built-in rules. Alerts are linked into attacks and a person can block or contain. Replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
+<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 91 built-in rules. Alerts are linked into attacks and a person can block or contain. Replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
 
 </details>
 
@@ -348,6 +348,21 @@ A quiet console means nothing if logs have stopped arriving. Three rules watch A
 **Log sources** shows when each log last arrived and how old its newest event was then, and how long alerts and blocks took in the last day: from the event that set off a rule to the alert, and from a block to a machine confirming it (with `artexxetra-enforce` only). Loading an old log counts its age as delay.
 
 A log that has never sent anything is not noticed, and nor is ARTEXXETRA itself being down. Watch the service from outside.
+
+## Record of actions
+
+**Settings, Logs** lists what was blocked, challenged, contained, approved, closed, lifted and changed, and which machines said they applied or removed a block. It also shows tokens and keys given out and saved rules. Each entry is written in the same database step as the action itself.
+
+Each entry carries a hash of itself and the one before, keyed with `data/trail.key`. Changing, removing or inserting an entry breaks the chain. The console says so, and the rule **Record of actions has been altered** raises an alert within 5 minutes.
+
+```bash
+bin/artexxetra trail                     # check it, and print the latest
+bin/artexxetra trail -seen 41:9f2c...    # and check that an entry noted earlier is still there
+```
+
+It shows alteration, it does not prevent it. Someone who holds both the database and the key can rewrite the whole record. Cutting entries off the end and resetting the database's count is only caught against a hash kept elsewhere. The service logs each entry's hash, so send its log to another machine. Keep a copy of `trail.key` with your backups.
+
+The console has no sign-in, so it cannot name the person. A machine using `apply-blocks.sh`, `apply-containment.sh` or a CrowdSec blocker does not report back, and blocks that run out by themselves add no entry: their length is in the entry that made them.
 
 ## Search the events
 

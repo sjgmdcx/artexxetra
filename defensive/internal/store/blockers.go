@@ -24,13 +24,13 @@ type Blocker struct {
 func (s *Store) AddBlocker(ctx context.Context, name string) (string, error) {
 	key := rand.Text() // too long to guess, so a plain hash is enough
 	sum := sha256.Sum256([]byte(key))
-	_, err := s.db.ExecContext(ctx, "INSERT OR REPLACE INTO blockers (name, key, asked) VALUES (?, ?, 0)", name, sum[:])
+	_, err := s.acted(ctx, "gave a blocker a key", "", "INSERT OR REPLACE INTO blockers (name, key, asked) VALUES (?, ?, 0) RETURNING name", name, sum[:])
 	return key, err
 }
 
 // RemoveBlocker stops a program reading the blocks. It reports whether there was one.
 func (s *Store) RemoveBlocker(ctx context.Context, name string) (bool, error) {
-	return s.changed(ctx, "DELETE FROM blockers WHERE name = ?", name)
+	return s.acted(ctx, "removed a blocker", "", "DELETE FROM blockers WHERE name = ? RETURNING name", name)
 }
 
 // Blocker returns the one a key belongs to, and false when it is nobody's.

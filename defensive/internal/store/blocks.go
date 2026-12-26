@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"net/netip"
 	"time"
 )
@@ -26,7 +27,7 @@ func (b Block) Active(at time.Time) bool { return b.Lifted == nil && at.Before(b
 // AddBlock records a block, and ends a challenge of the source, which it
 // replaces. It reports false when the source is already blocked.
 func (s *Store) AddBlock(ctx context.Context, source, reason string, length time.Duration) (bool, error) {
-	_, err := s.db.ExecContext(ctx, "UPDATE blocks SET lifted = ?1 WHERE source = ?2 AND challenge = 1 AND lifted IS NULL AND until > ?1",
+	_, err := s.acted(ctx, "ended challenge", "to block it", "UPDATE blocks SET lifted = ?1 WHERE source = ?2 AND challenge = 1 AND lifted IS NULL AND until > ?1 RETURNING source",
 		time.Now().UnixMicro(), source)
 	if err != nil {
 		return false, err
@@ -42,15 +43,20 @@ func (s *Store) AddChallenge(ctx context.Context, source, reason string, length 
 
 func (s *Store) addBlock(ctx context.Context, source, reason string, length time.Duration, challenge bool) (bool, error) {
 	now := time.Now()
-	return s.changed(ctx, `INSERT INTO blocks (source, reason, created, until, challenge)
-		SELECT ?1, ?2, ?3, ?4, ?5 WHERE NOT EXISTS (SELECT 1 FROM blocks WHERE source = ?1 AND lifted IS NULL AND until > ?3)`,
+	action := "blocked"
+	if challenge {
+		action = "challenged"
+	}
+	return s.acted(ctx, action, fmt.Sprintf("for %s: %s", length, reason), `INSERT INTO blocks (source, reason, created, until, challenge)
+		SELECT ?1, ?2, ?3, ?4, ?5 WHERE NOT EXISTS (SELECT 1 FROM blocks WHERE source = ?1 AND lifted IS NULL AND until > ?3)
+		RETURNING source`,
 		source, reason, now.UnixMicro(), now.Add(length).UnixMicro(), challenge)
 }
 
 // LiftBlock undoes a block that is in force. It reports whether there was one.
 func (s *Store) LiftBlock(ctx context.Context, id int64) (bool, error) {
 	now := time.Now().UnixMicro()
-	return s.changed(ctx, "UPDATE blocks SET lifted = ?1 WHERE id = ?2 AND lifted IS NULL AND until > ?1", now, id)
+	return s.acted(ctx, "lifted block", fmt.Sprintf("block %d", id), "UPDATE blocks SET lifted = ?1 WHERE id = ?2 AND lifted IS NULL AND until > ?1 RETURNING source", now, id)
 }
 
 // Blocks returns those in force, then the latest others up to limit in all.

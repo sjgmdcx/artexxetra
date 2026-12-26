@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"time"
 )
 
@@ -30,15 +31,16 @@ func (c Containment) Active(at time.Time) bool { return c.Lifted == nil && at.Be
 // Contain records a containment. It reports false when one is already in force.
 func (s *Store) Contain(ctx context.Context, c Containment, length time.Duration) (bool, error) {
 	now := time.Now()
-	return s.changed(ctx, `INSERT INTO containments (kind, machine, account, reason, created, until)
+	return s.acted(ctx, "contained", fmt.Sprintf("for %s: %s", length, c.Reason), `INSERT INTO containments (kind, machine, account, reason, created, until)
 		SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE NOT EXISTS (SELECT 1 FROM containments
-			WHERE kind = ?1 AND machine = ?2 AND account = ?3 AND lifted IS NULL AND until > ?5)`,
+			WHERE kind = ?1 AND machine = ?2 AND account = ?3 AND lifted IS NULL AND until > ?5)
+		RETURNING kind || ' ' || machine || ' ' || account`,
 		c.Kind, c.Machine, c.Account, c.Reason, now.UnixMicro(), now.Add(length).UnixMicro())
 }
 
 // Release undoes a containment that is in force. It reports whether there was one.
 func (s *Store) Release(ctx context.Context, id int64) (bool, error) {
-	return s.changed(ctx, "UPDATE containments SET lifted = ?1 WHERE id = ?2 AND lifted IS NULL AND until > ?1", time.Now().UnixMicro(), id)
+	return s.acted(ctx, "released", fmt.Sprintf("containment %d", id), "UPDATE containments SET lifted = ?1 WHERE id = ?2 AND lifted IS NULL AND until > ?1 RETURNING kind || ' ' || machine || ' ' || account", time.Now().UnixMicro(), id)
 }
 
 // Containments returns those in force, then the latest others, up to limit.

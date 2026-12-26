@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -31,7 +30,7 @@ func blocker(command string, args []string) error {
 	}
 	defer db.Close()
 
-	ctx, name := context.Background(), flags.Arg(0)
+	ctx, name := commandLine(), flags.Arg(0)
 	switch command {
 	case "blockers":
 		all, err := db.Blockers(ctx)

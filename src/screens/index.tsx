@@ -8,6 +8,7 @@ import { HeldCalls } from "../areas/HeldCalls";
 import { Notifications } from "../areas/Notifications";
 import { Replay } from "../areas/Replay";
 import { Rules } from "../areas/Rules";
+import { Trail } from "../areas/Trail";
 import type { Screen } from "../shell/nav";
 import { LogSources, ProtectedAssets, Requests } from "./defensive";
 import { Matched } from "./Matched";
@@ -36,6 +37,7 @@ const pages: Record<string, ComponentType> = {
   "/defensive/fixes": Fixes,
   "/settings/rules/defensive": Rules,
   "/settings/notifications/defensive": Notifications,
+  "/settings/logs/defensive": Trail,
 };
 
 export function Page({ screen }: { screen: Screen }) {

@@ -149,13 +149,13 @@ func (s *Store) alerts(ctx context.Context, query string, args ...any) ([]Alert,
 
 // CloseAlert closes an open alert with a reason. It reports whether there was one.
 func (s *Store) CloseAlert(ctx context.Context, id int64, reason string) (bool, error) {
-	return s.changed(ctx, "UPDATE alerts SET closed = ?, through = last, reason = ? WHERE id = ? AND closed IS NULL",
+	return s.acted(ctx, "closed alert", reason, "UPDATE alerts SET closed = ?, through = last, reason = ? WHERE id = ? AND closed IS NULL RETURNING 'alert ' || id || ' from ' || source",
 		time.Now().UnixMicro(), reason, id)
 }
 
 // ReopenAlert opens a closed alert again. It reports whether there was one.
 func (s *Store) ReopenAlert(ctx context.Context, id int64) (bool, error) {
-	return s.changed(ctx, "UPDATE alerts SET closed = NULL, through = NULL, reason = '' WHERE id = ? AND closed IS NOT NULL", id)
+	return s.acted(ctx, "reopened alert", "", "UPDATE alerts SET closed = NULL, through = NULL, reason = '' WHERE id = ? AND closed IS NOT NULL RETURNING 'alert ' || id || ' from ' || source", id)
 }
 
 func (s *Store) changed(ctx context.Context, query string, args ...any) (bool, error) {

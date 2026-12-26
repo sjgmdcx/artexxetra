@@ -109,7 +109,7 @@ export const configuration: Config[] = [
 
 export const platform: Config[] = [
   config("general", "General", "cog", ["none", "Limits for the attack engine."], ["none", "How long data is kept. Today events are deleted after 30 days unless -keep says otherwise.", 186]),
-  config("logs", "Logs", "log", ["none", "The engine's own log."], ["none", "Sign-ins, approvals, blocks and setting changes, with who did each.", 166]),
+  config("logs", "Logs", "log", ["none", "The engine's own log."], ["live", "Approvals, blocks and setting changes, with what did each."]),
 ];
 
 export type Place = { area: Area; side: Side; screen: Screen; config?: Config };
