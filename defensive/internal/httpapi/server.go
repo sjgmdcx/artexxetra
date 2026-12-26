@@ -70,6 +70,8 @@ func New(cfg Config) http.Handler {
 	mux.HandleFunc("GET /api/alerts", cfg.alerts)
 	mux.HandleFunc("POST /api/alerts/{id}/close", cfg.closeAlert)
 	mux.HandleFunc("POST /api/alerts/{id}/reopen", cfg.reopenAlert)
+	mux.HandleFunc("GET /api/alerts/{id}/evidence", cfg.evidence)
+	mux.HandleFunc("POST /api/alerts/{id}/evidence", cfg.askEvidence)
 	mux.HandleFunc("GET /api/stories", cfg.stories)
 	mux.HandleFunc("POST /api/alerts/{id}/apart", cfg.setApart)
 	mux.HandleFunc("GET /api/rules", cfg.rules)
