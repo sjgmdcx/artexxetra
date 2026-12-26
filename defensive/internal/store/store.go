@@ -245,6 +245,17 @@ var migrations = []string{
 		found     TEXT NOT NULL DEFAULT ''
 	);
 	CREATE INDEX evidence_alert ON evidence (alert, machine);`,
+	`CREATE TABLE mcp_servers (server TEXT PRIMARY KEY, first INTEGER NOT NULL);
+	CREATE TABLE mcp_tools (server TEXT NOT NULL, name TEXT NOT NULL, hash TEXT NOT NULL, PRIMARY KEY (server, name));
+	CREATE TABLE mcp_findings (
+		id     INTEGER PRIMARY KEY AUTOINCREMENT,
+		rule   TEXT NOT NULL,
+		server TEXT NOT NULL,
+		key    TEXT NOT NULL,
+		detail TEXT NOT NULL,
+		at     INTEGER NOT NULL,
+		UNIQUE (rule, server, key)
+	);`,
 }
 
 // Store is safe for use by several goroutines, and by several processes.

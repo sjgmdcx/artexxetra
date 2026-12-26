@@ -58,6 +58,8 @@ func main() {
 			do = func() error { return blocker(os.Args[1], os.Args[2:]) }
 		case "scorecard":
 			do = func() error { return score(os.Args[2:]) }
+		case "scan-mcp":
+			do = func() error { return scanMCP(os.Args[2:]) }
 		case "import-intel":
 			do = func() error { return importIntel(os.Args[2:]) }
 		case "make-decoy":
