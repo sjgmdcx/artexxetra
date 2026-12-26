@@ -108,3 +108,16 @@ func TestAnExpectedDestinationIsLeftAlone(t *testing.T) {
 		t.Errorf("got %v", got)
 	}
 }
+
+func TestATouchOnAHoneypot(t *testing.T) {
+	var events []event.Event
+	for i, note := range []string{"connected", "tried to sign in as root", "ran id"} {
+		events = append(events, sense(time.Duration(i)*time.Second, "192.0.2.9", event.Honeypot, "10.0.0.20", 2222, "", note))
+	}
+	events = append(events, sense(time.Hour, "10.0.0.7", event.Honeypot, "10.0.0.20", 2121, "", "connected"))
+	got := sensed(t, events)
+	if len(got) != 2 || got[honeyTouch] != "192.0.2.9 port 2222: connected; port 2222: tried to sign in as root; port 2222: ran id" ||
+		got[honeyInside] != "10.0.0.7 port 2121: connected" {
+		t.Errorf("got %v", got)
+	}
+}

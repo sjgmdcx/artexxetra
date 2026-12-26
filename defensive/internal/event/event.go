@@ -106,6 +106,7 @@ const (
 	Lookup     = "dns"
 	Handshake  = "tls"
 	Signature  = "alert"
+	Honeypot   = "honeypot" // a touch on a honeypot
 )
 
 // LongName is the note on a looked up name long enough to be carrying data.
@@ -121,8 +122,8 @@ type Flow struct {
 	Action string `json:"action,omitempty"`
 	// Object is the name looked up, or that a TLS client asked for.
 	Object string `json:"object,omitempty"`
-	// Note is the signature that matched, what is wrong with a certificate, or
-	// LongName.
+	// Note is the signature that matched, what is wrong with a certificate,
+	// LongName, or what was done to a honeypot.
 	Note string `json:"note,omitempty"`
 }
 
