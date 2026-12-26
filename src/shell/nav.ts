@@ -102,7 +102,7 @@ export const configuration: Config[] = [
   config("mcp", "MCP", "mcp", ["none", "Outside tools the attack agents may call."], ["none", "Outside tools the defence agents may call.", 180]),
   config("skills", "Skills and playbooks", "skill", ["none", "What the attack agents know how to do."], ["none", "Written steps for one kind of attack.", 180]),
   config("tools", "Tools", "tool", ["none", "What the attack agents can run."], ["none", "The actions defence can take. Blocking and containment work today, on Response actions.", 180]),
-  config("notifications", "Notifications", "bell", ["none", "Who is told about a run."], ["none", "Who is told when an attack is found.", 164]),
+  config("notifications", "Notifications", "bell", ["none", "Who is told about a run."], ["live", "Who is told when an attack is found."]),
   config("rules", "Rules", "shield", ["none", "Commands the attack engine must ask about or refuse."], ["live", "The rules that catch attacks."]),
   config("never-touch", "Never touch", "ban", ["none", "Systems the engine must never touch."], ["none", "Addresses no response may act against. Today they are set with -never-block when the service starts.", 167]),
 ];

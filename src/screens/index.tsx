@@ -5,6 +5,7 @@ import { Blocks } from "../areas/Blocks";
 import { Coverage } from "../areas/Coverage";
 import { Fixes } from "../areas/Fixes";
 import { HeldCalls } from "../areas/HeldCalls";
+import { Notifications } from "../areas/Notifications";
 import { Replay } from "../areas/Replay";
 import { Rules } from "../areas/Rules";
 import type { Screen } from "../shell/nav";
@@ -34,6 +35,7 @@ const pages: Record<string, ComponentType> = {
   "/defensive/coverage": Coverage,
   "/defensive/fixes": Fixes,
   "/settings/rules/defensive": Rules,
+  "/settings/notifications/defensive": Notifications,
 };
 
 export function Page({ screen }: { screen: Screen }) {
