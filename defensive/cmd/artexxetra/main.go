@@ -29,6 +29,7 @@ import (
 	"github.com/sjgmdcx/artexxetra/defensive/internal/hostlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/httpapi"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/intake"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/intel"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/netlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/sensorlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/sshlog"
@@ -57,6 +58,8 @@ func main() {
 			do = func() error { return blocker(os.Args[1], os.Args[2:]) }
 		case "scorecard":
 			do = func() error { return score(os.Args[2:]) }
+		case "import-intel":
+			do = func() error { return importIntel(os.Args[2:]) }
 		case "make-decoy":
 			do = makeDecoy
 		}
@@ -95,6 +98,7 @@ func serve() error {
 		logs[file] = collected{netlog.Network, sensorlog.Parse}
 		return err
 	})
+	taxii := flag.String("taxii", "", "TAXII 2.1 collection to read threat indicators from every hour (optional)")
 	sites := map[string][]string{} // by machine
 	flag.Func("serves", "a site a machine serves, as machine=site. Repeat it for more", func(value string) error {
 		machine, site, ok := strings.Cut(value, "=")
@@ -142,6 +146,13 @@ func serve() error {
 		cfg.ARTEX = client
 	}
 
+	var feed *intel.Collection
+	if *taxii != "" {
+		if feed, err = collection(*taxii); err != nil {
+			return err
+		}
+	}
+
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	var background sync.WaitGroup
 	defer background.Wait()
@@ -155,6 +166,9 @@ func serve() error {
 		background.Go(func() { follower.Run(ctx) })
 	}
 	background.Go(func() { detect.Run(ctx, db, sites) })
+	if feed != nil {
+		background.Go(func() { follow(ctx, db, feed) })
+	}
 	background.Go(func() { prune(ctx, db, *keep) })
 
 	srv := &http.Server{

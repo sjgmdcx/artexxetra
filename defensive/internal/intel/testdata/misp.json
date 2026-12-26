@@ -1,0 +1,610 @@
+{
+ "type": "bundle",
+ "id": "bundle--6f9c2b1e-1d2a-4b8e-9a61-0c5b7b2f1a11",
+ "objects": [
+  {
+   "type": "grouping",
+   "spec_version": "2.1",
+   "id": "grouping--6f9c2b1e-1d2a-4b8e-9a61-0c5b7b2f1a11",
+   "created": "2026-12-26T14:40:24.749998Z",
+   "modified": "2026-12-26T14:40:24.749998Z",
+   "name": "made-up campaign",
+   "context": "suspicious-activity",
+   "object_refs": [
+    "observed-data--2339822a-f01f-438c-963d-cdbc0c98810b",
+    "network-traffic--2339822a-f01f-438c-963d-cdbc0c98810b",
+    "ipv4-addr--2339822a-f01f-438c-963d-cdbc0c98810b",
+    "indicator--2339822a-f01f-438c-963d-cdbc0c98810b",
+    "observed-data--cf7a8c35-4d04-4576-ab6d-e3918b7aed8c",
+    "network-traffic--cf7a8c35-4d04-4576-ab6d-e3918b7aed8c",
+    "ipv4-addr--cf7a8c35-4d04-4576-ab6d-e3918b7aed8c",
+    "indicator--cf7a8c35-4d04-4576-ab6d-e3918b7aed8c",
+    "observed-data--1bc61081-19ce-41ec-bcb2-0f07e904e229",
+    "domain-name--1bc61081-19ce-41ec-bcb2-0f07e904e229",
+    "indicator--1bc61081-19ce-41ec-bcb2-0f07e904e229",
+    "observed-data--ed90e6a1-36e2-4265-9407-d4151d76b36e",
+    "domain-name--ed90e6a1-36e2-4265-9407-d4151d76b36e",
+    "indicator--ed90e6a1-36e2-4265-9407-d4151d76b36e",
+    "observed-data--d8874601-5532-4528-a284-4789d63a661f",
+    "domain-name--d8874601-5532-4528-a284-4789d63a661f",
+    "ipv4-addr--d8874601-5532-4528-a284-4789d63a661f",
+    "indicator--d8874601-5532-4528-a284-4789d63a661f",
+    "observed-data--63adec5e-311a-47bc-aec6-b520494ce31a",
+    "network-traffic--63adec5e-311a-47bc-aec6-b520494ce31a",
+    "ipv4-addr--63adec5e-311a-47bc-aec6-b520494ce31a",
+    "indicator--63adec5e-311a-47bc-aec6-b520494ce31a",
+    "observed-data--b7a6d3a8-a46b-4bf8-ba49-9b2fbd0f4c07",
+    "url--b7a6d3a8-a46b-4bf8-ba49-9b2fbd0f4c07",
+    "indicator--b7a6d3a8-a46b-4bf8-ba49-9b2fbd0f4c07",
+    "observed-data--feaf4012-013b-4707-bc8a-76b37766e1a8",
+    "network-traffic--feaf4012-013b-4707-bc8a-76b37766e1a8",
+    "ipv6-addr--feaf4012-013b-4707-bc8a-76b37766e1a8",
+    "indicator--feaf4012-013b-4707-bc8a-76b37766e1a8",
+    "observed-data--ae6a7b26-c50f-454a-88d0-14ad3f73507c",
+    "network-traffic--ae6a7b26-c50f-454a-88d0-14ad3f73507c",
+    "ipv4-addr--ae6a7b26-c50f-454a-88d0-14ad3f73507c",
+    "indicator--ae6a7b26-c50f-454a-88d0-14ad3f73507c",
+    "relationship--15ec206a-a083-5a1a-a3eb-9c0761fe3b44",
+    "relationship--3e9a8e22-b4ed-533b-b0e7-9575c344d31c",
+    "relationship--205178dc-9550-50cc-846b-fbac59d0b411",
+    "relationship--af8e3a97-4b95-5303-b096-605bd9e4ec26",
+    "relationship--69c9e749-22d5-5bb2-b681-c9fa2c1a99a0",
+    "relationship--e330486c-f8a3-53aa-9087-db239ae94380",
+    "relationship--93db071e-1df1-5875-b17f-a5941db0f913",
+    "relationship--faccfcd7-d6dd-569c-912c-783831b9c0d3",
+    "relationship--2a805f1f-ee3c-5318-b0a1-e93f47ab0be8"
+   ],
+   "labels": [
+    "Threat-Report",
+    "misp:tool=\"MISP-STIX-Converter\""
+   ]
+  },
+  {
+   "type": "observed-data",
+   "spec_version": "2.1",
+   "id": "observed-data--2339822a-f01f-438c-963d-cdbc0c98810b",
+   "created": "2026-12-26T14:40:24.750963Z",
+   "modified": "2026-12-26T14:40:24.750963Z",
+   "first_observed": "2026-12-26T14:40:24.750963Z",
+   "last_observed": "2026-12-26T14:40:24.750963Z",
+   "number_observed": 1,
+   "object_refs": [
+    "network-traffic--2339822a-f01f-438c-963d-cdbc0c98810b",
+    "ipv4-addr--2339822a-f01f-438c-963d-cdbc0c98810b"
+   ],
+   "labels": [
+    "misp:type=\"ip-dst\"",
+    "misp:category=\"Network activity\""
+   ]
+  },
+  {
+   "type": "network-traffic",
+   "spec_version": "2.1",
+   "id": "network-traffic--2339822a-f01f-438c-963d-cdbc0c98810b",
+   "dst_ref": "ipv4-addr--2339822a-f01f-438c-963d-cdbc0c98810b",
+   "protocols": [
+    "tcp"
+   ]
+  },
+  {
+   "type": "ipv4-addr",
+   "spec_version": "2.1",
+   "id": "ipv4-addr--2339822a-f01f-438c-963d-cdbc0c98810b",
+   "value": "203.0.113.50"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--2339822a-f01f-438c-963d-cdbc0c98810b",
+   "created": "2026-12-26T14:40:24.751152Z",
+   "modified": "2026-12-26T14:40:24.751152Z",
+   "pattern": "[network-traffic:dst_ref.type = 'ipv4-addr' AND network-traffic:dst_ref.value = '203.0.113.50']",
+   "pattern_type": "stix",
+   "pattern_version": "2.1",
+   "valid_from": "2026-12-26T14:40:24.751152Z",
+   "kill_chain_phases": [
+    {
+     "kill_chain_name": "misp-category",
+     "phase_name": "Network activity"
+    }
+   ],
+   "labels": [
+    "misp:type=\"ip-dst\"",
+    "misp:category=\"Network activity\""
+   ]
+  },
+  {
+   "type": "observed-data",
+   "spec_version": "2.1",
+   "id": "observed-data--cf7a8c35-4d04-4576-ab6d-e3918b7aed8c",
+   "created": "2026-12-26T14:40:24.756938Z",
+   "modified": "2026-12-26T14:40:24.756938Z",
+   "first_observed": "2026-12-26T14:40:24.756938Z",
+   "last_observed": "2026-12-26T14:40:24.756938Z",
+   "number_observed": 1,
+   "object_refs": [
+    "network-traffic--cf7a8c35-4d04-4576-ab6d-e3918b7aed8c",
+    "ipv4-addr--cf7a8c35-4d04-4576-ab6d-e3918b7aed8c"
+   ],
+   "labels": [
+    "misp:type=\"ip-src\"",
+    "misp:category=\"Network activity\""
+   ]
+  },
+  {
+   "type": "network-traffic",
+   "spec_version": "2.1",
+   "id": "network-traffic--cf7a8c35-4d04-4576-ab6d-e3918b7aed8c",
+   "src_ref": "ipv4-addr--cf7a8c35-4d04-4576-ab6d-e3918b7aed8c",
+   "protocols": [
+    "tcp"
+   ]
+  },
+  {
+   "type": "ipv4-addr",
+   "spec_version": "2.1",
+   "id": "ipv4-addr--cf7a8c35-4d04-4576-ab6d-e3918b7aed8c",
+   "value": "198.51.100.7"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--cf7a8c35-4d04-4576-ab6d-e3918b7aed8c",
+   "created": "2026-12-26T14:40:24.757095Z",
+   "modified": "2026-12-26T14:40:24.757095Z",
+   "pattern": "[network-traffic:src_ref.type = 'ipv4-addr' AND network-traffic:src_ref.value = '198.51.100.7']",
+   "pattern_type": "stix",
+   "pattern_version": "2.1",
+   "valid_from": "2026-12-26T14:40:24.757095Z",
+   "kill_chain_phases": [
+    {
+     "kill_chain_name": "misp-category",
+     "phase_name": "Network activity"
+    }
+   ],
+   "labels": [
+    "misp:type=\"ip-src\"",
+    "misp:category=\"Network activity\""
+   ]
+  },
+  {
+   "type": "observed-data",
+   "spec_version": "2.1",
+   "id": "observed-data--1bc61081-19ce-41ec-bcb2-0f07e904e229",
+   "created": "2026-12-26T14:40:24.758004Z",
+   "modified": "2026-12-26T14:40:24.758004Z",
+   "first_observed": "2026-12-26T14:40:24.758004Z",
+   "last_observed": "2026-12-26T14:40:24.758004Z",
+   "number_observed": 1,
+   "object_refs": [
+    "domain-name--1bc61081-19ce-41ec-bcb2-0f07e904e229"
+   ],
+   "labels": [
+    "misp:type=\"domain\"",
+    "misp:category=\"Network activity\""
+   ]
+  },
+  {
+   "type": "domain-name",
+   "spec_version": "2.1",
+   "id": "domain-name--1bc61081-19ce-41ec-bcb2-0f07e904e229",
+   "value": "bad.example"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--1bc61081-19ce-41ec-bcb2-0f07e904e229",
+   "created": "2026-12-26T14:40:24.758121Z",
+   "modified": "2026-12-26T14:40:24.758121Z",
+   "pattern": "[domain-name:value = 'bad.example']",
+   "pattern_type": "stix",
+   "pattern_version": "2.1",
+   "valid_from": "2026-12-26T14:40:24.758121Z",
+   "kill_chain_phases": [
+    {
+     "kill_chain_name": "misp-category",
+     "phase_name": "Network activity"
+    }
+   ],
+   "labels": [
+    "misp:type=\"domain\"",
+    "misp:category=\"Network activity\""
+   ]
+  },
+  {
+   "type": "observed-data",
+   "spec_version": "2.1",
+   "id": "observed-data--ed90e6a1-36e2-4265-9407-d4151d76b36e",
+   "created": "2026-12-26T14:40:24.75882Z",
+   "modified": "2026-12-26T14:40:24.75882Z",
+   "first_observed": "2026-12-26T14:40:24.75882Z",
+   "last_observed": "2026-12-26T14:40:24.75882Z",
+   "number_observed": 1,
+   "object_refs": [
+    "domain-name--ed90e6a1-36e2-4265-9407-d4151d76b36e"
+   ],
+   "labels": [
+    "misp:type=\"hostname\"",
+    "misp:category=\"Network activity\""
+   ]
+  },
+  {
+   "type": "domain-name",
+   "spec_version": "2.1",
+   "id": "domain-name--ed90e6a1-36e2-4265-9407-d4151d76b36e",
+   "value": "c2.bad.example"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--ed90e6a1-36e2-4265-9407-d4151d76b36e",
+   "created": "2026-12-26T14:40:24.758934Z",
+   "modified": "2026-12-26T14:40:24.758934Z",
+   "pattern": "[domain-name:value = 'c2.bad.example']",
+   "pattern_type": "stix",
+   "pattern_version": "2.1",
+   "valid_from": "2026-12-26T14:40:24.758934Z",
+   "kill_chain_phases": [
+    {
+     "kill_chain_name": "misp-category",
+     "phase_name": "Network activity"
+    }
+   ],
+   "labels": [
+    "misp:type=\"hostname\"",
+    "misp:category=\"Network activity\""
+   ]
+  },
+  {
+   "type": "observed-data",
+   "spec_version": "2.1",
+   "id": "observed-data--d8874601-5532-4528-a284-4789d63a661f",
+   "created": "2026-12-26T14:40:24.759432Z",
+   "modified": "2026-12-26T14:40:24.759432Z",
+   "first_observed": "2026-12-26T14:40:24.759432Z",
+   "last_observed": "2026-12-26T14:40:24.759432Z",
+   "number_observed": 1,
+   "object_refs": [
+    "domain-name--d8874601-5532-4528-a284-4789d63a661f",
+    "ipv4-addr--d8874601-5532-4528-a284-4789d63a661f"
+   ],
+   "labels": [
+    "misp:type=\"domain|ip\"",
+    "misp:category=\"Network activity\""
+   ]
+  },
+  {
+   "type": "domain-name",
+   "spec_version": "2.1",
+   "id": "domain-name--d8874601-5532-4528-a284-4789d63a661f",
+   "value": "x.example",
+   "resolves_to_refs": [
+    "ipv4-addr--d8874601-5532-4528-a284-4789d63a661f"
+   ]
+  },
+  {
+   "type": "ipv4-addr",
+   "spec_version": "2.1",
+   "id": "ipv4-addr--d8874601-5532-4528-a284-4789d63a661f",
+   "value": "203.0.113.9"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--d8874601-5532-4528-a284-4789d63a661f",
+   "created": "2026-12-26T14:40:24.759544Z",
+   "modified": "2026-12-26T14:40:24.759544Z",
+   "pattern": "[domain-name:value = 'x.example' AND domain-name:resolves_to_refs[*].value = '203.0.113.9']",
+   "pattern_type": "stix",
+   "pattern_version": "2.1",
+   "valid_from": "2026-12-26T14:40:24.759544Z",
+   "kill_chain_phases": [
+    {
+     "kill_chain_name": "misp-category",
+     "phase_name": "Network activity"
+    }
+   ],
+   "labels": [
+    "misp:type=\"domain|ip\"",
+    "misp:category=\"Network activity\""
+   ]
+  },
+  {
+   "type": "observed-data",
+   "spec_version": "2.1",
+   "id": "observed-data--63adec5e-311a-47bc-aec6-b520494ce31a",
+   "created": "2026-12-26T14:40:24.761188Z",
+   "modified": "2026-12-26T14:40:24.761188Z",
+   "first_observed": "2026-12-26T14:40:24.761188Z",
+   "last_observed": "2026-12-26T14:40:24.761188Z",
+   "number_observed": 1,
+   "object_refs": [
+    "network-traffic--63adec5e-311a-47bc-aec6-b520494ce31a",
+    "ipv4-addr--63adec5e-311a-47bc-aec6-b520494ce31a"
+   ],
+   "labels": [
+    "misp:type=\"ip-dst|port\"",
+    "misp:category=\"Network activity\""
+   ]
+  },
+  {
+   "type": "network-traffic",
+   "spec_version": "2.1",
+   "id": "network-traffic--63adec5e-311a-47bc-aec6-b520494ce31a",
+   "dst_ref": "ipv4-addr--63adec5e-311a-47bc-aec6-b520494ce31a",
+   "dst_port": 443,
+   "protocols": [
+    "tcp"
+   ]
+  },
+  {
+   "type": "ipv4-addr",
+   "spec_version": "2.1",
+   "id": "ipv4-addr--63adec5e-311a-47bc-aec6-b520494ce31a",
+   "value": "203.0.113.60"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--63adec5e-311a-47bc-aec6-b520494ce31a",
+   "created": "2026-12-26T14:40:24.761322Z",
+   "modified": "2026-12-26T14:40:24.761322Z",
+   "pattern": "[network-traffic:dst_ref.type = 'ipv4-addr' AND network-traffic:dst_ref.value = '203.0.113.60' AND network-traffic:dst_port = '443']",
+   "pattern_type": "stix",
+   "pattern_version": "2.1",
+   "valid_from": "2026-12-26T14:40:24.761322Z",
+   "kill_chain_phases": [
+    {
+     "kill_chain_name": "misp-category",
+     "phase_name": "Network activity"
+    }
+   ],
+   "labels": [
+    "misp:type=\"ip-dst|port\"",
+    "misp:category=\"Network activity\""
+   ]
+  },
+  {
+   "type": "observed-data",
+   "spec_version": "2.1",
+   "id": "observed-data--b7a6d3a8-a46b-4bf8-ba49-9b2fbd0f4c07",
+   "created": "2026-12-26T14:40:24.762121Z",
+   "modified": "2026-12-26T14:40:24.762121Z",
+   "first_observed": "2026-12-26T14:40:24.762121Z",
+   "last_observed": "2026-12-26T14:40:24.762121Z",
+   "number_observed": 1,
+   "object_refs": [
+    "url--b7a6d3a8-a46b-4bf8-ba49-9b2fbd0f4c07"
+   ],
+   "labels": [
+    "misp:type=\"url\"",
+    "misp:category=\"Network activity\""
+   ]
+  },
+  {
+   "type": "url",
+   "spec_version": "2.1",
+   "id": "url--b7a6d3a8-a46b-4bf8-ba49-9b2fbd0f4c07",
+   "value": "http://bad.example/a"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--b7a6d3a8-a46b-4bf8-ba49-9b2fbd0f4c07",
+   "created": "2026-12-26T14:40:24.762232Z",
+   "modified": "2026-12-26T14:40:24.762232Z",
+   "pattern": "[url:value = 'http://bad.example/a']",
+   "pattern_type": "stix",
+   "pattern_version": "2.1",
+   "valid_from": "2026-12-26T14:40:24.762232Z",
+   "kill_chain_phases": [
+    {
+     "kill_chain_name": "misp-category",
+     "phase_name": "Network activity"
+    }
+   ],
+   "labels": [
+    "misp:type=\"url\"",
+    "misp:category=\"Network activity\""
+   ]
+  },
+  {
+   "type": "observed-data",
+   "spec_version": "2.1",
+   "id": "observed-data--feaf4012-013b-4707-bc8a-76b37766e1a8",
+   "created": "2026-12-26T14:40:24.763139Z",
+   "modified": "2026-12-26T14:40:24.763139Z",
+   "first_observed": "2026-12-26T14:40:24.763139Z",
+   "last_observed": "2026-12-26T14:40:24.763139Z",
+   "number_observed": 1,
+   "object_refs": [
+    "network-traffic--feaf4012-013b-4707-bc8a-76b37766e1a8",
+    "ipv6-addr--feaf4012-013b-4707-bc8a-76b37766e1a8"
+   ],
+   "labels": [
+    "misp:type=\"ip-dst\"",
+    "misp:category=\"Network activity\""
+   ]
+  },
+  {
+   "type": "network-traffic",
+   "spec_version": "2.1",
+   "id": "network-traffic--feaf4012-013b-4707-bc8a-76b37766e1a8",
+   "dst_ref": "ipv6-addr--feaf4012-013b-4707-bc8a-76b37766e1a8",
+   "protocols": [
+    "tcp"
+   ]
+  },
+  {
+   "type": "ipv6-addr",
+   "spec_version": "2.1",
+   "id": "ipv6-addr--feaf4012-013b-4707-bc8a-76b37766e1a8",
+   "value": "2001:db8::5"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--feaf4012-013b-4707-bc8a-76b37766e1a8",
+   "created": "2026-12-26T14:40:24.763264Z",
+   "modified": "2026-12-26T14:40:24.763264Z",
+   "pattern": "[network-traffic:dst_ref.type = 'ipv6-addr' AND network-traffic:dst_ref.value = '2001:db8::5']",
+   "pattern_type": "stix",
+   "pattern_version": "2.1",
+   "valid_from": "2026-12-26T14:40:24.763264Z",
+   "kill_chain_phases": [
+    {
+     "kill_chain_name": "misp-category",
+     "phase_name": "Network activity"
+    }
+   ],
+   "labels": [
+    "misp:type=\"ip-dst\"",
+    "misp:category=\"Network activity\""
+   ]
+  },
+  {
+   "type": "observed-data",
+   "spec_version": "2.1",
+   "id": "observed-data--ae6a7b26-c50f-454a-88d0-14ad3f73507c",
+   "created": "2026-12-26T14:40:24.764206Z",
+   "modified": "2026-12-26T14:40:24.764206Z",
+   "first_observed": "2026-12-26T14:40:24.764206Z",
+   "last_observed": "2026-12-26T14:40:24.764206Z",
+   "number_observed": 1,
+   "object_refs": [
+    "network-traffic--ae6a7b26-c50f-454a-88d0-14ad3f73507c",
+    "ipv4-addr--ae6a7b26-c50f-454a-88d0-14ad3f73507c"
+   ],
+   "labels": [
+    "misp:type=\"ip-src\"",
+    "misp:category=\"Network activity\""
+   ]
+  },
+  {
+   "type": "network-traffic",
+   "spec_version": "2.1",
+   "id": "network-traffic--ae6a7b26-c50f-454a-88d0-14ad3f73507c",
+   "src_ref": "ipv4-addr--ae6a7b26-c50f-454a-88d0-14ad3f73507c",
+   "protocols": [
+    "tcp"
+   ]
+  },
+  {
+   "type": "ipv4-addr",
+   "spec_version": "2.1",
+   "id": "ipv4-addr--ae6a7b26-c50f-454a-88d0-14ad3f73507c",
+   "value": "203.0.113.0/24"
+  },
+  {
+   "type": "indicator",
+   "spec_version": "2.1",
+   "id": "indicator--ae6a7b26-c50f-454a-88d0-14ad3f73507c",
+   "created": "2026-12-26T14:40:24.764386Z",
+   "modified": "2026-12-26T14:40:24.764386Z",
+   "pattern": "[network-traffic:src_ref.type = 'ipv4-addr' AND network-traffic:src_ref.value = '203.0.113.0/24']",
+   "pattern_type": "stix",
+   "pattern_version": "2.1",
+   "valid_from": "2026-12-26T14:40:24.764386Z",
+   "kill_chain_phases": [
+    {
+     "kill_chain_name": "misp-category",
+     "phase_name": "Network activity"
+    }
+   ],
+   "labels": [
+    "misp:type=\"ip-src\"",
+    "misp:category=\"Network activity\""
+   ]
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--15ec206a-a083-5a1a-a3eb-9c0761fe3b44",
+   "created": "2026-12-26T14:40:24.751152Z",
+   "modified": "2026-12-26T14:40:24.751152Z",
+   "relationship_type": "based-on",
+   "source_ref": "indicator--2339822a-f01f-438c-963d-cdbc0c98810b",
+   "target_ref": "observed-data--2339822a-f01f-438c-963d-cdbc0c98810b"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--3e9a8e22-b4ed-533b-b0e7-9575c344d31c",
+   "created": "2026-12-26T14:40:24.757095Z",
+   "modified": "2026-12-26T14:40:24.757095Z",
+   "relationship_type": "based-on",
+   "source_ref": "indicator--cf7a8c35-4d04-4576-ab6d-e3918b7aed8c",
+   "target_ref": "observed-data--cf7a8c35-4d04-4576-ab6d-e3918b7aed8c"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--205178dc-9550-50cc-846b-fbac59d0b411",
+   "created": "2026-12-26T14:40:24.758121Z",
+   "modified": "2026-12-26T14:40:24.758121Z",
+   "relationship_type": "based-on",
+   "source_ref": "indicator--1bc61081-19ce-41ec-bcb2-0f07e904e229",
+   "target_ref": "observed-data--1bc61081-19ce-41ec-bcb2-0f07e904e229"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--af8e3a97-4b95-5303-b096-605bd9e4ec26",
+   "created": "2026-12-26T14:40:24.758934Z",
+   "modified": "2026-12-26T14:40:24.758934Z",
+   "relationship_type": "based-on",
+   "source_ref": "indicator--ed90e6a1-36e2-4265-9407-d4151d76b36e",
+   "target_ref": "observed-data--ed90e6a1-36e2-4265-9407-d4151d76b36e"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--69c9e749-22d5-5bb2-b681-c9fa2c1a99a0",
+   "created": "2026-12-26T14:40:24.759544Z",
+   "modified": "2026-12-26T14:40:24.759544Z",
+   "relationship_type": "based-on",
+   "source_ref": "indicator--d8874601-5532-4528-a284-4789d63a661f",
+   "target_ref": "observed-data--d8874601-5532-4528-a284-4789d63a661f"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--e330486c-f8a3-53aa-9087-db239ae94380",
+   "created": "2026-12-26T14:40:24.761322Z",
+   "modified": "2026-12-26T14:40:24.761322Z",
+   "relationship_type": "based-on",
+   "source_ref": "indicator--63adec5e-311a-47bc-aec6-b520494ce31a",
+   "target_ref": "observed-data--63adec5e-311a-47bc-aec6-b520494ce31a"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--93db071e-1df1-5875-b17f-a5941db0f913",
+   "created": "2026-12-26T14:40:24.762232Z",
+   "modified": "2026-12-26T14:40:24.762232Z",
+   "relationship_type": "based-on",
+   "source_ref": "indicator--b7a6d3a8-a46b-4bf8-ba49-9b2fbd0f4c07",
+   "target_ref": "observed-data--b7a6d3a8-a46b-4bf8-ba49-9b2fbd0f4c07"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--faccfcd7-d6dd-569c-912c-783831b9c0d3",
+   "created": "2026-12-26T14:40:24.763264Z",
+   "modified": "2026-12-26T14:40:24.763264Z",
+   "relationship_type": "based-on",
+   "source_ref": "indicator--feaf4012-013b-4707-bc8a-76b37766e1a8",
+   "target_ref": "observed-data--feaf4012-013b-4707-bc8a-76b37766e1a8"
+  },
+  {
+   "type": "relationship",
+   "spec_version": "2.1",
+   "id": "relationship--2a805f1f-ee3c-5318-b0a1-e93f47ab0be8",
+   "created": "2026-12-26T14:40:24.764386Z",
+   "modified": "2026-12-26T14:40:24.764386Z",
+   "relationship_type": "based-on",
+   "source_ref": "indicator--ae6a7b26-c50f-454a-88d0-14ad3f73507c",
+   "target_ref": "observed-data--ae6a7b26-c50f-454a-88d0-14ad3f73507c"
+  }
+ ]
+}
