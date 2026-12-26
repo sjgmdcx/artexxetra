@@ -2,8 +2,8 @@
 //
 //   node docs/architecture/render.cjs
 //
-// Edit the text in the pages at the bottom, run it, and commit the PNGs with
-// this file. It needs Node and Playwright with its Chromium:
+// Edit the text in the pages at the bottom and commit this file only. A
+// workflow draws the PNGs once it is on main. It needs Node and Playwright with its Chromium:
 //
 //   npm install --no-save playwright && npx playwright install chromium
 //
@@ -17,7 +17,7 @@ const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { chromium } = require("playwright");
 
-const asOf = "26 December 2026";
+const asOf = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }); // the day drawn
 
 const fonts = path.join(__dirname, "../../src/brand/fonts");
 const font = (family, name) =>
@@ -147,8 +147,9 @@ const pages = {
         box("Issues", "Our features, ARTEX changes, threat gaps and report checks") + arrow("added automatically") +
         box("Project board", "GitHub Projects, with issues added by label") + arrow("work taken in title order") +
         box("Code agent", "Follows AGENTS.md. One issue per pull request, diagrams updated with it.") + arrow("pull request") +
-        box("CI workflow", "ARTEX pin, format, vet, race tests, full build") + arrow() +
-        box("A person reviews and merges", "Lab tests are also for a person, tracked as <code>Lab run:</code> issues")) +
+        box("CI workflow", "ARTEX pin, format, vet, race tests, full build, diagrams draw") + arrow() +
+        box("A person reviews and merges", "Lab tests are also for a person, tracked as <code>Lab run:</code> issues") + arrow("if the diagram source changed") +
+        box("Redraw diagrams workflow", "Commits the pictures, or opens an issue if it cannot")) +
       gap +
       zone("ARTEX upgrades (times are UTC)",
         box("ARTEX releases", "", "red") + arrow() +

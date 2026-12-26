@@ -1,0 +1,44 @@
+name: Redraw diagrams
+
+# Pull requests change docs/architecture/render.cjs only, so that two of them
+# never clash over a picture. The pictures are drawn here once it is on main.
+on:
+  push:
+    branches: [main]
+    paths: [docs/architecture/render.cjs, "src/brand/fonts/**", .github/workflows/diagrams.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency: diagrams
+
+jobs:
+  redraw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+      - run: node docs/architecture/render.cjs
+      - name: Commit the pictures
+        run: |
+          git diff --quiet -- docs/architecture && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Redraw the architecture diagrams" -- docs/architecture/*.png
+          git pull --rebase origin main && git push origin HEAD:main
+      - name: Say that it failed
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="The architecture diagrams could not be redrawn"
+          [ -n "$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number')" ] ||
+            gh issue create --title "$title" --body "The pictures on main may be out of date. See $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
