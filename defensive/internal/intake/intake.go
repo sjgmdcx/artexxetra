@@ -42,7 +42,8 @@ type Config struct {
 	NeverBlock []netip.Prefix
 }
 
-// New returns the handler for senders. Every request must carry a sender's token.
+// New returns the handler for other machines. Every request must carry a
+// sender's token, or for the CrowdSec paths a blocker's key.
 func New(cfg Config) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /intake/host", cfg.as(func(w http.ResponseWriter, r *http.Request, sender string) {
@@ -105,6 +106,14 @@ func New(cfg Config) http.Handler {
 		}
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		io.WriteString(w, list)
+	}))
+	// The same blocks, for CrowdSec's blockers. See decisions.go.
+	mux.HandleFunc("GET /v1/decisions/stream", cfg.blocker(cfg.stream))
+	mux.HandleFunc("GET /v1/decisions", cfg.blocker(cfg.decisions))
+	// Blockers send counts of what they refused. We don't keep them yet, and
+	// say they arrived so that the blocker does not report an error.
+	mux.HandleFunc("POST /v1/usage-metrics", cfg.blocker(func(w http.ResponseWriter, _ *http.Request, _ store.Blocker) {
+		w.WriteHeader(http.StatusCreated)
 	}))
 	return mux
 }

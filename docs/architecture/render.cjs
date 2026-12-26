@@ -78,7 +78,7 @@ const pages = {
         box("SQLite database", "In <code>data/</code>. Events kept 30 days.", "blue"),
         box("Login, redesigned console", "", "plan"),
       ), "blue") +
-      row(arrow("logs in, block lists out", "both"), arrow("reads runs and retests", "up")) +
+      row(arrow("logs in, blocks out", "both"), arrow("reads runs and retests", "up")) +
       row(
         box("Protected systems", "Web and app servers, Linux machines, firewalls, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL, AI apps and MCP servers"),
         zone("OFFENSIVE", stack(
@@ -117,6 +117,8 @@ const pages = {
       box("Alerts, linked into attacks", "One alert per source. Alerts sharing an account, session, machine or address are linked.", "blue") +
       arrow("a person decides") +
       box("Respond", "Block a source, isolate a machine or lock an account. Recorded, and can be undone.", "blue") +
+      arrow("blocks, over TLS with a key per blocker") +
+      box("Enforced by", "Our firewall script, or CrowdSec blockers", "blue") +
       gap +
       zone("Test our defences", stack(
         box("Replay", "Scores each step of an imported ARTEX run", "blue"),

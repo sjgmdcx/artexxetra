@@ -213,6 +213,13 @@ var migrations = []string{
 
 	// Rules on audit logs read one account's history at a time.
 	`CREATE INDEX events_account ON events (host, user, time) WHERE kind IN ('cloud', 'db');`,
+
+	// Programs that may read the blocks, to enforce them.
+	`CREATE TABLE blockers (
+		name  TEXT PRIMARY KEY,
+		key   BLOB NOT NULL UNIQUE,
+		asked INTEGER NOT NULL
+	) WITHOUT ROWID;`,
 }
 
 // Store is safe for use by several goroutines, and by several processes.
