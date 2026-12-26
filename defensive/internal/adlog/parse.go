@@ -92,7 +92,7 @@ func Parse(s string) (event.Event, error) {
 	if err != nil {
 		return event.Event{}, errors.New("the time must look like 2026-12-24T19:13:12Z")
 	}
-	leftOut := errors.New("left out: not an event the rules use")
+	leftOut := event.LeftOut("left out: not an event the rules use")
 	app := &event.App{Result: event.Success}
 	// A ticket names the account as name@DOMAIN, and Windows ignores case.
 	account, _, _ := strings.Cut(strings.ToLower(d.Target), "@")
@@ -151,7 +151,7 @@ func Parse(s string) (event.Event, error) {
 	if a, err := netip.ParseAddr(d.Address); err == nil && !a.IsLoopback() {
 		e.Source = a.Unmap().WithZone("")
 	} else if needsSource {
-		return event.Event{}, errors.New("left out: no other machine's address")
+		return event.Event{}, event.LeftOut("left out: no other machine's address")
 	}
 	return e, nil
 }

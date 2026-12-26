@@ -292,6 +292,25 @@ var migrations = []string{
 		attempts INTEGER NOT NULL DEFAULT 0,
 		PRIMARY KEY (channel, alert)
 	) WITHOUT ROWID;`,
+
+	// Whether each log still arrives and can be read, which rules are failing,
+	// and when alerts were raised and blocks first applied.
+	`CREATE TABLE arrivals (
+		file       TEXT NOT NULL,
+		hour       INTEGER NOT NULL,
+		lines      INTEGER NOT NULL,
+		unreadable INTEGER NOT NULL,
+		last       INTEGER NOT NULL,
+		lag        INTEGER NOT NULL,
+		PRIMARY KEY (file, hour)
+	) WITHOUT ROWID;
+	CREATE TABLE rule_failures (
+		rule  TEXT PRIMARY KEY,
+		since INTEGER NOT NULL,
+		error TEXT NOT NULL
+	) WITHOUT ROWID;
+	ALTER TABLE alerts ADD COLUMN raised INTEGER NOT NULL DEFAULT 0;
+	ALTER TABLE block_reports ADD COLUMN applied INTEGER NOT NULL DEFAULT 0;`,
 }
 
 // Store is safe for use by several goroutines, and by several processes.
@@ -470,7 +489,12 @@ func (s *Store) Prune(ctx context.Context, t time.Time) error {
 	if _, err := s.db.ExecContext(ctx, "DELETE FROM events WHERE time < ?", t.UnixMicro()); err != nil {
 		return err
 	}
-	_, err := s.db.ExecContext(ctx, "DELETE FROM evidence WHERE asked < ?", t.UnixMicro())
+	if _, err := s.db.ExecContext(ctx, "DELETE FROM evidence WHERE asked < ?", t.UnixMicro()); err != nil {
+		return err
+	}
+	// The latest hour of each log stays, so that one long silent is still known.
+	_, err := s.db.ExecContext(ctx, `DELETE FROM arrivals WHERE hour < ?
+		AND hour < (SELECT max(hour) FROM arrivals AS a WHERE a.file = arrivals.file)`, t.UnixMicro())
 	return err
 }
 

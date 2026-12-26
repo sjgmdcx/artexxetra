@@ -84,8 +84,8 @@ func (s *Store) GroupAlerts(ctx context.Context, severity map[string]int) error 
 					source, d.First.Add(-alertGap).UnixMicro(), d.Last.Add(alertGap).UnixMicro()).Scan(&alert)
 				if errors.Is(err, sql.ErrNoRows) {
 					var added sql.Result
-					if added, err = tx.ExecContext(ctx, "INSERT INTO alerts (source, severity, first, last) VALUES (?, ?, ?, ?)",
-						source, severity[d.Rule], d.First.UnixMicro(), d.Last.UnixMicro()); err == nil {
+					if added, err = tx.ExecContext(ctx, "INSERT INTO alerts (source, severity, first, last, raised) VALUES (?, ?, ?, ?, ?)",
+						source, severity[d.Rule], d.First.UnixMicro(), d.Last.UnixMicro(), time.Now().UnixMicro()); err == nil {
 						alert, err = added.LastInsertId()
 					}
 				}

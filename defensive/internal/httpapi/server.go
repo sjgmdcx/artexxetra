@@ -68,6 +68,7 @@ func New(cfg Config) http.Handler {
 	mux.HandleFunc("GET /api/runs/{id}/replay", cfg.replay)
 	mux.HandleFunc("GET /api/detections", cfg.detections)
 	mux.HandleFunc("GET /api/alerts", cfg.alerts)
+	mux.HandleFunc("GET /api/health", cfg.health)
 	mux.HandleFunc("GET /api/notifications", cfg.notifications)
 	mux.HandleFunc("POST /api/alerts/{id}/close", cfg.closeAlert)
 	mux.HandleFunc("POST /api/alerts/{id}/reopen", cfg.reopenAlert)

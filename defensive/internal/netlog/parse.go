@@ -67,7 +67,7 @@ func Parse(line string) (event.Event, error) {
 	// Only ports are scanned for, so pings and the like are left out.
 	protocol := strings.ToLower(l.Protocol)
 	if (protocol != "tcp" && protocol != "udp") || l.Port < 1 || l.Port > 65535 {
-		return event.Event{}, errors.New("not a TCP or UDP connection to a port")
+		return event.Event{}, event.LeftOut("not a TCP or UDP connection to a port")
 	}
 	action := strings.ToLower(l.Action)
 	if action != "allowed" && action != "dropped" {

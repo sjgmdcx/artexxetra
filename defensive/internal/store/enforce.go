@@ -29,9 +29,10 @@ func (s *Store) ReportBlocks(ctx context.Context, machine string, reports []Bloc
 	return s.write(ctx, func(tx *sql.Tx) error {
 		now := time.Now().UnixMicro()
 		for _, r := range reports {
-			if _, err := tx.ExecContext(ctx, `INSERT INTO block_reports (block, machine, state, detail, ended, at)
-				SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE EXISTS (SELECT 1 FROM blocks WHERE id = ?1)
-				ON CONFLICT (block, machine) DO UPDATE SET state = ?3, detail = ?4, ended = ended + ?5, at = ?6`,
+			if _, err := tx.ExecContext(ctx, `INSERT INTO block_reports (block, machine, state, detail, ended, at, applied)
+				SELECT ?1, ?2, ?3, ?4, ?5, ?6, iif(?3 = 'applied', ?6, 0) WHERE EXISTS (SELECT 1 FROM blocks WHERE id = ?1)
+				ON CONFLICT (block, machine) DO UPDATE SET state = ?3, detail = ?4, ended = ended + ?5, at = ?6,
+					applied = iif(applied = 0 AND ?3 = 'applied', ?6, applied)`,
 				r.Block, machine, r.State, r.Detail, r.Ended, now); err != nil {
 				return err
 			}

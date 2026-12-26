@@ -26,7 +26,7 @@ const (
 	longLabel = 30
 )
 
-var errOther = errors.New("not a record that is used")
+var errOther = event.LeftOut("not a record that is used")
 
 type record struct {
 	// Suricata
