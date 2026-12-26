@@ -22,7 +22,7 @@ Each diagram says when it was drawn. Solid boxes are built and dashed ones are p
 <details>
 <summary>Inside Defensive: from a log line to an alert, a response and a test</summary>
 
-<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 86 built-in rules. Alerts are linked into attacks and a person can block or contain. Replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
+<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 87 built-in rules. Alerts are linked into attacks and a person can block or contain. Replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
 
 </details>
 
@@ -617,6 +617,45 @@ bin/artexxetra scan-mcp -server http://10.0.0.5:8000/mcp -find 10.0.0.6
 - The patterns catch careless poisoning. A well worded one will pass, which is why changes are reported too.
 
 Tested against servers built with the official MCP Python library and SkillSpector 2.14.0, on one machine.
+
+## Gate your own agents' tool calls
+
+A gateway in front of your MCP servers can ask ARTEXXETRA about each tool call before passing it on. A call is allowed, held until you approve it, or refused, and each one is recorded. We use [agentgateway](https://github.com/agentgateway/agentgateway) (Apache 2.0), run as its own service. None of its code is part of ARTEXXETRA.
+
+Say what agents may call. The first name that matches decides, and `*` stands for any characters:
+
+```json
+{"default": "allow", "tools": [{"name": "delete_*", "action": "deny"}, {"name": "send_email", "action": "hold"}]}
+```
+
+```bash
+bin/artexxetra -gate-addr 127.0.0.1:8090 -gate-policy gate.json
+```
+
+Point the gateway's external authorisation at it, with the body included. The route's policy in agentgateway 1.8:
+
+```yaml
+extAuthz:
+  host: 127.0.0.1:8090
+  protocol:
+    http:
+      addRequestHeaders:
+        x-agent-address: 'source.address'
+  includeRequestBody:
+    maxRequestBytes: 1048576
+  failureMode:
+    denyWithStatus: 403
+```
+
+- Whatever the policy says, a call whose arguments reach for a system file, a cloud metadata address or a joined-on command is refused.
+- A held call shows under **Response approvals**. Approving lets that exact call through once, if the agent tries it again within ten minutes.
+- A refused call raises **Agent's tool call was refused**. A held one does not.
+- If ARTEXXETRA is down, or can't read a request, the call is refused.
+- The gate asks for no sign-in, so it only listens on this machine. Run the gateway there.
+- **The console has no sign-in yet.** An agent that can reach the console's port could approve its own call, so keep agents on another machine or unable to reach it.
+- It only covers agents that go through the gateway, and checks what is sent, not what a tool answers.
+
+Tested with agentgateway 1.8.1 and a server built with the official MCP Python library, on one machine.
 
 ## Patch the urgent things first
 

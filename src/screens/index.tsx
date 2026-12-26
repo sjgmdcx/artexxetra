@@ -4,6 +4,7 @@ import { Attacks } from "../areas/Attacks";
 import { Blocks } from "../areas/Blocks";
 import { Coverage } from "../areas/Coverage";
 import { Fixes } from "../areas/Fixes";
+import { HeldCalls } from "../areas/HeldCalls";
 import { Replay } from "../areas/Replay";
 import { Rules } from "../areas/Rules";
 import type { Screen } from "../shell/nav";
@@ -26,6 +27,7 @@ const pages: Record<string, ComponentType> = {
   "/defensive/alerts": Alerts,
   "/defensive/requests": Requests,
   "/defensive/actions": Blocks,
+  "/defensive/approvals": HeldCalls,
   "/defensive/assets": ProtectedAssets,
   "/defensive/sources": LogSources,
   "/defensive/replay": Replay,

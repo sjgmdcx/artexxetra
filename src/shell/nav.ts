@@ -49,7 +49,7 @@ export const pairs: [Screen, Screen][] = [
   [off("workspace", "Workspace", "folder", "none", "Files the agents made or downloaded.", 182),
     def("evidence", "Evidence", "folder", "none", "Files kept for a case. Until then, each alert on Attacks holds its own evidence.", 174)],
   [off("approvals", "Approvals", "ok", "none", "Actions an agent wants to take, waiting for a person.", 135),
-    def("approvals", "Response approvals", "ok", "none", "Responses proposed by an agent, waiting for a person. Today a person blocks directly on Response actions.", 168)],
+    def("approvals", "Response approvals", "ok", "partly", "Your agents' held tool calls. Responses proposed by a defence agent are not connected yet.", 168)],
 ];
 
 /** Screens with no Offensive twin. */
