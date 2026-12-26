@@ -17,7 +17,7 @@ const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { chromium } = require("playwright");
 
-const asOf = "25 December 2026";
+const asOf = "26 December 2026";
 
 const fonts = path.join(__dirname, "../../src/brand/fonts");
 const font = (family, name) =>
@@ -121,6 +121,7 @@ const pages = {
       zone("Test our defences", stack(
         box("Replay", "Scores each step of an imported ARTEX run", "blue"),
         box("Fixes and ATT&amp;CK coverage", "Whether a fix held on retest, and each technique's latest test result", "blue"),
+        box("<code>scorecard</code>", "Replays recorded attacks and ordinary traffic through the rules", "blue"),
       )) +
       gap +
       zone("Look before an attacker does (run by hand or on a schedule)", stack(

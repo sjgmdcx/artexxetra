@@ -34,7 +34,7 @@ const (
 var (
 	// Each is matched anywhere in the User-Agent, whatever its case.
 	markAgents = []string{"artex-enrich/", "antifox-enrich/", "antifox-selfupdate", "scopeweaver",
-		"artex-auth-pentest", "(spa-api-recon)", "(artex-recon)",
+		"artex-auth-pentest", "(spa-api-recon", "(artex-recon)",
 		"norma/", "hexstrike-http-framework/", "(compatible exploit)",
 		// ARTEX main checks a banned site again with this one.
 		"artex-health-check"}
