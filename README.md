@@ -878,7 +878,18 @@ A block lasts from an hour to 30 days, ends by itself and can be undone on the *
 bin/artexxetra -never-block 198.51.100.7 -never-block 2001:db8:1::/64
 ```
 
-**The service blocks nothing by itself.** Each machine to be protected runs [scripts/apply-blocks.sh](scripts/apply-blocks.sh) as root, which makes its nftables firewall drop the listed sources, for every port. Run it in a loop or from a scheduler every few seconds, as that is how soon a block or an undo takes effect:
+**The service blocks nothing by itself.** Each machine to be protected applies the blocks to its own firewall.
+
+`bin/artexxetra-enforce` is the way that confirms it. Run it as root on a Linux machine with nftables and `ss`. Every 5 seconds it takes the blocks, makes nftables drop those sources on every port, reads the firewall back, closes the connections they still have open, and reports. It needs the service's `-intake-addr` and a [sender's token](#send-logs-from-other-machines) for the machine:
+
+```bash
+bin/artexxetra add-sender web1          # once, on the service's machine
+artexxetra-enforce -server https://artexxetra.internal:8443 -ca intake.crt -token-file /etc/artexxetra/token
+```
+
+A block shows as applied on the **Response actions** page only once a machine says its firewall holds it, with any failure and the number of connections closed. An unblock shows as removed the same way. A block runs out in the firewall by itself, even if the agent or the service has stopped. The agent never drops local or private addresses, whatever the service says; add your own with `-keep`. A machine where it is not running is not listed, so check that each one you expect is there. Run it as a service so that it starts again after a restart, because the firewall table is not kept. Tested on live connections in isolated networks and a test virtual machine, not in a lab run.
+
+[scripts/apply-blocks.sh](scripts/apply-blocks.sh) is the smaller alternative. It blocks but does not confirm or close connections. Run it in a loop or from a scheduler every few seconds, as that is how soon a block or an undo takes effect:
 
 ```sh
 # on the same machine as the service
@@ -893,7 +904,7 @@ Behind a proxy, load balancer or content network, the firewall sees only its add
 
 **Challenge** asks a source to prove it is a person, for when you suspect automation but don't want to shut people out. It lasts and is undone like a block, and blocking a challenged source replaces the challenge.
 
-Only a [CrowdSec blocker](#crowdsec-blockers) that can show a captcha applies it, such as the [NGINX one](https://github.com/crowdsecurity/cs-nginx-bouncer), set up with a key from reCAPTCHA, hCaptcha or Turnstile. `apply-blocks.sh` and the firewall blocker leave challenges out. A web blocker with no captcha set up may block instead (its `FALLBACK_REMEDIATION`), so set it up first. An API client that is challenged can't answer, so challenge an address only when you don't expect one there.
+Only a [CrowdSec blocker](#crowdsec-blockers) that can show a captcha applies it, such as the [NGINX one](https://github.com/crowdsecurity/cs-nginx-bouncer), set up with a key from reCAPTCHA, hCaptcha or Turnstile. `artexxetra-enforce`, `apply-blocks.sh` and the firewall blocker leave challenges out. A web blocker with no captcha set up may block instead (its `FALLBACK_REMEDIATION`), so set it up first. An API client that is challenged can't answer, so challenge an address only when you don't expect one there.
 
 Tested with the NGINX blocker's Lua library (MIT) and made-up addresses: the challenged address got the captcha page, a blocked one was refused, and another was served as usual. Solving the captcha was not tested.
 

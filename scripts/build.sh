@@ -9,4 +9,5 @@ release=$(cat ARTEX_RELEASE)
 go -C defensive build -trimpath -ldflags "-X main.artexRelease=$release" -o ../bin/artexxetra ./cmd/artexxetra
 go -C defensive build -trimpath -o ../bin/artexxetra-collect ./cmd/artexxetra-collect
 go -C defensive build -trimpath -o ../bin/artexxetra-waf ./cmd/artexxetra-waf
+go -C defensive build -trimpath -o ../bin/artexxetra-enforce ./cmd/artexxetra-enforce
 echo "Built. Start it with: bin/artexxetra"

@@ -105,6 +105,9 @@ func New(cfg Config) http.Handler {
 	// scripts/collect-evidence.sh, and what it found.
 	mux.HandleFunc("GET /intake/evidence", cfg.as(cfg.wanted))
 	mux.HandleFunc("POST /intake/evidence/{id}", cfg.as(cfg.found))
+	// The same list for artexxetra-enforce, which reports what it did.
+	mux.HandleFunc("GET /intake/enforce", cfg.as(cfg.toEnforce))
+	mux.HandleFunc("POST /intake/enforce", cfg.as(cfg.enforced))
 	// The list of sources to refuse, for a machine's firewall to apply.
 	mux.HandleFunc("GET /intake/blocklist", cfg.as(func(w http.ResponseWriter, r *http.Request, _ string) {
 		list, err := block.List(r.Context(), cfg.Store, cfg.NeverBlock)

@@ -267,6 +267,17 @@ var migrations = []string{
 		decided   INTEGER
 	);
 	CREATE INDEX held_calls_hash ON held_calls (hash);`,
+
+	// What each machine says it did about a block.
+	`CREATE TABLE block_reports (
+		block   INTEGER NOT NULL REFERENCES blocks ON DELETE CASCADE,
+		machine TEXT NOT NULL,
+		state   TEXT NOT NULL,
+		detail  TEXT NOT NULL,
+		ended   INTEGER NOT NULL,
+		at      INTEGER NOT NULL,
+		PRIMARY KEY (block, machine)
+	) WITHOUT ROWID;`,
 }
 
 // Store is safe for use by several goroutines, and by several processes.
