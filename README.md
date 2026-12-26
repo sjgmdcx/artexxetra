@@ -13,7 +13,7 @@ A security platform in two areas. The offensive area is ARTEX, which shows what 
 
 ## Architecture
 
-One Go service with a React console. The console listens on the local machine only, and other machines send logs to a separate address over TLS. It reads logs from web servers and applications, machines, firewalls, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL and AI applications, finds attacks, links alerts into attacks and, when a person says so, blocks an address or contains a machine or account. Its blocks are applied by our firewall script or by CrowdSec blockers. It also replays ARTEX runs against what we saw, and looks for attack agents running on your own machines. ARTEX is a separate service: its code is linked at an approved release and never imported.
+One Go service with a React console. The console listens on the local machine only, and other machines send logs to a separate address over TLS. It reads logs from web servers and applications, machines, firewalls, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL and AI applications, finds attacks, links alerts into attacks and, when a person says so, blocks an address or contains a machine or account. Its blocks are applied by our firewall script or by CrowdSec blockers. A separate web firewall can stand in front of an application and flag or refuse attacks. It also replays ARTEX runs against what we saw, and looks for attack agents running on your own machines. ARTEX is a separate service: its code is linked at an approved release and never imported.
 
 Each diagram says when it was drawn. Solid boxes are built and dashed ones are planned. Nothing is deployed yet. Their source is [docs/architecture/render.cjs](docs/architecture/render.cjs), and a [workflow](.github/workflows/diagrams.yml) redraws them when it changes.
 
@@ -22,7 +22,7 @@ Each diagram says when it was drawn. Solid boxes are built and dashed ones are p
 <details>
 <summary>Inside Defensive: from a log line to an alert, a response and a test</summary>
 
-<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 70 built-in rules. Alerts are linked into attacks and a person can block or contain. Replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
+<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 72 built-in rules. Alerts are linked into attacks and a person can block or contain. Replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
 
 </details>
 
@@ -713,6 +713,29 @@ bin/artexxetra remove-blocker edge1
 The service must be running with `-intake-addr`. In the blocker's configuration set `api_url: https://artexxetra.internal:8443/`, `api_key:` to the key and `ca_cert_path:` to a copy of `intake.crt`. A block or an undo takes effect at the blocker's next update (`update_frequency`, 10 seconds by default).
 
 Tested: the [firewall blocker](https://github.com/crowdsecurity/cs-firewall-bouncer) with nftables refused a blocked IPv4 address and let it back after the block was lifted. It keeps only the first address of an IPv6 /64 network, so for IPv6 use `apply-blocks.sh`. Blockers for proxies and web servers use the same API and have not been tried with ARTEXXETRA.
+
+## Web firewall
+
+`bin/artexxetra-waf` stands in front of one web application and looks at each request before the application does. It uses the [Coraza](https://github.com/corazawaf/coraza) engine with the [OWASP Core Rule Set](https://github.com/coreruleset/coreruleset), both Apache 2.0, at the rule set's default sensitivity. Start it flagging only:
+
+```bash
+bin/artexxetra-waf -listen :8000 -upstream http://127.0.0.1:3000 -log /var/log/artexxetra-waf.log
+bin/artexxetra -web-log shop.example=/var/log/artexxetra-waf.log
+```
+
+Point visitors at the firewall and let nothing else reach the application. Add `-cert` and `-key` to serve HTTPS, and `-trusted-proxy` for each load balancer in front, or every visitor will appear to be the load balancer. The log is in the JSON web log format above, so every other web rule reads it too. If the service is on another machine, [send the log to it](#send-logs-from-other-machines). The firewall's own file holds addresses exactly as sent, secrets included, so only its user can read it. It is not rotated for you.
+
+A request that looks like an attack raises **Attack let through by the web firewall** (high). Once what it flags is really attacks, add `-block`: they are then refused with a 403 and raise **Attack refused by the web firewall** (medium). Expect some normal requests to be flagged first, and deal with them:
+
+- Only `GET`, `HEAD`, `POST` and `OPTIONS` are allowed. For an API that uses others, put this in a file and give it with `-rules`:
+  `SecAction "id:900200,phase:1,pass,nolog,setvar:'tx.allowed_methods=GET HEAD POST OPTIONS PUT PATCH DELETE'"`
+- `-exclude 942100` switches one rule off. The alert names the rules that matched.
+- `-body-limit` is how much of a request body is inspected, 256 KiB by default. With `-block` a longer one is refused, uploads included. To let one path through uninspected, add to the rules file:
+  `SecRule REQUEST_URI "@streq /upload" "id:1002,phase:1,pass,nolog,ctl:requestBodyAccess=Off"`
+
+The `-rules` file also takes your own rules, such as a patch for one known flaw, with ids below 200000. It is read at start.
+
+Tested on one machine with made-up traffic: scripted SQL injection, cross-site scripting and path traversal were flagged, then refused with `-block`, and a few normal requests passed. A request without a body took about 1.5 ms. Bodies are slow to inspect, about a second of one core for each 256 KiB, so large ones can be used to tie it up. It used about 60 MB of memory, more while inspecting large bodies. It has not been tried with a real application's traffic or a real attack tool. It does not inspect responses or WebSocket messages, and nothing limits how fast one visitor may ask.
 
 ## ATT&CK coverage
 

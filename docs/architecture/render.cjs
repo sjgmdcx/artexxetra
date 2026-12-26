@@ -102,13 +102,14 @@ const pages = {
       row(box("Web and apps", "NGINX, Apache, app events, sign-ins", "blue"), box("Machines", "Programs, files, connections, DNS lookups, SSH, firewall", "blue")),
       row(box("Cloud and identity", "AWS CloudTrail, Kubernetes, Active Directory, Microsoft 365", "blue"), box("Data and AI", "PostgreSQL with pgAudit, AI apps, MCP servers", "blue")),
       box("<code>artexxetra-collect</code>", "Turns the Linux audit log into machine events", "blue"),
+      box("<code>artexxetra-waf</code>", "A web firewall in front of an application. Flags or refuses attacks with the OWASP Core Rule Set, and writes its own web log.", "blue"),
     )) +
       arrow("files followed live, or posted over TLS with a token per sender") +
       box("Parse and mask secrets", "Bad lines are counted and skipped", "blue") + arrow() +
       box("SQLite", "Events, runs, rules, alerts, blocks, test results", "blue") +
       arrow("new events, every 10 seconds") +
-      zone("Rule engine: 70 built-in rules", stack(
-        box("Web and sign-ins: 23", "Guessing, mapping, injection, access, passwords, attacks from many addresses, attack tool names, firewall bypass", "blue"),
+      zone("Rule engine: 72 built-in rules", stack(
+        box("Web and sign-ins: 25", "Guessing, mapping, injection, access, passwords, attacks from many addresses, attack tool names, firewall bypass, what our web firewall flags or refuses", "blue"),
         box("Traps, tokens and timing: 10", "Decoys, scans, forged tokens, races, request smuggling, stolen credentials", "blue"),
         box("Machines: 10", "Outbound connections, server takeover, activity after a break-in, attack agents starting", "blue"),
         box("Cloud, identity, data and AI: 27", "Cloud keys 4, Kubernetes 5, Active Directory 6, Microsoft 365 4, database 2, AI apps 6 (Kubernetes also uses the cloud rules)", "blue"),
@@ -118,7 +119,7 @@ const pages = {
       arrow("a person decides") +
       box("Respond", "Block a source, isolate a machine or lock an account. Recorded, and can be undone.", "blue") +
       arrow("blocks, over TLS with a key per blocker") +
-      box("Enforced by", "Our firewall script, or CrowdSec blockers", "blue") +
+      box("Enforced by", "Our firewall script, or CrowdSec blockers. The web firewall refuses attacks by itself when started with <code>-block</code>.", "blue") +
       gap +
       zone("Test our defences", stack(
         box("Replay", "Scores each step of an imported ARTEX run", "blue"),
@@ -172,6 +173,7 @@ const pages = {
       arrow("logs in, block lists out, over TLS", "both", true) +
       zone("Each protected machine", stack(
         box("Collector and apply scripts", "Sends events. Applies blocks and isolation to its own firewall.", "plan"),
+        box("Web firewall", "On web servers, in front of the application", "plan"),
       ), "plan") +
       gap +
       zone("ARTEX lab: a separate virtual machine", stack(

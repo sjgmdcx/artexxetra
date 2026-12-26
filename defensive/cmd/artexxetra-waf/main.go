@@ -1,0 +1,109 @@
+// Command artexxetra-waf is a web firewall that stands in front of one
+// application. It only flags what looks like an attack until started with
+// -block.
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"log/slog"
+	"net/http"
+	"net/url"
+	"os"
+	"os/signal"
+	"strconv"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/sjgmdcx/artexxetra/defensive/internal/waf"
+)
+
+func main() {
+	if err := run(os.Args[1:]); err != nil {
+		slog.Error("the web firewall stopped", "error", err)
+		os.Exit(1)
+	}
+}
+
+func run(args []string) error {
+	flags := flag.NewFlagSet("artexxetra-waf", flag.ContinueOnError)
+	listen := flags.String("listen", ":8000", "address visitors connect to")
+	upstream := flags.String("upstream", "", "address of the application, such as http://127.0.0.1:3000")
+	logFile := flags.String("log", "", "file to write the access log to, for ARTEXXETRA's -web-log")
+	block := flags.Bool("block", false, "refuse attacks, instead of only flagging them")
+	rules := flags.String("rules", "", "file of your own rules, such as a virtual patch, with ids below 200000")
+	cert := flags.String("cert", "", "TLS certificate file, to serve HTTPS")
+	key := flags.String("key", "", "TLS key file")
+	bodyLimit := flags.Int("body-limit", waf.DefaultBodyLimit, "bytes of a request body to inspect. -block refuses a longer one")
+	cfg := waf.Config{}
+	flags.Func("exclude", "id of a rule to switch off. Repeat it for more", func(value string) error {
+		id, err := strconv.Atoi(strings.TrimSpace(value))
+		cfg.Exclude = append(cfg.Exclude, id)
+		return err
+	})
+	flags.Func("trusted-proxy", "address or network of a proxy in front, whose X-Forwarded-For is believed. Repeat it for more", func(value string) error {
+		p, err := waf.ParseProxy(value)
+		cfg.Trusted = append(cfg.Trusted, p)
+		return err
+	})
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	to, err := url.Parse(*upstream)
+	if err != nil || to.Scheme != "http" && to.Scheme != "https" || to.Host == "" {
+		return errors.New("give -upstream, such as http://127.0.0.1:3000")
+	}
+	if *logFile == "" {
+		return errors.New("give -log")
+	}
+	if (*cert == "") != (*key == "") {
+		return errors.New("give both -cert and -key, or neither")
+	}
+	if *rules != "" {
+		text, err := os.ReadFile(*rules)
+		if err != nil {
+			return err
+		}
+		cfg.Extra = string(text)
+	}
+	// Addresses in the log can hold secrets, so only this user may read it.
+	out, err := os.OpenFile(*logFile, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+	if err != nil {
+		return err
+	}
+	defer out.Close()
+	cfg.Upstream, cfg.Block, cfg.BodyLimit, cfg.Log = to, *block, *bodyLimit, out
+	handler, err := waf.New(cfg)
+	if err != nil {
+		return err
+	}
+
+	// No limit on how long a request or answer may take, as uploads and streams
+	// are the application's business.
+	server := &http.Server{Addr: *listen, Handler: handler, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	failed := make(chan error, 1)
+	go func() {
+		if *cert != "" {
+			failed <- server.ListenAndServeTLS(*cert, *key)
+		} else {
+			failed <- server.ListenAndServe()
+		}
+	}()
+	mode := "flagging only"
+	if *block {
+		mode = "blocking"
+	}
+	slog.Info("the web firewall is running", "address", *listen, "application", to.String(), "mode", mode)
+	select {
+	case err := <-failed:
+		return err
+	case <-ctx.Done():
+		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		return server.Shutdown(shutdown)
+	}
+}
