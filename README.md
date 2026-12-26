@@ -15,7 +15,7 @@ A security platform in two areas. The offensive area is ARTEX, which shows what 
 
 One Go service with a React console. The console listens on the local machine only, and other machines send logs to a separate address over TLS. It reads logs from web servers and applications, machines, firewalls, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL and AI applications, finds attacks, links alerts into attacks and, when a person says so, blocks an address or contains a machine or account. Its blocks are applied by our firewall script or by CrowdSec blockers. It also replays ARTEX runs against what we saw, and looks for attack agents running on your own machines. ARTEX is a separate service: its code is linked at an approved release and never imported.
 
-The diagrams show the code as of 26 December 2026. Solid boxes are built and dashed ones are planned. Nothing is deployed yet. Their source is [docs/architecture/render.cjs](docs/architecture/render.cjs).
+Each diagram says when it was drawn. Solid boxes are built and dashed ones are planned. Nothing is deployed yet. Their source is [docs/architecture/render.cjs](docs/architecture/render.cjs), and a [workflow](.github/workflows/diagrams.yml) redraws them when it changes.
 
 <img src="docs/architecture/1-overview.png" alt="Overview: the Go service and console, the systems it protects, and ARTEX as a separate service" width="720">
 
@@ -43,6 +43,7 @@ The diagrams show the code as of 26 December 2026. Solid boxes are built and das
 | [ARTEX release check](.github/workflows/artex-release.yml) | Daily 06:17, or by hand | Proposes a newer ARTEX release. See [Upgrades](#upgrades) | Branches, pull requests, issues |
 | [ARTEX backlog feed](.github/workflows/artex-backlog.yml) | Monday, Wednesday and Friday 06:43, or by hand | Opens an issue for each new feature in ARTEX's attack code. See [Defensive backlog](#defensive-backlog) | Issues |
 | [Threat report watch](.github/workflows/threat-reports.yml) | Monday, Wednesday and Friday 06:53, or by hand. Preview only on pull requests that change the watcher | Lists new security reports about ARTEX from 12 feeds. See [Threat reports](#threat-reports) | Issues |
+| [Redraw diagrams](.github/workflows/diagrams.yml) | A change to the diagram source on `main`, or by hand | Draws the architecture pictures and commits them | Pictures on `main`, and an issue if it fails |
 
 None of them runs ARTEX.
 

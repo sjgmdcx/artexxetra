@@ -9,7 +9,7 @@
 - Never build, install or run ARTEX. Lab tests are for a person, so leave that step unticked and say it is outstanding. The merge closes the issue, so first open a new issue titled `Lab run: <feature>`, labelled `lab-run` and not `defensive-backlog`, to keep track of the test.
 - Never import ARTEX's Go packages or copy its code. Reach it only through `defensive/internal/artex`.
 - Add tests that show a detection catches the attack and stays quiet on normal traffic.
-- A pull request that adds, removes or changes a component (a log source, a group of rules, a console page, a command, a script, a workflow or where something runs) updates the architecture in the same pull request. Edit `docs/architecture/render.cjs`, run `node docs/architecture/render.cjs`, commit the PNGs, and correct the Architecture section of `README.md`. Unbuilt things are dashed. If the pictures conflict in a merge, merge the script and run it again.
+- A pull request that adds, removes or changes a component (a log source, a group of rules, a console page, a command, a script, a workflow or where something runs) updates the architecture in the same pull request. Edit `docs/architecture/render.cjs`, run `node docs/architecture/render.cjs` to check it draws, leave the PNGs out of the commit (a workflow redraws them on `main`), and correct the Architecture section of `README.md`. Unbuilt things are dashed. 
 - Before opening a pull request, run `scripts/check-pin.sh`, `scripts/build.sh`, and in `defensive/`, `go vet ./...` and `go test -race ./...`.
 - End every commit message with a blank line and then these two trailers, so that GitHub shows both as authors:
 

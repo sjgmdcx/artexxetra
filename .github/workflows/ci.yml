@@ -33,3 +33,7 @@ jobs:
           go test -race ./...
       - name: Build the console and server
         run: scripts/build.sh
+      - name: Check that the diagrams can be drawn
+        run: |
+          npm install --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+          node docs/architecture/render.cjs
