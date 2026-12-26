@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// Block is one source refused for a time.
+// Block is one source refused, or challenged, for a time.
 type Block struct {
 	ID      int64      `json:"id"`
 	Source  string     `json:"source"` // an address, or an IPv6 /64 network
@@ -15,17 +15,36 @@ type Block struct {
 	Created time.Time  `json:"created"`
 	Until   time.Time  `json:"until"`
 	Lifted  *time.Time `json:"lifted,omitempty"`
+	// Challenge asks the source to prove it is a person, in place of refusing
+	// it. Only blockers that can show a challenge apply these.
+	Challenge bool `json:"challenge,omitempty"`
 }
 
 // Active reports whether the block is in force at a time.
 func (b Block) Active(at time.Time) bool { return b.Lifted == nil && at.Before(b.Until) }
 
-// AddBlock records a block. It reports false when the source is already blocked.
+// AddBlock records a block, and ends a challenge of the source, which it
+// replaces. It reports false when the source is already blocked.
 func (s *Store) AddBlock(ctx context.Context, source, reason string, length time.Duration) (bool, error) {
+	_, err := s.db.ExecContext(ctx, "UPDATE blocks SET lifted = ?1 WHERE source = ?2 AND challenge = 1 AND lifted IS NULL AND until > ?1",
+		time.Now().UnixMicro(), source)
+	if err != nil {
+		return false, err
+	}
+	return s.addBlock(ctx, source, reason, length, false)
+}
+
+// AddChallenge records a challenge. It reports false when the source is already
+// challenged or blocked.
+func (s *Store) AddChallenge(ctx context.Context, source, reason string, length time.Duration) (bool, error) {
+	return s.addBlock(ctx, source, reason, length, true)
+}
+
+func (s *Store) addBlock(ctx context.Context, source, reason string, length time.Duration, challenge bool) (bool, error) {
 	now := time.Now()
-	return s.changed(ctx, `INSERT INTO blocks (source, reason, created, until)
-		SELECT ?1, ?2, ?3, ?4 WHERE NOT EXISTS (SELECT 1 FROM blocks WHERE source = ?1 AND lifted IS NULL AND until > ?3)`,
-		source, reason, now.UnixMicro(), now.Add(length).UnixMicro())
+	return s.changed(ctx, `INSERT INTO blocks (source, reason, created, until, challenge)
+		SELECT ?1, ?2, ?3, ?4, ?5 WHERE NOT EXISTS (SELECT 1 FROM blocks WHERE source = ?1 AND lifted IS NULL AND until > ?3)`,
+		source, reason, now.UnixMicro(), now.Add(length).UnixMicro(), challenge)
 }
 
 // LiftBlock undoes a block that is in force. It reports whether there was one.
@@ -36,7 +55,7 @@ func (s *Store) LiftBlock(ctx context.Context, id int64) (bool, error) {
 
 // Blocks returns those in force, then the latest others up to limit in all.
 func (s *Store) Blocks(ctx context.Context, limit int) ([]Block, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id, source, reason, created, until, lifted FROM blocks
+	rows, err := s.db.QueryContext(ctx, `SELECT id, source, reason, created, until, lifted, challenge FROM blocks
 		ORDER BY (lifted IS NULL AND until > ?) DESC, id DESC LIMIT ?`, time.Now().UnixMicro(), limit)
 	if err != nil {
 		return nil, err
@@ -47,7 +66,7 @@ func (s *Store) Blocks(ctx context.Context, limit int) ([]Block, error) {
 		var b Block
 		var created, until int64
 		var lifted sql.NullInt64
-		if err := rows.Scan(&b.ID, &b.Source, &b.Reason, &created, &until, &lifted); err != nil {
+		if err := rows.Scan(&b.ID, &b.Source, &b.Reason, &created, &until, &lifted, &b.Challenge); err != nil {
 			return nil, err
 		}
 		b.Created, b.Until = time.UnixMicro(created).UTC(), time.UnixMicro(until).UTC()

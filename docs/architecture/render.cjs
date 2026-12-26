@@ -109,8 +109,8 @@ const pages = {
       box("Parse and mask secrets", "Bad lines are counted and skipped", "blue") + arrow() +
       box("SQLite", "Events, runs, rules, alerts, blocks, test results", "blue") +
       arrow("new events, every 10 seconds") +
-      zone("Rule engine: 78 built-in rules", stack(
-        box("Web and sign-ins: 25", "Guessing, mapping, injection, access, passwords, attacks from many addresses, attack tool names, firewall bypass, what our web firewall flags or refuses", "blue"),
+      zone("Rule engine: 79 built-in rules", stack(
+        box("Web and sign-ins: 26", "Guessing, mapping, injection, access, passwords, attacks from many addresses, attack tool names, firewall bypass, what our web firewall flags, refuses or slows", "blue"),
         box("Traps, tokens and timing: 12", "Decoys, honeypots, scans, forged tokens, races, request smuggling, stolen credentials", "blue"),
         box("Machines and network: 14", "Outbound connections, server takeover, activity after a break-in, attack agents starting, DNS tunnels, beacons, sensor signatures", "blue"),
         box("Cloud, identity, data and AI: 27", "Cloud keys 4, Kubernetes 5, Active Directory 6, Microsoft 365 4, database 2, AI apps 6 (Kubernetes also uses the cloud rules)", "blue"),
@@ -118,9 +118,9 @@ const pages = {
       arrow("detections") +
       box("Alerts, linked into attacks", "One alert per source. Alerts sharing an account, session, machine or address are linked.", "blue") +
       arrow("a person decides") +
-      box("Respond", "Block a source, isolate a machine or lock an account. Recorded, and can be undone.", "blue") +
+      box("Respond", "Block or challenge a source, isolate a machine or lock an account. Recorded, and can be undone.", "blue") +
       arrow("blocks, over TLS with a key per blocker") +
-      box("Enforced by", "Our firewall script, or CrowdSec blockers. The web firewall refuses attacks by itself when started with <code>-block</code>.", "blue") +
+      box("Enforced by", "Our firewall script, or CrowdSec blockers. The web firewall refuses attacks by itself when started with <code>-block</code>, and limits request rates with <code>-rate</code>.", "blue") +
       gap +
       zone("Test our defences", stack(
         box("Replay", "Scores each step of an imported ARTEX run", "blue"),

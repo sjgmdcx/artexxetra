@@ -37,7 +37,13 @@ func run(args []string) error {
 	cert := flags.String("cert", "", "TLS certificate file, to serve HTTPS")
 	key := flags.String("key", "", "TLS key file")
 	bodyLimit := flags.Int("body-limit", waf.DefaultBodyLimit, "bytes of a request body to inspect. -block refuses a longer one")
+	rate := flags.Int("rate", 0, "requests a minute one source may make, or 0 for no limit")
 	cfg := waf.Config{}
+	flags.Func("unlimited", "address or network that -rate does not apply to. Repeat it for more", func(value string) error {
+		p, err := waf.ParseProxy(value)
+		cfg.Unlimited = append(cfg.Unlimited, p)
+		return err
+	})
 	flags.Func("exclude", "id of a rule to switch off. Repeat it for more", func(value string) error {
 		id, err := strconv.Atoi(strings.TrimSpace(value))
 		cfg.Exclude = append(cfg.Exclude, id)
@@ -50,6 +56,9 @@ func run(args []string) error {
 	})
 	if err := flags.Parse(args); err != nil {
 		return err
+	}
+	if *rate < 0 {
+		return errors.New("-rate can't be negative")
 	}
 	to, err := url.Parse(*upstream)
 	if err != nil || to.Scheme != "http" && to.Scheme != "https" || to.Host == "" {
@@ -74,7 +83,7 @@ func run(args []string) error {
 		return err
 	}
 	defer out.Close()
-	cfg.Upstream, cfg.Block, cfg.BodyLimit, cfg.Log = to, *block, *bodyLimit, out
+	cfg.Upstream, cfg.Block, cfg.BodyLimit, cfg.Rate, cfg.Log = to, *block, *bodyLimit, *rate, out
 	handler, err := waf.New(cfg)
 	if err != nil {
 		return err

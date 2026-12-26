@@ -220,6 +220,9 @@ var migrations = []string{
 		key   BLOB NOT NULL UNIQUE,
 		asked INTEGER NOT NULL
 	) WITHOUT ROWID;`,
+
+	// A challenge asks a source to prove it is a person, in place of refusing it.
+	`ALTER TABLE blocks ADD COLUMN challenge INTEGER NOT NULL DEFAULT 0;`,
 }
 
 // Store is safe for use by several goroutines, and by several processes.

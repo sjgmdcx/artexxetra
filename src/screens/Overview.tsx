@@ -2,7 +2,7 @@ import type { Alert } from "../areas/Alerts";
 import type { Log } from "../areas/Activity";
 import { useApi } from "../useApi";
 
-type Block = { active: boolean };
+type Block = { active: boolean; challenge?: boolean };
 type Stories = { stories: unknown[] };
 
 export function Overview() {
@@ -17,7 +17,7 @@ export function Overview() {
   const tiles = [
     { name: "Open alerts", value: open?.length, href: "/defensive/alerts" },
     { name: "Linked attacks", value: stories.data?.stories.length, href: "/defensive/investigations" },
-    { name: "Blocks in force", value: blocks.data?.filter((b) => b.active).length, href: "/defensive/actions" },
+    { name: "Blocks in force", value: blocks.data?.filter((b) => b.active && !b.challenge).length, href: "/defensive/actions" },
     { name: "Log files read", value: logs.data?.length, href: "/defensive/sources" },
   ];
 

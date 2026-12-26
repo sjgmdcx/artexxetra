@@ -56,7 +56,7 @@ func parseJSON(line string) (event.Event, error) {
 	web := &event.Web{Status: int(status), Bytes: max(size, 0), Referer: mask.Text(dash(l.Referer)), UserAgent: dash(l.UserAgent),
 		ContentLength: header(l.ContentLength), TransferEncoding: header(l.TransferEncoding),
 		ContentType: header(boundary.ReplaceAllString(l.ContentType, `$1$2*$3`))}
-	if l.Firewall == "flagged" || l.Firewall == "refused" {
+	if l.Firewall == "flagged" || l.Firewall == "refused" || l.Firewall == "limited" {
 		web.Firewall, web.FirewallRules = l.Firewall, header(l.FirewallRules)
 	}
 	request := l.Method + " " + l.URI

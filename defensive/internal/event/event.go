@@ -172,7 +172,7 @@ type Web struct {
 	// left out, because it is different every time.
 	ContentType string `json:"contentType,omitempty"`
 	// Firewall is what our web firewall did with the request, "flagged" or
-	// "refused", and FirewallRules the ids of the rules that matched.
+	// "refused" or "limited", and FirewallRules the ids of the rules that matched.
 	Firewall      string `json:"firewall,omitempty"`
 	FirewallRules string `json:"firewallRules,omitempty"`
 	// Malformed holds the request line when it was not valid HTTP. Method and Path are then empty.
