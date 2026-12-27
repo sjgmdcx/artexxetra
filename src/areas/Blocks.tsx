@@ -2,6 +2,7 @@ import { type FormEvent, useState } from "react";
 import { post } from "../api";
 import { useApi } from "../useApi";
 import { Contain } from "./Contain";
+import { Protected } from "./Protected";
 
 type Report = { machine: string; state: "applied" | "failed" | "removed"; detail?: string; ended: number; at: string };
 
@@ -14,6 +15,7 @@ type Block = {
   lifted?: string;
   active: boolean;
   challenge?: boolean;
+  held?: string;
   machines?: Report[];
 };
 
@@ -80,7 +82,7 @@ export function Blocks() {
     <>
       <h1>
         {blocks
-          ? `${active.filter((b) => !b.challenge).length} blocked` +
+          ? `${active.filter((b) => !b.challenge && !b.held).length} blocked` +
             (active.some((b) => b.challenge) ? `, ${active.filter((b) => b.challenge).length} challenged` : "")
           : "Blocks"}
       </h1>
@@ -97,6 +99,7 @@ export function Blocks() {
               <li key={b.id} className="row">
                 <span className="long">
                   <b className="mono">{b.source}</b> {b.challenge ? "challenged " : ""}until {new Date(b.until).toLocaleString()}. {b.reason}
+                  {b.held && <p className="warning">Not sent to any machine. {b.held}</p>}
                   <Machines block={b} />
                 </span>
                 <button type="button" className="button quiet" onClick={() => lift(b.id)}>
@@ -135,6 +138,7 @@ export function Blocks() {
         </label>
         {source && <BlockSource key={source} source={source} reason="" onDone={reload} />}
       </section>
+      <Protected onChange={reload} />
       <Contain />
     </>
   );

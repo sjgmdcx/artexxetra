@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/sjgmdcx/artexxetra/defensive/internal/block"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/detect"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/store"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/story"
@@ -19,6 +20,17 @@ type alert struct {
 	// Rules are the names of the rules that fired, the most severe first.
 	Rules []string `json:"rules"`
 	Next  string   `json:"next"` // the one step to take
+	// Test names the authorised test the source is registered to.
+	Test string `json:"test,omitempty"`
+	// Before counts earlier alerts from the source closed as false or expected,
+	// and RuleHistory the same for each rule in this one.
+	Before      store.Closed  `json:"before"`
+	RuleHistory []ruleHistory `json:"ruleHistory,omitempty"`
+}
+
+type ruleHistory struct {
+	Rule string `json:"rule"`
+	store.Closed
 }
 
 func (cfg Config) alerts(w http.ResponseWriter, r *http.Request) {
@@ -41,10 +53,27 @@ func (cfg Config) described(ctx context.Context, found []store.Alert) ([]alert, 
 	if err != nil {
 		return nil, err
 	}
+	history, err := cfg.Store.History(ctx)
+	if err != nil {
+		return nil, err
+	}
+	guard, err := block.NewGuard(ctx, cfg.Store, cfg.NeverBlock)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]alert, len(found))
 	for i, a := range found {
 		out[i] = alert{Alert: a, Severity: detect.Severities[min(max(a.Severity, 0), len(detect.Severities)-1)]}
 		out[i].Rules, out[i].Next = detect.Fired(rules, a)
+		out[i].Test = guard.Test(a.Source)
+		out[i].Before = history.Sources[a.Source]
+		seen := map[string]bool{}
+		for _, d := range a.Evidence {
+			if c, ok := history.Rules[d.Rule]; ok && !seen[d.Rule] {
+				seen[d.Rule] = true
+				out[i].RuleHistory = append(out[i].RuleHistory, ruleHistory{d.Rule, c})
+			}
+		}
 	}
 	return out, nil
 }

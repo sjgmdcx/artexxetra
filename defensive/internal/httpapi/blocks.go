@@ -25,12 +25,25 @@ func (cfg Config) blocks(w http.ResponseWriter, r *http.Request) {
 	type shown struct {
 		store.Block
 		Active bool `json:"active"`
+		// Held says why a block in force is not being sent to any machine.
+		Held string `json:"held,omitempty"`
 		// Machines is what each machine says it did about it.
 		Machines []store.BlockReport `json:"machines,omitempty"`
 	}
+	guard, err := block.NewGuard(r.Context(), cfg.Store, cfg.NeverBlock)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
 	out := make([]shown, len(blocks))
 	for i, b := range blocks {
-		out[i] = shown{b, b.Active(time.Now()), reports[b.ID]}
+		out[i] = shown{Block: b, Active: b.Active(time.Now()), Machines: reports[b.ID]}
+		if p, err := block.Source(b.Source); err == nil && out[i].Active {
+			if out[i].Held, err = guard.Never(p); err != nil {
+				serverError(w, err)
+				return
+			}
+		}
 	}
 	writeJSON(w, http.StatusOK, out)
 }
@@ -47,11 +60,21 @@ func (cfg Config) blockCheck(w http.ResponseWriter, r *http.Request) {
 		serverError(w, err)
 		return
 	}
+	guard, err := block.NewGuard(r.Context(), cfg.Store, cfg.NeverBlock)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	refusal, err := guard.Never(p)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
 	writeJSON(w, http.StatusOK, struct {
 		Source  string `json:"source"`
 		Refusal string `json:"refusal"`
 		store.Use
-	}{block.Name(p), block.Never(p, cfg.NeverBlock), use})
+	}{block.Name(p), refusal, use})
 }
 
 func (cfg Config) addBlock(w http.ResponseWriter, r *http.Request) {
@@ -76,7 +99,15 @@ func (cfg Config) addBlock(w http.ResponseWriter, r *http.Request) {
 	case reason == "" || len(reason) > 300:
 		problem = "Say why you are blocking it, in up to 300 characters."
 	default:
-		problem = block.Never(p, cfg.NeverBlock)
+		guard, err := block.NewGuard(r.Context(), cfg.Store, cfg.NeverBlock)
+		if err != nil {
+			serverError(w, err)
+			return
+		}
+		if problem, err = guard.Never(p); err != nil {
+			serverError(w, err)
+			return
+		}
 	}
 	if problem != "" {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": problem})

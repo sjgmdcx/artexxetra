@@ -5,6 +5,8 @@ import { HostEvidence } from "./Evidence";
 import { useRuleNames } from "../rules";
 import { useApi } from "../useApi";
 
+type Closed = { false: number; expected: number };
+
 export type Alert = {
   id: number;
   source: string;
@@ -15,6 +17,9 @@ export type Alert = {
   reason?: string;
   rules: string[];
   next: string;
+  test?: string;
+  before: Closed;
+  ruleHistory?: (Closed & { rule: string })[];
   evidence: {
     id: number;
     rule: string;
@@ -94,6 +99,14 @@ export function Alerts() {
   );
 }
 
+/** How earlier alerts like this one were closed, to judge it by. */
+function history(c: Closed) {
+  const parts = [];
+  if (c.false > 0) parts.push(c.false === 1 ? "1 false alarm" : `${c.false} false alarms`);
+  if (c.expected > 0) parts.push(`${c.expected} expected activity`);
+  return parts.join(" and ");
+}
+
 const reasons = ["Expected activity, such as our own testing", "False alarm", "Dealt with"];
 
 function Card({ alert, onChange }: { alert: Alert; onChange: () => void }) {
@@ -141,6 +154,14 @@ function Card({ alert, onChange }: { alert: Alert; onChange: () => void }) {
           <b>Next step:</b> {alert.next}
         </p>
       )}
+
+      {alert.test && <p className="warning">From a registered test: {alert.test}. Check it is the test before closing it.</p>}
+      {history(alert.before) && <p className="muted">Alerts from this source closed before: {history(alert.before)}.</p>}
+      {alert.ruleHistory?.map((r) => (
+        <p key={r.rule} className="muted">
+          {ruleName(r.rule)} closed before: {history(r)}.
+        </p>
+      ))}
 
       <details>
         <summary>Evidence ({alert.evidence.length.toLocaleString()})</summary>

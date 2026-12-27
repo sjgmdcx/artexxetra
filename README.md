@@ -932,7 +932,7 @@ Only new alerts are sent: not the ones that were there when you added a channel,
 
 An alert about one address has **Block this source**. Before you block, it shows who else uses that address: accounts that signed in from it in 7 days, and requests answered normally in 24 hours. It can only see what our logs hold, so people behind a shared address who never signed in may not show.
 
-A block lasts from an hour to 30 days, ends by itself and can be undone on the **Response actions** page, which keeps the record of every block and unblock. An IPv6 address blocks its /64 network. Local, private and shared carrier addresses are never blocked. Add your own with `-never-block`, once for each:
+A block lasts from an hour to 30 days, ends by itself and can be undone on the **Response actions** page, which keeps the record of every block and unblock. An IPv6 address blocks its /64 network. Local, private and shared carrier addresses are never blocked. Add your own under [Never blocked](#never-blocked), or with `-never-block`, once for each:
 
 ```bash
 bin/artexxetra -never-block 198.51.100.7 -never-block 2001:db8:1::/64
@@ -959,6 +959,19 @@ while :; do ./apply-blocks.sh https://artexxetra.internal:8443/intake/blocklist 
 ```
 
 Behind a proxy, load balancer or content network, the firewall sees only its address, so blocking there does nothing. Feed the same list, one `ADDRESS SECONDS` per line, to whatever sits in front. `nft delete table inet artexxetra` removes it all.
+
+### Never blocked
+
+**Never blocked**, on the **Response actions** page, holds your own ranges and a register of authorised tests. A test entry names the tester and their authority, and runs for up to 90 days. A protected address can't be blocked or challenged. A block made before it was protected is no longer sent to any machine, and the page says why. Alerts are still raised: one from a registered test says so, and each alert shows how earlier ones from the same source or rule were closed as false alarms or expected activity.
+
+Shared services, such as public DNS resolvers or a content network many visitors come through, come from [MISP warninglists](https://github.com/MISP/misp-warninglists) of type `cidr`. Download the lists you want and import their `list.json` files, which are read as data and not shipped here. MISP publishes them under CC0 unless a list says otherwise.
+
+```sh
+bin/artexxetra known-good misp-warninglists/lists/public-dns-v4/list.json misp-warninglists/lists/cloudflare/list.json
+bin/artexxetra known-good -remove "List of known Cloudflare IP ranges"
+```
+
+Choose with care. Importing a hosting or cloud provider's ranges would protect every attacker who rents a server there. An IPv6 block covers a /64, so it is refused if any address in it is protected. These lists stop blocks only: the web firewall's `-block` still refuses attack requests from a tester, and `-rate` has its own `-unlimited`.
 
 ### Challenge instead of block
 

@@ -124,6 +124,7 @@ const pages = {
       box("Alert delivery", "Each new alert, by webhook, chat, email or a file for a SIEM, with OCSF records and retries", "blue") +
       arrow("a person decides") +
       box("Respond", "Block or challenge a source, isolate a machine or lock an account. Recorded, and can be undone.", "blue") +
+      box("Never blocked", "Your own ranges, registered authorised tests and imported MISP lists of shared services", "blue") +
       box("Record of actions", "Who or what decided, approved, applied and lifted each one, in a keyed hash chain that shows alteration", "blue") +
       arrow("blocks, over TLS with a key per blocker") +
       box("Enforced by", "Our enforcement agent, which confirms each block and closes its connections, our firewall script, or CrowdSec blockers. The web firewall refuses attacks by itself when started with <code>-block</code>, and limits request rates with <code>-rate</code>.", "blue") +
