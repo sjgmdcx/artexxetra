@@ -36,6 +36,9 @@ type line struct {
 // The caller sets the event's Host to the machine, so that a machine can only
 // speak for itself. Errors never quote the line, which may hold secrets.
 func Parse(text string) (event.Event, error) {
+	if w, ok := windowsEvent(text); ok {
+		return w.event()
+	}
 	var l line
 	var t tetragonLine
 	if err := json.Unmarshal([]byte(text), &t); err == nil && (t.Exec != nil || t.Kprobe != nil) {
@@ -81,12 +84,14 @@ func Parse(text string) (event.Event, error) {
 
 func domain(s string) string { return clean(strings.ToLower(strings.TrimSuffix(s, "."))) }
 
-func clean(s string) string {
+func clean(s string) string { return keep(s, maxText) }
+
+func keep(s string, most int) string {
 	s = mask.Text(s)
-	if len(s) <= maxText {
+	if len(s) <= most {
 		return s
 	}
-	end := maxText
+	end := most
 	for !utf8.RuneStart(s[end]) {
 		end--
 	}

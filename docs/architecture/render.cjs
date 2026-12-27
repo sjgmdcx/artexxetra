@@ -104,17 +104,17 @@ const pages = {
       box("Network sensors and honeypots", "Zeek, Suricata, Cowrie and OpenCanary, run separately. Only their JSON output is read.", "blue"),
       box("Threat intelligence", "Indicators from STIX 2.1 files, or a TAXII 2.1 server such as OpenCTI, read every hour. They expire.", "blue"),
       box("Agent tool calls", "agentgateway asks the gate about each call by your own agents. It is allowed, held for approval or refused.", "blue"),
-      box("<code>artexxetra-collect</code>", "Turns the Linux audit log into machine events. Tetragon, run separately, can take its place.", "blue"),
+      box("<code>artexxetra-collect</code>", "Turns the Linux audit log into machine events. Tetragon, run separately, can take its place. On Windows, a script sends Sysmon, PowerShell and Defender events.", "blue"),
       box("<code>artexxetra-waf</code>", "A web firewall in front of an application. Flags or refuses attacks with the OWASP Core Rule Set, serves decoys and bait logins, and writes its own web log.", "blue"),
     )) +
       arrow("files followed live, or posted over TLS with a token per sender") +
       box("Parse and mask secrets", "Bad lines are counted and skipped", "blue") + arrow() +
       box("SQLite", "Events, runs, rules, alerts, blocks, test results", "blue") +
       arrow("new events, checked as they arrive") +
-      zone("Rule engine: 92 built-in rules", stack(
+      zone("Rule engine: 95 built-in rules", stack(
         box("Web and sign-ins: 27", "Chains of rules, guessing, mapping, injection, access, passwords, attacks from many addresses, attack tool names, firewall bypass, what our web firewall flags, refuses or slows", "blue"),
         box("Traps, tokens, timing and threat lists: 16", "Decoys, firewall bait logins, honeypots, scans, forged tokens, races, request smuggling, stolen credentials, listed addresses and domains", "blue"),
-        box("Machines and network: 14", "Outbound connections, server takeover, activity after a break-in, attack agents starting, DNS tunnels, beacons, sensor signatures", "blue"),
+        box("Machines and network: 17", "Outbound connections, server takeover, activity after a break-in on Linux and Windows, tampering with Windows protection, attack agents starting, DNS tunnels, beacons, sensor signatures", "blue"),
         box("Cloud, identity, data and AI: 31", "Cloud keys 4, Kubernetes 5, Active Directory 6, Microsoft 365 4, database 2, AI apps 6, tool servers 3, agent gate 1 (Kubernetes also uses the cloud rules)", "blue"),
         box("Our own health: 4", "A log that has stopped, a log that cannot be read, a failing rule, an altered record of actions. One failing rule does not stop the others.", "blue"),
       ), "blue") +

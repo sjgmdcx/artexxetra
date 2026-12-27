@@ -15,9 +15,9 @@ A security platform in two areas. The offensive area is ARTEX, which shows what 
 
 As of 27 December 2026.
 
-**Built.** The Go service collects logs from the sources described below, runs 92 built-in rules over them, links alerts into attacks, sends them on, blocks when a person, or a rule a person has let, says so, and cuts off machines, accounts and identities when a person says so. A web firewall, host collector, enforcement agent and identity connector come with it.
+**Built.** The Go service collects logs from the sources described below, runs 95 built-in rules over them, links alerts into attacks, sends them on, blocks when a person, or a rule a person has let, says so, and cuts off machines, accounts and identities when a person says so. A web firewall, host collector, enforcement agent and identity connector come with it.
 
-**Not proven.** Nothing is deployed, and no part has been tested in a lab run with ARTEX or another attack tool. On the [detection scorecard](defensive/intel/scorecard.md), the rules catch 2 of 5 recorded ARTEX web cases and wrongly flag 0 of 6 made-up ordinary ones. That set is too small to give a detection rate. Each section below says how its part was tested.
+**Not proven.** Nothing is deployed, and no part has been tested in a lab run with ARTEX or another attack tool. On the [detection scorecard](defensive/intel/scorecard.md), the rules catch 2 of 5 recorded ARTEX web cases and 2 of 2 recorded ARTEX Windows cases, and wrongly flag 0 of 7 made-up ordinary ones. That set is too small to give a detection rate. Each section below says how its part was tested.
 
 **Not built.** Sign-in and roles, starting ARTEX runs from the console, the EXXE assistant, defence agents, and log import with team chat.
 
@@ -46,7 +46,7 @@ Each diagram says when it was drawn. Solid boxes are built and dashed ones are p
 <details>
 <summary>Inside Defensive: from a log line to an alert, a response and a test</summary>
 
-<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 92 built-in rules. Alerts are linked into attacks and a person, or a rule let by one, can block or contain. Replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
+<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 95 built-in rules. Alerts are linked into attacks and a person, or a rule let by one, can block or contain. Replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
 
 </details>
 
@@ -295,6 +295,23 @@ bin/artexxetra -dns-log web1=/var/log/dnsmasq.log -serves web1=shop.example
 
 Another machine can post the lines to `/intake/dns`. Only lookups from the machine itself are kept, so containers that ask from their own address are not seen. The resolver does not know which program asked, so the rule for new destinations shows it as `resolver`. Rotate the file with logrotate. Tested on made-up lines only.
 
+### Windows machines
+
+`-host-log` and `/intake/host` also read Windows events, so a Windows machine is one more sender. [scripts/collect-windows.ps1](scripts/collect-windows.ps1) sends them: run it as an administrator, with the sender's token and `intake.crt` as [below](#send-logs-from-other-machines). One event takes a line, either the XML Windows writes, with line breaks as `&#10;`, or the JSON of Winlogbeat or NXLog.
+
+| From | What is read |
+| --- | --- |
+| [Sysmon](https://learn.microsoft.com/sysinternals/downloads/sysmon) | programs started, connections made, files written, DNS lookups, Sysmon being stopped, and registry changes that add jobs or turn Defender off |
+| PowerShell | script blocks (turn on [script block logging](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_logging_windows)) |
+| Microsoft Defender | protection or scanning turned off, and new exclusions |
+| Security and System | programs started (with command lines, if audited), logs cleared, protective services set never to start |
+
+Three rules are for Windows: **Protection or logging turned down**, **PowerShell fetching or hiding code** and **Command run from another machine**. The rules for what [an intruder does next](#what-an-intruder-does-next) now know Windows commands too, and the rules for web servers, attack tools and new destinations work on these events as they stand.
+
+The patterns match what is written plainly. A command built up from pieces, or a tool that changes Defender without a command, a registry value or a Defender event, gets past them. A command or script is kept to 8,000 bytes. Installers and programs such as OneDrive add jobs of their own, so list them as expected on **Something set to run again later**.
+
+The reader and rules are tested on made-up events and on Splunk's recorded Windows events. The script has not been run on a Windows machine.
+
 ### Send logs from other machines
 
 Senders use a separate address, over TLS only, and each needs its own token. The console stays on this machine.
@@ -325,13 +342,13 @@ These rules read the commands that programs were started with, and writes to the
 
 | Rule | Fires on |
 | --- | --- |
-| Password or key file read (ATT&CK T1003.008) | `/etc/shadow`, private keys, cloud and Kubernetes credentials read by a copying or printing program, or a password cracking tool |
-| Something set to run again later (T1053.003) | A new or changed cron job, service or start-up script |
-| New way to sign in to a machine (T1098.004) | A new account, or a change to `authorized_keys`, `/etc/passwd` or the SSH server's settings |
-| New way to become root (T1548) | A setuid file, a powerful capability, a change to `sudoers`, or an account added to a group such as `sudo` or `docker` |
+| Password or key file read (ATT&CK T1003) | `/etc/shadow`, private keys, cloud and Kubernetes credentials read by a copying or printing program, or a password cracking tool. On Windows, dumps of LSASS or the registry hives, and stored-password listings |
+| Something set to run again later (T1053) | A new or changed cron job, service or start-up script. On Windows, a scheduled task, service or Run key |
+| New way to sign in to a machine (T1098) | A new account, or a change to `authorized_keys`, `/etc/passwd` or the SSH server's settings |
+| New way to become root or administrator (T1548) | A setuid file, a powerful capability, a change to `sudoers`, or an account added to a group such as `sudo`, `docker` or Administrators |
 | Logs or security tools wiped or stopped (T1070) | Removed logs or shell history, or auditd, syslog or our collector stopped |
 
-Package managers may add jobs, accounts and services. Administrators do some of these things too, so list what you expect under each rule. After updating the collector, load its rules again with `-print-rules`, and again when a user gains a first SSH key. A command a shell runs by itself, such as `history -c` typed at a prompt, starts no program and is not seen, and an attacker who installs a package to stay is missed. Linux only. Tested on made-up events, not in a lab.
+Package managers may add jobs, accounts and services. Administrators do some of these things too, so list what you expect under each rule. After updating the collector, load its rules again with `-print-rules`, and again when a user gains a first SSH key. A command a shell runs by itself, such as `history -c` typed at a prompt, starts no program and is not seen, and an attacker who installs a package to stay is missed. The table reads for Linux, and [Windows machines](#windows-machines) are covered in brief. Tested on made-up events, not in a lab.
 
 ## Find attack agents on your own machines
 
