@@ -13,12 +13,16 @@ import (
 	"github.com/sjgmdcx/artexxetra/defensive/internal/store"
 )
 
+// StoppedReason is why nothing is blocked while the emergency stop is on.
+const StoppedReason = "The emergency stop is on, so nothing is blocked or cut off."
+
 // Guard is everything that must not be blocked, at one moment.
 type Guard struct {
-	ctx   context.Context
-	store *store.Store
-	keep  []netip.Prefix
-	known []protected
+	ctx     context.Context
+	store   *store.Store
+	keep    []netip.Prefix
+	known   []protected
+	stopped bool
 }
 
 type protected struct {
@@ -30,6 +34,11 @@ type protected struct {
 // -never-block. If it can't be read, nothing should be blocked on a guess.
 func NewGuard(ctx context.Context, s *store.Store, keep []netip.Prefix) (Guard, error) {
 	g := Guard{ctx: ctx, store: s, keep: keep}
+	stop, err := s.Stopped(ctx)
+	if err != nil {
+		return g, err
+	}
+	g.stopped = stop != nil
 	known, err := s.Known(ctx)
 	if err != nil {
 		return g, err
@@ -51,6 +60,9 @@ func NewGuard(ctx context.Context, s *store.Store, keep []netip.Prefix) (Guard, 
 // Never says why a source may not be blocked, or returns "". An error means
 // it can't be told.
 func (g Guard) Never(p netip.Prefix) (string, error) {
+	if g.stopped {
+		return StoppedReason, nil
+	}
 	if why := Never(p, g.keep); why != "" {
 		return why, nil
 	}

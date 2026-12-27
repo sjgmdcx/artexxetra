@@ -47,19 +47,8 @@ func (cfg Config) effect(ctx context.Context, in containRequest) (lines []string
 		return nil, "", err
 	}
 	known := slices.Contains(machines, in.Machine)
-	switch {
-	case in.Kind != store.IsolateMachine && in.Kind != store.LockAccount:
-		return nil, "Choose a machine or an account.", nil
-	case in.Kind == store.IsolateMachine && !known:
-		return nil, "Choose a machine that sends us logs. Only those can be told to cut themselves off.", nil
-	case in.Kind == store.IsolateMachine && in.Account != "":
-		return nil, "Isolating a machine takes no account.", nil
-	case in.Kind == store.LockAccount && !block.AccountName.MatchString(in.Account):
-		return nil, "Give the account's name, without spaces.", nil
-	case in.Kind == store.LockAccount && in.Account == "root":
-		return nil, "root is never locked. Isolate the machine instead.", nil
-	case in.Kind == store.LockAccount && !known && !cfg.Sites.serves(in.Machine):
-		return nil, "Choose a machine that sends us logs, or a site one serves.", nil
+	if why := block.Refusal(in.Kind, in.Machine, in.Account, known, cfg.Sites.serves(in.Machine)); why != "" {
+		return nil, why, nil
 	}
 	sites := cfg.Sites.Of(in.Machine)
 	if in.Kind == store.LockAccount && !known {
@@ -113,8 +102,15 @@ func (cfg Config) contain(w http.ResponseWriter, r *http.Request) {
 		serverError(w, err)
 		return
 	}
+	stop, err := cfg.Store.Stopped(r.Context())
+	if err != nil {
+		serverError(w, err)
+		return
+	}
 	reason := strings.TrimSpace(in.Reason)
 	switch {
+	case stop != nil:
+		problem = block.StoppedReason
 	case problem != "":
 	case !in.Confirm:
 		problem = "Confirm that you have read what it will do."

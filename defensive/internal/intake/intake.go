@@ -109,6 +109,10 @@ func New(cfg Config) http.Handler {
 	// The same list for artexxetra-enforce, which reports what it did.
 	mux.HandleFunc("GET /intake/enforce", cfg.as(cfg.toEnforce))
 	mux.HandleFunc("POST /intake/enforce", cfg.as(cfg.enforced))
+	// A response that waits for a person to approve it. See propose.go.
+	mux.HandleFunc("POST /intake/propose", cfg.as(cfg.propose))
+	// Whether the emergency stop is on, for artexxetra-waf.
+	mux.HandleFunc("GET /intake/stop", cfg.as(cfg.stopped))
 	// The list of sources to refuse, for a machine's firewall to apply.
 	mux.HandleFunc("GET /intake/blocklist", cfg.as(func(w http.ResponseWriter, r *http.Request, _ string) {
 		list, err := block.List(r.Context(), cfg.Store, cfg.NeverBlock)

@@ -258,3 +258,22 @@ func TestAWebSocketIsPassedOn(t *testing.T) {
 		t.Errorf("got %d, logged %+v", answer.StatusCode, line)
 	}
 }
+
+func TestEmergencyStopFlagsWithoutRefusing(t *testing.T) {
+	stopped := false
+	s := start(t, Config{Block: true, Rate: 1, Stopped: func() bool { return stopped }})
+	const attack = "/search?q=1%27+UNION+SELECT+username,password+FROM+users--"
+	if status, line := s.ask(t, "GET", attack, "", ""); status != 403 || line.Firewall != Refused {
+		t.Fatalf("before: %d %q", status, line.Firewall)
+	}
+	stopped = true
+	for range 3 {
+		if status, line := s.ask(t, "GET", attack, "", ""); status != 200 || line.Firewall != Flagged {
+			t.Fatalf("stopped: %d %q", status, line.Firewall)
+		}
+	}
+	stopped = false
+	if status, _ := s.ask(t, "GET", "/", "", ""); status != 429 {
+		t.Errorf("after: %d", status)
+	}
+}

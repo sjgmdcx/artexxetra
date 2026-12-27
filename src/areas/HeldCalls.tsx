@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { post } from "../api";
 import { useApi } from "../useApi";
+import { Proposals } from "./Proposals";
+import { Stop } from "./Stop";
 
 type Held = {
   id: number;
@@ -32,9 +34,10 @@ export function HeldCalls() {
     <>
       <h1>Response approvals</h1>
       {failed && <p>The ARTEXXETRA service did not answer. Check that it is running.</p>}
-      <p className="muted">
-        Tool calls that your agents' gate is holding. Responses proposed by a defence agent are not connected yet.
-      </p>
+      <Stop />
+      <Proposals />
+      <h2>Held tool calls</h2>
+      <p className="muted">Tool calls that your agents' gate is holding.</p>
       <p role="status">{problem}</p>
       {calls && waiting.length === 0 && <p>Nothing is waiting.</p>}
       {waiting.map((c) => (

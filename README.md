@@ -973,6 +973,23 @@ bin/artexxetra known-good -remove "List of known Cloudflare IP ranges"
 
 Choose with care. Importing a hosting or cloud provider's ranges would protect every attacker who rents a server there. An IPv6 block covers a /64, so it is refused if any address in it is protected. These lists stop blocks only: the web firewall's `-block` still refuses attack requests from a tester, and `-rate` has its own `-unlimited`.
 
+### Emergency stop
+
+**Emergency stop**, on the **Response actions** and **Response approvals** pages, is one switch for when a response is doing harm. While it is on, every machine is told to hold nothing: blocks and challenges are lifted, isolated machines and locked accounts are released, and nothing new can be made or approved. Alerts carry on. Nothing is deleted, so ending the stop applies again whatever has not run out. It lets through attackers who were blocked, so use it for that reason only.
+
+A machine learns of it the next time it asks, which is within seconds for `artexxetra-enforce` and `artexxetra-waf`, and at the next run or update for the scripts and blockers. One that can't reach the service keeps what it holds until it runs out. A [web firewall](#web-firewall) obeys it only when started with `-server`. The [agent gate](#gate-your-own-agents-tool-calls) is not affected, so your agents' tool calls stay held.
+
+### Proposed responses
+
+Another tool, such as a SOAR or a script, can suggest a response with a [sender's token](#send-logs-from-other-machines). Nothing happens unless a person approves it on **Response approvals**, which shows what it would affect.
+
+```sh
+curl --cacert intake.crt -H "Authorization: Bearer $(cat token)" https://artexxetra.internal:8443/intake/propose \
+  -d '{"kind":"block","source":"203.0.113.9","minutes":60,"reason":"probing the sign-in page"}'
+```
+
+`kind` is `block` or `challenge` with a `source`, `machine` with a `machine` to isolate, or `account` with a `machine` and an `account` to lock. An approval covers exactly what was proposed, works once, and must be given within 30 minutes. The response is checked again then. One sender can have 20 waiting. There is no sign-in yet, so anyone who can open the console can approve.
+
 ### Challenge instead of block
 
 **Challenge** asks a source to prove it is a person, for when you suspect automation but don't want to shut people out. It lasts and is undone like a block, and blocking a challenged source replaces the challenge.
@@ -1010,6 +1027,7 @@ A request that looks like an attack raises **Attack let through by the web firew
 
 - Only `GET`, `HEAD`, `POST` and `OPTIONS` are allowed. For an API that uses others, put this in a file and give it with `-rules`:
   `SecAction "id:900200,phase:1,pass,nolog,setvar:'tx.allowed_methods=GET HEAD POST OPTIONS PUT PATCH DELETE'"`
+- `-server https://artexxetra.internal:8443 -token-file token -ca intake.crt` makes it obey the [emergency stop](#emergency-stop). While the stop is on it flags attacks without refusing them, and applies no `-rate`. It asks every 5 seconds, and keeps the last answer if the service can't be reached.
 - `-rate 300` lets each source make 300 requests a minute, with up to that many at once. Past it they get a 429 and you get **Source slowed by the web firewall** (low). It works with or without `-block`. Give your own monitoring and API clients `-unlimited ADDRESS`. It counts per address, so people behind a shared one share the limit. In a test, one address sending 200 requests at once had 61 answered at a limit of 60, while an unlimited one had all 200.
 - `-exclude 942100` switches one rule off. The alert names the rules that matched.
 - `-body-limit` is how much of a request body is inspected, 256 KiB by default. With `-block` a longer one is refused, uploads included. To let one path through uninspected, add to the rules file:

@@ -86,6 +86,9 @@ func run(args []string) error {
 	bodyLimit := flags.Int("body-limit", waf.DefaultBodyLimit, "bytes of a request body to inspect. -block refuses a longer one")
 	rate := flags.Int("rate", 0, "requests a minute one source may make, or 0 for no limit")
 	trapFile := flags.String("traps", "", "file of decoy addresses and a bait login, made with: artexxetra-waf make-traps")
+	server := flags.String("server", "", "intake address of ARTEXXETRA, to obey its emergency stop")
+	tokenFile := flags.String("token-file", "", "file holding this machine's sender token, for -server")
+	ca := flags.String("ca", "", "certificate to trust for -server, such as intake.crt")
 	cfg := waf.Config{}
 	flags.Func("unlimited", "address or network that -rate does not apply to. Repeat it for more", func(value string) error {
 		p, err := waf.ParseProxy(value)
@@ -130,6 +133,13 @@ func run(args []string) error {
 			return err
 		}
 	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	if *server != "" {
+		if cfg.Stopped, err = watchStop(ctx, *server, *tokenFile, *ca); err != nil {
+			return err
+		}
+	}
 	// Addresses in the log can hold secrets, so only this user may read it.
 	out, err := os.OpenFile(*logFile, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 	if err != nil {
@@ -144,15 +154,13 @@ func run(args []string) error {
 
 	// No limit on how long a request or answer may take, as uploads and streams
 	// are the application's business.
-	server := &http.Server{Addr: *listen, Handler: handler, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
+	web := &http.Server{Addr: *listen, Handler: handler, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute}
 	failed := make(chan error, 1)
 	go func() {
 		if *cert != "" {
-			failed <- server.ListenAndServeTLS(*cert, *key)
+			failed <- web.ListenAndServeTLS(*cert, *key)
 		} else {
-			failed <- server.ListenAndServe()
+			failed <- web.ListenAndServe()
 		}
 	}()
 	mode := "flagging only"
@@ -166,6 +174,6 @@ func run(args []string) error {
 	case <-ctx.Done():
 		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		return server.Shutdown(shutdown)
+		return web.Shutdown(shutdown)
 	}
 }
