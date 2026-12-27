@@ -62,6 +62,8 @@ func main() {
 			do = func() error { return score(os.Args[2:]) }
 		case "scan-mcp":
 			do = func() error { return scanMCP(os.Args[2:]) }
+		case "known-good":
+			do = func() error { return knownGood(os.Args[2:]) }
 		case "trail":
 			do = func() error { return trail(os.Args[2:]) }
 		case "test-notify":

@@ -95,6 +95,9 @@ func New(cfg Config) http.Handler {
 	mux.HandleFunc("GET /api/blocks/list", cfg.blockList)
 	mux.HandleFunc("POST /api/blocks", cfg.addBlock)
 	mux.HandleFunc("POST /api/blocks/{id}/lift", cfg.liftBlock)
+	mux.HandleFunc("GET /api/known", cfg.known)
+	mux.HandleFunc("POST /api/known", cfg.addKnown)
+	mux.HandleFunc("POST /api/known/{id}/remove", cfg.removeKnown)
 	mux.HandleFunc("GET /api/", http.NotFound)
 	mux.Handle("GET /", console(cfg.Console))
 	// Refuses changes that a browser says were started by another site.

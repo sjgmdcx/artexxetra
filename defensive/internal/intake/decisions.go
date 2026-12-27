@@ -77,11 +77,20 @@ func (cfg Config) current(r *http.Request, now time.Time) (apply, never []store.
 	if err != nil {
 		return nil, nil, err
 	}
+	guard, err := block.NewGuard(r.Context(), cfg.Store, cfg.NeverBlock)
+	if err != nil {
+		return nil, nil, err
+	}
 	for _, b := range blocks {
 		p, err := block.Source(b.Source)
+		if err != nil || !b.Active(now) {
+			continue
+		}
+		why, err := guard.Never(p)
 		switch {
-		case err != nil || !b.Active(now):
-		case block.Never(p, cfg.NeverBlock) != "":
+		case err != nil:
+			return nil, nil, err
+		case why != "":
 			never = append(never, b)
 		default:
 			apply = append(apply, b)

@@ -322,6 +322,25 @@ var migrations = []string{
 		detail  TEXT NOT NULL,
 		hash    BLOB NOT NULL
 	);`,
+
+	// What must not be blocked: our own ranges, shared services and the
+	// addresses of authorised tests. Removed entries are kept, as the record of
+	// what was protected and when. Shared service lists are the exception: they
+	// are large and replaced whole, so only the record of actions remembers them.
+	// low is the first address, as 16 bytes. until is 0 for no end.
+	`CREATE TABLE known_good (
+		id      INTEGER PRIMARY KEY AUTOINCREMENT,
+		kind    TEXT NOT NULL,
+		prefix  TEXT NOT NULL,
+		low     BLOB NOT NULL,
+		name    TEXT NOT NULL,
+		starts  INTEGER NOT NULL,
+		until   INTEGER NOT NULL,
+		removed INTEGER
+	);
+	CREATE INDEX known_good_prefix ON known_good (prefix);
+	CREATE INDEX known_good_low ON known_good (low);
+	CREATE INDEX known_good_kind ON known_good (kind, name);`,
 }
 
 // Store is safe for use by several goroutines, and by several processes.
