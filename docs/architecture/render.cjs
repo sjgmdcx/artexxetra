@@ -122,7 +122,8 @@ const pages = {
       box("Alerts, linked into attacks", "One alert per source. Alerts sharing an account, session, machine or address are linked.", "blue") +
       box("Host evidence", "For an alert about a machine, its processes, sockets and named files, asked of osquery by <code>scripts/collect-evidence.sh</code>", "blue") +
       box("Alert delivery", "Each new alert, by webhook, chat, email or a file for a SIEM, with OCSF records and retries", "blue") +
-      arrow("a person decides") +
+      box("Automatic response", "Only for rules a person lets: dry run, ask, or block for a set time, within an hourly limit and after protections", "blue") +
+      arrow("a person, or a rule let by one, decides") +
       box("Respond", "Block or challenge a source, isolate a machine or lock an account. Recorded, and can be undone.", "blue") +
       box("Approvals and emergency stop", "Other tools propose a response, and a person approves that exact one before it expires. One switch lifts everything the machines hold.", "blue") +
       box("Never blocked", "Your own ranges, registered authorised tests and imported MISP lists of shared services", "blue") +

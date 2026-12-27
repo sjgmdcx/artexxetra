@@ -365,6 +365,25 @@ var migrations = []string{
 		state    TEXT NOT NULL,
 		decided  INTEGER
 	);`,
+
+	// What may answer a rule without a person, and what was decided. since is
+	// when the mode was last set. A decision is never changed.
+	`CREATE TABLE policies (
+		rule    TEXT PRIMARY KEY,
+		mode    TEXT NOT NULL,
+		minutes INTEGER NOT NULL,
+		since   INTEGER NOT NULL
+	) WITHOUT ROWID;
+	CREATE TABLE decisions (
+		id      INTEGER PRIMARY KEY AUTOINCREMENT,
+		at      INTEGER NOT NULL,
+		rule    TEXT NOT NULL,
+		source  TEXT NOT NULL,
+		outcome TEXT NOT NULL,
+		detail  TEXT NOT NULL
+	);
+	CREATE INDEX decisions_rule ON decisions (rule, source, at);
+	CREATE INDEX decisions_outcome ON decisions (outcome, at);`,
 }
 
 // Store is safe for use by several goroutines, and by several processes.
