@@ -44,6 +44,7 @@ func (p Policy) Run(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-time.After(every):
+		case <-p.Store.NewAlerts():
 		}
 	}
 }

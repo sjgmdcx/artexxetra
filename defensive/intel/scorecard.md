@@ -11,7 +11,7 @@ Attack recordings: 2 caught, 0 partly, 3 missed. Ordinary traffic: 0 of 6 wrongl
 |---|---|---|---|---|---|---|
 | agent-user-agents | attack, recorded | 2 | 0 | caught | mark-user-agent (0s) |  |
 | sensitive-file-checks | attack, recorded | 17 | 0 | missed |  |  |
-| path-guessing-many-agents | attack, recorded | 218 | 0 | caught | injection-probing (1m3.4s), path-guessing (39.6s) |  |
+| path-guessing-many-agents | attack, recorded | 218 | 0 | caught | injection-probing (1m3.4s), path-guessing (39.6s), probed-then-injected (1m3.4s) |  |
 | callback-domains | attack, recorded | 440 | 0 | missed |  |  |
 | long-repeated-input | attack, recorded | 7 | 0 | missed |  |  |
 | office-behind-one-address | ordinary, made up | 300 | 0 | quiet |  |  |
@@ -26,5 +26,6 @@ Attack recordings: 2 caught, 0 partly, 3 missed. Ordinary traffic: 0 of 6 wrongl
 | injection-probing | 1 | 0 |
 | mark-user-agent | 1 | 0 |
 | path-guessing | 1 | 0 |
+| probed-then-injected | 1 | 0 |
 
-This is a small set and proves no detection rate. Rules that learn what is usual first, and rules for logs with no case here, are not tested by it. The time into a recording leaves out collecting the log (read every second) and waiting for the next check (every 10 seconds).
+This is a small set and proves no detection rate. Rules that learn what is usual first, and rules for logs with no case here, are not tested by it. The time into a recording leaves out collecting the log (read every second) and the check that follows, which starts as events arrive.

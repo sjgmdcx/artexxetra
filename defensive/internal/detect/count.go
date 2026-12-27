@@ -142,7 +142,18 @@ func (r Rule) run(events []store.Record) ([]episode, int) {
 }
 
 func checkCount(ctx context.Context, s *store.Store, rule Rule) error {
-	after, err := s.RuleProgress(ctx, rule.ID)
+	progress := rule.ID
+	if rule.long() {
+		// Changing what a long rule counts makes it count the stored events again.
+		progress = rule.holding()
+		if err := s.PruneTallies(ctx, rule.ID, progress, time.Now().Add(-rule.window())); err != nil {
+			return err
+		}
+	}
+	after, err := s.RuleProgress(ctx, progress)
+	if err == nil && after == 0 && rule.long() {
+		after, err = s.RuleProgress(ctx, rule.ID) // where it was when first saved
+	}
 	if err != nil {
 		return err
 	}
@@ -171,16 +182,24 @@ func checkCount(ctx context.Context, s *store.Store, rule Rule) error {
 			span[1] = e.Time // records are in time order
 			spans[g] = span
 		}
-		events, err := lookBack(ctx, s, rule, spans)
-		if err != nil {
-			return err
+		var events func(group) ([]store.Record, error)
+		if !rule.long() {
+			if events, err = lookBack(ctx, s, rule, spans); err != nil {
+				return err
+			}
 		}
 		for g, span := range spans {
-			found, err := events(g)
+			var episodes []episode
+			if rule.long() {
+				episodes, err = countLong(ctx, s, rule, g, fresh)
+			} else {
+				var found []store.Record
+				found, err = events(g)
+				episodes, _ = rule.run(found)
+			}
 			if err != nil {
 				return err
 			}
-			episodes, _ := rule.run(found)
 			for _, found := range episodes {
 				if found.last.Before(span[0]) { // saved by an earlier check
 					continue
@@ -190,7 +209,7 @@ func checkCount(ctx context.Context, s *store.Store, rule Rule) error {
 				}
 			}
 		}
-		if err := s.SetRuleProgress(ctx, rule.ID, upTo); err != nil {
+		if err := s.SetRuleProgress(ctx, progress, upTo); err != nil {
 			return err
 		}
 		after = upTo
@@ -275,7 +294,7 @@ func saveCount(ctx context.Context, s *store.Store, rule Rule, g group, found ep
 			address(e.Source.String())
 		}
 	}
-	known, err := s.Overlapping(ctx, d)
+	known, err := s.Overlapping(ctx, rule.cooled(d))
 	if err != nil {
 		return err
 	}

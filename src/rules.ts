@@ -18,6 +18,8 @@ export type Rule = {
   learnDays?: number;
   exempt?: string[];
   decoys?: string[];
+  steps?: string[];
+  cooldown?: number;
 };
 
 export type SavedRule = Rule & { version: number; versions: { version: number; note: string; saved: string }[] };

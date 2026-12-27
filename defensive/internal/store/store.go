@@ -394,12 +394,26 @@ var migrations = []string{
 		at          INTEGER NOT NULL,
 		PRIMARY KEY (containment, machine)
 	) WITHOUT ROWID;`,
+
+	// What a rule with a long window has counted so far.
+	`CREATE TABLE tally (
+		rule   TEXT NOT NULL,
+		grp    TEXT NOT NULL,
+		key    TEXT NOT NULL,
+		time   INTEGER NOT NULL,
+		source TEXT NOT NULL,
+		path   TEXT NOT NULL,
+		PRIMARY KEY (rule, grp, key)
+	) WITHOUT ROWID;
+	CREATE INDEX tally_time ON tally (rule, time);`,
 }
 
 // Store is safe for use by several goroutines, and by several processes.
 type Store struct {
 	db  *sql.DB
 	key []byte // signs the action trail
+	// Each holds at most one note that something is waiting.
+	arrived, grown chan struct{}
 }
 
 // Open opens the database in dir, and creates both when they are missing.
@@ -425,7 +439,7 @@ func Open(dir string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
-	s := &Store{db, key}
+	s := &Store{db: db, key: key, arrived: make(chan struct{}, 1), grown: make(chan struct{}, 1)}
 	if err := s.migrate(); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("open %s: %w", file, err)
@@ -509,7 +523,7 @@ func (s *Store) Logs(ctx context.Context) ([]Log, error) {
 // Add saves events together with the progress of the log they came from, so a
 // restart neither loses nor repeats a line.
 func (s *Store) Add(ctx context.Context, events []event.Event, l Log) error {
-	return s.write(ctx, func(tx *sql.Tx) error {
+	err := s.write(ctx, func(tx *sql.Tx) error {
 		if err := insert(ctx, tx, events); err != nil {
 			return err
 		}
@@ -517,12 +531,16 @@ func (s *Store) Add(ctx context.Context, events []event.Event, l Log) error {
 			l.File, l.Host, l.Offset, l.Head, l.Stored, l.Skipped)
 		return err
 	})
+	if err == nil && len(events) > 0 {
+		signal(s.arrived)
+	}
+	return err
 }
 
 // Receive saves events that were sent to us, and counts them against the name
 // they were sent under.
 func (s *Store) Receive(ctx context.Context, events []event.Event, from, host string, skipped int) error {
-	return s.write(ctx, func(tx *sql.Tx) error {
+	err := s.write(ctx, func(tx *sql.Tx) error {
 		if err := insert(ctx, tx, events); err != nil {
 			return err
 		}
@@ -531,6 +549,10 @@ func (s *Store) Receive(ctx context.Context, events []event.Event, from, host st
 			from, host, len(events), skipped)
 		return err
 	})
+	if err == nil && len(events) > 0 {
+		signal(s.arrived)
+	}
+	return err
 }
 
 func insert(ctx context.Context, tx *sql.Tx, events []event.Event) error {

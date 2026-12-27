@@ -43,7 +43,8 @@ func ActorOf(d Detection) string {
 // alert stays closed. Activity after it was closed opens another. severity gives
 // each rule's severity.
 func (s *Store) GroupAlerts(ctx context.Context, severity map[string]int) error {
-	return s.write(ctx, func(tx *sql.Tx) error {
+	grown := 0
+	err := s.write(ctx, func(tx *sql.Tx) error {
 		// The detections that are in no alert yet, or have moved on since.
 		rows, err := tx.QueryContext(ctx, `SELECT d.id, d.rule, d.source, d.first, d.last, d.details, a.id, a.closed
 			FROM detections d
@@ -76,6 +77,7 @@ func (s *Store) GroupAlerts(ctx context.Context, severity map[string]int) error 
 			return err
 		}
 
+		grown = len(todo)
 		for _, d := range todo {
 			alert := d.alert.Int64
 			if !d.alert.Valid || d.closed.Valid {
@@ -103,6 +105,10 @@ func (s *Store) GroupAlerts(ctx context.Context, severity map[string]int) error 
 		}
 		return nil
 	})
+	if err == nil && grown > 0 {
+		signal(s.grown)
+	}
+	return err
 }
 
 // Alerts returns open alerts, most severe and then latest first, followed by

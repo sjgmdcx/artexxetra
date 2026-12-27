@@ -231,7 +231,7 @@ func Write(w io.Writer, results []Result) error {
 	for _, name := range names {
 		fmt.Fprintf(&out, "| %s | %d | %d |\n", name, rules[name][0], rules[name][1])
 	}
-	out.WriteString("\nThis is a small set and proves no detection rate. Rules that learn what is usual first, and rules for logs with no case here, are not tested by it. The time into a recording leaves out collecting the log (read every second) and waiting for the next check (every 10 seconds).\n")
+	out.WriteString("\nThis is a small set and proves no detection rate. Rules that learn what is usual first, and rules for logs with no case here, are not tested by it. The time into a recording leaves out collecting the log (read every second) and the check that follows, which starts as events arrive.\n")
 	_, err := io.WriteString(w, out.String())
 	return err
 }
