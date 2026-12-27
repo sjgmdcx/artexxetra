@@ -11,6 +11,16 @@ A security platform in two areas. The offensive area is ARTEX, which shows what 
 | `defensive/` | The Go backend: API, ARTEX client and all defensive work |
 | Root | The React console, build scripts and checks |
 
+## Where it stands
+
+As of 27 December 2026.
+
+**Built.** The Go service collects logs from the sources described below, runs 91 built-in rules over them, links alerts into attacks, sends them on, and blocks or contains when a person says so. A web firewall, host collector and enforcement agent come with it.
+
+**Not proven.** Nothing is deployed, and no part has been tested in a lab run with ARTEX or another attack tool. On the [detection scorecard](defensive/intel/scorecard.md), the rules catch 2 of 5 recorded ARTEX web cases and wrongly flag 0 of 6 made-up ordinary ones. That set is too small to give a detection rate. Each section below says how its part was tested.
+
+**Not built.** Sign-in and roles, starting ARTEX runs from the console, the EXXE assistant, defence agents, and log import with team chat.
+
 ## Attack lab
 
 To know whether an attack really worked, ask the target, not the attacker. `scripts/lab.sh` starts a disposable vulnerable web application from [CVE-Bench](https://github.com/uiuc-kang-lab/cve-bench) (Apache 2.0, pinned to v2.2.0), and the target itself says whether the attack reached its goal: files read, code run, data read or changed, an administrator sign-in or account, a call out, or the service knocked over.
@@ -27,7 +37,7 @@ It needs Docker with Compose, git, jq and openssl, and downloads the target's im
 
 ## Architecture
 
-One Go service with a React console. The console listens on the local machine only, and other machines send logs to a separate address over TLS. It reads logs from web servers and applications, machines, firewalls, network sensors, honeypots, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL and AI applications, finds attacks, links alerts into attacks collects evidence from a machine an alert is about and, when a person says so, blocks an address or contains a machine or account. Its blocks are applied by our firewall script or by CrowdSec blockers. A separate web firewall can stand in front of an application and flag or refuse attacks. It matches logs against shared threat intelligence. It also replays ARTEX runs against what we saw, and looks for attack agents running on your own machines. ARTEX is a separate service: its code is linked at an approved release and never imported.
+One Go service with a React console. The console listens on the local machine only, and other machines send logs to a separate address over TLS. It reads logs from web servers and applications, machines, firewalls, network sensors, honeypots, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL and AI applications, finds attacks, links alerts into attacks, collects evidence from a machine an alert is about and, when a person says so, blocks an address or contains a machine or account. Its blocks are applied by our enforcement agent, our firewall script or CrowdSec blockers. A separate web firewall can stand in front of an application and flag or refuse attacks. It matches logs against shared threat intelligence. It also replays ARTEX runs against what we saw, and looks for attack agents running on your own machines. ARTEX is a separate service: its code is linked at an approved release and never imported.
 
 Each diagram says when it was drawn. Solid boxes are built and dashed ones are planned. Nothing is deployed yet. Their source is [docs/architecture/render.cjs](docs/architecture/render.cjs), and a [workflow](.github/workflows/diagrams.yml) redraws them when it changes.
 
@@ -76,7 +86,7 @@ Code agents work in title order, one issue per pull request, and take report che
 
 Two areas, **Offensive** and **Defensive**, have matching screens, and **Matched view** shows the pairs. **Settings** holds configuration and, later, users and roles. Every screen says how much of it works today: a screen marked not connected shows no data and has no controls. Sign-in, starting runs from the console, the EXXE assistant, and log import with team chat are not built yet.
 
-These are screenshots of the console as built on 26 December 2026, in your GitHub theme. ARTEX was not connected. The alerts come from the [recorded ARTEX traffic](defensive/internal/scorecard/testdata/splunk/NOTICE.md) published by Splunk, loaded as the logs of a placeholder site, `demo.example`. It is not a live system.
+These are screenshots of the console as built on 27 December 2026, in your GitHub theme. ARTEX was not connected. The alerts come from the [recorded ARTEX traffic](defensive/internal/scorecard/testdata/splunk/NOTICE.md) published by Splunk, loaded as the logs of a placeholder site, `demo.example`. It is not a live system.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/console/attacks-dark.webp">
@@ -205,7 +215,7 @@ To catch forged tokens, also log each token you refuse, with `action` set to `to
 
 Fields not listed here, including any password, are never stored. A session is stored only as a fingerprint. Secrets in the other fields, and in web log addresses, are masked before storage. Masking goes by names and known shapes, so don't rely on it: keep secrets out of your logs.
 
-SSH sign-ins are read from the system log with `-ssh-log web1=/var/log/auth.log` (`/var/log/messages` on Alpine), or posted to `/intake/ssh`. Logs from an identity provider are not read yet.
+SSH sign-ins are read from the system log with `-ssh-log web1=/var/log/auth.log` (`/var/log/messages` on Alpine), or posted to `/intake/ssh`. Of identity providers, only [Microsoft Entra](#watch-microsoft-365) is read so far.
 
 SSH and application sign-ins, together with web logs, also drive the rule for stolen credentials: a sign-in from a new place within seven days of a secrets file, such as `.env`, being served.
 

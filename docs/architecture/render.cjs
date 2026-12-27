@@ -68,8 +68,8 @@ const key = '<div class="key"><span><i class="b"></i>Defensive</span><span><i cl
 
 const pages = {
   "1-overview": [
-    "1. Overview",
-    `ARTEXXETRA as of ${asOf}`,
+    "Overview",
+    `ARTEXXETRA as of ${asOf}. Built is not yet proven: no lab run with an attack tool.`,
     box("A person, in a browser", "Same machine only. There is no login.") +
       arrow("HTTP on <code>127.0.0.1:8080</code>", "both") +
       zone("DEFENSIVE: one Go service", stack(
@@ -92,11 +92,11 @@ const pages = {
         box("Attack lab", "Disposable CVE-Bench targets that say whether an attack worked. A person runs the attacker"),
       ) +
       gap +
-      box("GitHub", "Code, workflows, the issue backlog and the project board. See diagram 3."),
+      box("GitHub", "Code, workflows, the issue backlog and the project board. See GitHub workflows and board."),
   ],
 
   "2-defensive": [
-    "2. Inside Defensive",
+    "Inside Defensive",
     "From a log line to an alert, a response and a test",
     zone("What it reads", stack(
       row(box("Web and apps", "NGINX, Apache, app events, sign-ins", "blue"), box("Machines", "Programs, files, connections, DNS lookups, SSH, firewall", "blue")),
@@ -140,14 +140,11 @@ const pages = {
         box("<code>watch-exposure</code>", "Public certificate names and exposed files, via crt.sh", "blue"),
         box("<code>patches</code>", "Ranks flaws using OSV and CISA's exploited list", "blue"),
         box("<code>artexxetra-collect -find-agents</code>", "Looks over a Linux machine for ARTEX, HexStrike and Decepticon", "blue"),
-      )) +
-      gap +
-      zone("Next", stack(
-      ), "plan"),
+      )),
   ],
 
   "3-automation": [
-    "3. GitHub workflows and board",
+    "GitHub workflows and board",
     "How change outside becomes work for us",
     zone("The backlog",
       row(box("ARTEX <code>main</code>", "New features", "red"), box("Threat reports", "12 public feeds")) +
@@ -168,7 +165,7 @@ const pages = {
   ],
 
   "4-deployment": [
-    "4. Where it runs",
+    "Where it runs",
     "Nothing is deployed yet. CI builds and tests it.",
     zone("GitHub", stack(
       box("Repositories", "<code>artexxetra</code>, and the <code>artex</code> fork, linked as <code>offensive/</code>"),
@@ -181,7 +178,7 @@ const pages = {
       ), "plan") +
       arrow("logs in, block lists out, over TLS", "both", true) +
       zone("Each protected machine", stack(
-        box("Collector and apply scripts", "Sends events. Applies blocks and isolation to its own firewall.", "plan"),
+        box("Collector, enforcement agent and apply scripts", "Sends events. Applies blocks and isolation to its own firewall.", "plan"),
         box("Web firewall", "On web servers, in front of the application", "plan"),
       ), "plan") +
       gap +
