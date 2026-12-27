@@ -15,7 +15,7 @@ A security platform in two areas. The offensive area is ARTEX, which shows what 
 
 As of 27 December 2026.
 
-**Built.** The Go service collects logs from the sources described below, runs 91 built-in rules over them, links alerts into attacks, sends them on, blocks when a person, or a rule a person has let, says so, and cuts off machines, accounts and identities when a person says so. A web firewall, host collector, enforcement agent and identity connector come with it.
+**Built.** The Go service collects logs from the sources described below, runs 92 built-in rules over them, links alerts into attacks, sends them on, blocks when a person, or a rule a person has let, says so, and cuts off machines, accounts and identities when a person says so. A web firewall, host collector, enforcement agent and identity connector come with it.
 
 **Not proven.** Nothing is deployed, and no part has been tested in a lab run with ARTEX or another attack tool. On the [detection scorecard](defensive/intel/scorecard.md), the rules catch 2 of 5 recorded ARTEX web cases and wrongly flag 0 of 6 made-up ordinary ones. That set is too small to give a detection rate. Each section below says how its part was tested.
 
@@ -46,7 +46,7 @@ Each diagram says when it was drawn. Solid boxes are built and dashed ones are p
 <details>
 <summary>Inside Defensive: from a log line to an alert, a response and a test</summary>
 
-<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 91 built-in rules. Alerts are linked into attacks and a person, or a rule let by one, can block or contain. Replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
+<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 92 built-in rules. Alerts are linked into attacks and a person, or a rule let by one, can block or contain. Replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
 
 </details>
 
@@ -771,7 +771,7 @@ List the addresses or accounts of your backups, crawlers and scanners on each ru
 
 ## Detections
 
-The service checks new events every ten seconds with every rule that is on. What the rules find is at `/api/detections`, and is grouped into alerts in the Defensive area. Detections and alerts are kept when their events are deleted.
+The service checks events as they arrive, with every rule that is on. A check starts at once when the service stores new events. While they keep coming, checks are at least a second apart, and further apart when a check is slow, up to ten seconds. With no new events it still checks every ten seconds, which is how it notices a log that has gone quiet. What the rules find is at `/api/detections`, and is grouped into alerts in the Defensive area. Detections and alerts are kept when their events are deleted.
 
 ### Alerts
 
@@ -797,6 +797,18 @@ Try a rule on either:
 Saving keeps one attack and one normal example as that rule's tests, with addresses, accounts and site names replaced. A rule that can't pass both isn't saved. Paths are kept as they were, so check they hold nothing personal. Earlier versions can be restored.
 
 A new rule looks at events that arrive after you save it, not older ones.
+
+### Long windows, cooldowns and chains
+
+**Long windows.** A counting rule can look back up to 90 days, for an attacker who goes slowly. Past a day, the rule keeps its own tally of what it has counted in the database, so it survives a restart and can be longer than events are kept. It keeps at most 10,000 things for each source or account. Changing what such a rule counts starts its tally again.
+
+**Cooldowns.** For a counting rule, path guessing or a chain, you can set a cooldown of up to 30 days. More of the same from the same source within it joins the last detection, rather than making a new one. Nothing is hidden: if that alert was closed, the new activity opens another.
+
+**Chains.** A chain rule fires when one source or account sets off each of 2 to 5 other rules in turn, within a time you choose. The built-in one is path guessing and then injection probing within a day. Make your own under **Settings**, **Rules**, by choosing **Chain of other rules**. A chain also looks at what was noticed before you saved it. It can't be tried on traffic first.
+
+A detection of a slow attack can be days old by the time it fires, or by the time all its steps have happened. It is timed by when it fired, and [automatic response](#automatic-response) only answers recent activity.
+
+These are tested on made-up events and logs, not in a lab run.
 
 ### Path guessing
 

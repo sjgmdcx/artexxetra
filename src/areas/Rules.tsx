@@ -70,6 +70,7 @@ export function Rules() {
           <Editor
             key={`${chosen}-${saved?.version ?? 0}`}
             saved={saved}
+            all={rules}
             message={message}
             setMessage={setMessage}
             onSaved={(id) => {
@@ -83,7 +84,13 @@ export function Rules() {
   );
 }
 
-type EditorProps = { saved?: SavedRule; message: string; setMessage: (message: string) => void; onSaved: (id: string) => void };
+type EditorProps = {
+  saved?: SavedRule;
+  all: SavedRule[];
+  message: string;
+  setMessage: (message: string) => void;
+  onSaved: (id: string) => void;
+};
 
 const decoyLabels: Record<string, string> = {
   "decoy-file": "Decoy paths, one a line, such as /backup/settings.old",
@@ -91,7 +98,7 @@ const decoyLabels: Record<string, string> = {
   "decoy-record": "Decoy records, one a line, such as order/900001",
 };
 
-function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
+function Editor({ saved, all, message, setMessage, onSaved }: EditorProps) {
   const [rule, setRule] = useState<Rule>(() => {
     if (!saved) return blank;
     const { version, versions, ...definition } = saved;
@@ -123,7 +130,8 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
   const db = rule.match.log === "db";
   const sensor = rule.match.log === "sensor";
   const trap = rule.kind.startsWith("trap-");
-  const fixed = host || decoy || trap || stolen || mark || cloud || db || sensor || Boolean(rule.match.flag);
+  const chain = rule.kind === "chain";
+  const fixed = chain || host || decoy || trap || stolen || mark || cloud || db || sensor || Boolean(rule.match.flag);
   const net = rule.match.log === "net";
   const [decoys, setDecoys] = useState(rule.decoys?.join("\n") ?? "");
   const tried = { ...rule, id: rule.id || "new", name: rule.name || "New rule", next: rule.next || "Look into it." };
@@ -167,13 +175,43 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
   return (
     <>
       <section className="panel">
-        <h2>{fixed ? rule.name : paths ? "Different missing paths from one source" : counting ? "What to count" : rule.name}</h2>
+        <h2>{chain ? "Steps, in order" : fixed ? rule.name : paths ? "Different missing paths from one source" : counting ? "What to count" : rule.name}</h2>
         <div className="form">
+          {!saved && (
+            <Field label="Kind of rule">
+              <select
+                value={rule.kind}
+                onChange={(e) =>
+                  change(e.target.value === "chain" ? { kind: "chain", window: 86400, steps: ["", ""] } : { kind: "count", window: blank.window, steps: undefined })
+                }
+              >
+                <option value="count">Count one thing</option>
+                <option value="chain">Chain of other rules</option>
+              </select>
+            </Field>
+          )}
+          {(counting || (chain && !saved)) && (
+            <Field label="Name">
+              <input value={rule.name} maxLength={80} onChange={(e) => change({ name: e.target.value })} />
+            </Field>
+          )}
+          {chain &&
+            (rule.steps ?? []).map((step, i) => (
+              <Field key={i} label={`Step ${i + 1}`}>
+                <select value={step} onChange={(e) => change({ steps: rule.steps?.map((s, n) => (n === i ? e.target.value : s)) })}>
+                  <option value="">Choose a rule</option>
+                  {all
+                    .filter((other) => other.kind !== "chain")
+                    .map((other) => (
+                      <option key={other.id} value={other.id}>
+                        {other.name}
+                      </option>
+                    ))}
+                </select>
+              </Field>
+            ))}
           {counting && (
             <>
-              <Field label="Name">
-                <input value={rule.name} maxLength={80} onChange={(e) => change({ name: e.target.value })} />
-              </Field>
               <Field label="Events from">
                 <select
                   value={rule.match.log}
@@ -233,9 +271,20 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
               </Field>
             </>
           )}
-          <Field label={host ? "Seconds from a web request" : "Within seconds"}>
-            <NumberInput value={rule.window} max={86400} onChange={(window) => change({ window })} />
+          <Field label={host ? "Seconds from a web request" : counting || chain ? "Within seconds (86,400 is a day, up to 90 days)" : "Within seconds"}>
+            <NumberInput value={rule.window} max={counting || chain ? 90 * 86400 : 86400} onChange={(window) => change({ window })} />
           </Field>
+          {(counting || chain || paths) && (
+            <Field label="Cooldown in seconds: more of the same joins the last detection (0 is off)">
+              <input
+                type="number"
+                min={0}
+                max={30 * 86400}
+                value={rule.cooldown ?? 0}
+                onChange={(e) => change({ cooldown: Number(e.target.value) || undefined })}
+              />
+            </Field>
+          )}
           {rule.sources !== undefined && (
             <Field label="From at least this many addresses">
               <NumberInput value={rule.sources} max={10000} onChange={(sources) => change({ sources })} />
@@ -292,6 +341,17 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
             </Field>
           )}
         </div>
+        {chain && (
+          <p className="row">
+            <button type="button" className="button quiet" disabled={(rule.steps?.length ?? 0) >= 5} onClick={() => change({ steps: [...(rule.steps ?? []), ""] })}>
+              Add a step
+            </button>
+            <button type="button" className="button quiet" disabled={(rule.steps?.length ?? 0) <= 2} onClick={() => change({ steps: rule.steps?.slice(0, -1) })}>
+              Remove the last
+            </button>
+          </p>
+        )}
+        {chain && <p>It fires when one source or account sets off each step in turn, within the time above.</p>}
 
         {!fixed && (
           <>
@@ -449,7 +509,7 @@ function Editor({ saved, message, setMessage, onSaved }: EditorProps) {
                   )}
                 </li>
               ))}
-              {!counting && (
+              {!counting && !(chain && saved.id !== "probed-then-injected") && (
                 <li className="row">
                   <span>The built-in rule</span>
                   <button

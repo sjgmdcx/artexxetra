@@ -62,11 +62,38 @@ type Rule struct {
 	Exempt []string `json:"exempt,omitempty"`
 	// Decoys are the paths, accounts or records that a decoy rule watches.
 	Decoys []string `json:"decoys,omitempty"`
+	// Steps are the rules a chain rule joins, in order.
+	Steps []string `json:"steps,omitempty"`
+	// Cooldown is how long after a detection more of the same from the same
+	// source joins it, rather than being a new one. In seconds.
+	Cooldown int `json:"cooldown,omitempty"`
+}
+
+// cooled widens what a new detection is looked for in by the cooldown.
+func (r Rule) cooled(d store.Detection) store.Detection {
+	d.First = d.First.Add(-time.Duration(r.Cooldown) * time.Second)
+	return d
+}
+
+// cools reports whether a cooldown can be set for the rule.
+func (r Rule) cools() bool {
+	return r.Kind == KindCount || r.Kind == KindPaths || r.Kind == KindChain
+}
+
+// stage is when in a check the rule runs.
+func (r Rule) stage() int {
+	switch {
+	case r.isHealth():
+		return 2
+	case r.Kind == KindChain:
+		return 1
+	}
+	return 0
 }
 
 // builtins are the rules that exist before anyone saves one, in the order shown.
 func builtins() []Rule {
-	return slices.Concat([]Rule{PathGuessing()}, mappingRules(), bodyRules(), injectionRules(), quoteRules(), accessRules(), replayRules(), passwordRules(), spreadRules(), outboundRules(), takeoverRules(), decoyRules(), scanRules(), sensorRules(), tokenRules(), raceRules(), stolenRules(), rewriteRules(), markRules(), firewallRules(), trapRules(), intrusionRules(), toolRules(), cloudRules(), dbRules(), aiRules(), kubeRules(), adRules(), entraRules(), intelRules(), mcpRules(), gateRules(), healthRules())
+	return slices.Concat([]Rule{PathGuessing()}, mappingRules(), bodyRules(), injectionRules(), quoteRules(), accessRules(), replayRules(), passwordRules(), spreadRules(), outboundRules(), takeoverRules(), decoyRules(), scanRules(), sensorRules(), tokenRules(), raceRules(), stolenRules(), rewriteRules(), markRules(), firewallRules(), trapRules(), intrusionRules(), toolRules(), cloudRules(), dbRules(), aiRules(), kubeRules(), adRules(), entraRules(), intelRules(), mcpRules(), gateRules(), chainRules(), healthRules())
 }
 
 func builtin(id string) (Rule, bool) {
@@ -100,7 +127,7 @@ func (r Rule) Validate() error {
 	switch {
 	case strings.TrimSpace(r.Name) == "" || !short(r.Name, 80):
 		return errors.New("give the rule a name of up to 80 characters")
-	case r.Kind != KindCount && r.Kind != KindPaths && !custom, isBuiltin && r.Kind != built.Kind, !isBuiltin && r.Kind != KindCount:
+	case r.Kind != KindCount && r.Kind != KindPaths && r.Kind != KindChain && !custom, isBuiltin && r.Kind != built.Kind, !isBuiltin && r.Kind != KindCount && r.Kind != KindChain:
 		return errors.New("that kind of rule is not known")
 	case !slices.Contains(Severities, r.Severity):
 		return errors.New("severity must be low, medium, high or critical")
@@ -108,6 +135,12 @@ func (r Rule) Validate() error {
 		return errors.New("an ATT&CK technique looks like T1110 or T1110.003")
 	case strings.TrimSpace(r.Next) == "" || !short(r.Next, 200):
 		return errors.New("suggest one next step, in up to 200 characters")
+	case r.Cooldown < 0 || r.Cooldown > 30*86400:
+		return errors.New("the cooldown must be from nothing to 30 days")
+	case r.Cooldown > 0 && !r.cools():
+		return errors.New("this rule has no cooldown")
+	case r.Kind == KindChain:
+		return r.validateChain()
 	case r.Match.Log != string(event.KindWeb) && r.Match.Log != string(event.KindApp) && !(custom && built.Match.Log == r.Match.Log):
 		return errors.New("choose web or application events")
 	case custom && (r.Per != built.Per || r.Match.Log != built.Match.Log):
@@ -116,7 +149,9 @@ func (r Rule) Validate() error {
 		return errors.New("count per source or per account")
 	case !slices.Contains([]string{"events", "paths", "accounts", "objects"}, r.Count):
 		return errors.New("count events, paths, accounts or objects")
-	case r.Window < 1 || r.Window > 86400:
+	case r.Kind == KindCount && (r.Window < 1 || r.Window > longestLong):
+		return errors.New("the window must be from 1 second to 90 days")
+	case r.Kind != KindCount && (r.Window < 1 || r.Window > 86400):
 		return errors.New("the window must be from 1 second to 24 hours")
 	case r.Threshold < 1 || r.Threshold > 10000:
 		return errors.New("the limit must be from 1 to 10,000")

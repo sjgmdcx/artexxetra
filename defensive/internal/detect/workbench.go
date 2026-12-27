@@ -461,13 +461,19 @@ func Save(ctx context.Context, s *store.Store, r Rule, t Traffic, note string) (
 	}
 	var old *Saved
 	if r.ID == "" {
-		r.ID, r.Kind = newID(r.Name, saved), KindCount
+		r.ID = newID(r.Name, saved)
+		if r.Kind != KindChain {
+			r.Kind = KindCount
+		}
 	} else {
 		i := slices.IndexFunc(saved, func(other Saved) bool { return other.ID == r.ID })
 		if i < 0 {
 			return "", InputError{"There is no such rule."}
 		}
 		old = &saved[i]
+		if old.Kind != r.Kind {
+			return "", InputError{"A rule's kind cannot be changed."}
+		}
 	}
 	if err := r.Validate(); err != nil {
 		return "", InputError{err.Error()}
@@ -482,6 +488,16 @@ func Save(ctx context.Context, s *store.Store, r Rule, t Traffic, note string) (
 		switched = string(before) == string(after)
 	}
 	switch {
+	case r.Kind == KindChain:
+		// It reads no events, so there is no traffic to try it on. Its steps
+		// must be rules there are.
+		for _, step := range r.Steps {
+			i := slices.IndexFunc(saved, func(other Saved) bool { return other.ID == step })
+			if i < 0 || saved[i].Kind == KindChain {
+				return "", InputError{"A step must be a rule that is not a chain."}
+			}
+		}
+		r.Match, r.Per, r.Count, r.Threshold = Match{Log: "web"}, "source", "events", len(r.Steps)
 	case r.fixed():
 		// What it looks for is fixed, and its tests are in the code.
 		built, _ := builtin(r.ID)
