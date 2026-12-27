@@ -36,7 +36,7 @@ Each diagram says when it was drawn. Solid boxes are built and dashed ones are p
 <details>
 <summary>Inside Defensive: from a log line to an alert, a response and a test</summary>
 
-<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 91 built-in rules. Alerts are linked into attacks and a person can block or contain. Replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
+<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 91 built-in rules. Alerts are linked into attacks and a person, or a rule let by one, can block or contain. Replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
 
 </details>
 
@@ -938,7 +938,7 @@ A block lasts from an hour to 30 days, ends by itself and can be undone on the *
 bin/artexxetra -never-block 198.51.100.7 -never-block 2001:db8:1::/64
 ```
 
-**The service blocks nothing by itself.** Each machine to be protected applies the blocks to its own firewall.
+**The service drops no traffic itself.** Each machine to be protected applies the blocks to its own firewall.
 
 `bin/artexxetra-enforce` is the way that confirms it. Run it as root on a Linux machine with nftables and `ss`. Every 5 seconds it takes the blocks, makes nftables drop those sources on every port, reads the firewall back, closes the connections they still have open, and reports. It needs the service's `-intake-addr` and a [sender's token](#send-logs-from-other-machines) for the machine:
 
@@ -972,6 +972,16 @@ bin/artexxetra known-good -remove "List of known Cloudflare IP ranges"
 ```
 
 Choose with care. Importing a hosting or cloud provider's ranges would protect every attacker who rents a server there. An IPv6 block covers a /64, so it is refused if any address in it is protected. These lists stop blocks only: the web firewall's `-block` still refuses attack requests from a tester, and `-rate` has its own `-unlimited`.
+
+### Automatic response
+
+Nothing is blocked without a person until you say a rule may. Under **Automatic response**, on the **Response actions** page, each rule can be left to only alert, or given one of these:
+
+- **Dry run** notes what it would have blocked, and blocks nothing.
+- **Ask a person** puts a proposed block on **Response approvals**.
+- **Block by itself** blocks the source for the time you set, up to 24 hours. A rule needs 24 hours of dry run first (`-auto-dry-run`). Read its decisions before you turn it on, and try it in the [lab](#attack-lab) where you can.
+
+A block made this way can be undone like any other, and the [record of actions](#record-of-actions) shows that no person made it. It is never made for a [protected address](#never-blocked), or during the [emergency stop](#emergency-stop). A person is asked instead when an account has signed in from the address in the last 7 days, when an alert from the rule has been closed as a false alarm since it was let block, or after 10 automatic blocks in an hour (`-auto-limit`). Only activity from the last 15 minutes is answered, so loading an old log blocks no one. Rules about accounts or machines with no single address are not answered. It takes effect only where blocks are [enforced](#block-a-source).
 
 ### Emergency stop
 

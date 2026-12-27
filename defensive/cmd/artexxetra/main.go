@@ -33,6 +33,7 @@ import (
 	"github.com/sjgmdcx/artexxetra/defensive/internal/intel"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/netlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/notify"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/respond"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/sensorlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/sshlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/store"
@@ -120,6 +121,8 @@ func serve() error {
 		sites[machine] = append(sites[machine], site)
 		return nil
 	})
+	autoLimit := flag.Int("auto-limit", respond.DefaultLimit, "most blocks an hour made without a person")
+	dryRun := flag.Duration("auto-dry-run", respond.DefaultDryRun, "how long a rule is tried before it may block by itself")
 	var keepOpen []netip.Prefix
 	flag.Func("never-block", "an address or network that must never be blocked, such as your office. Repeat it for more", func(value string) error {
 		p, err := netip.ParsePrefix(value)
@@ -137,6 +140,9 @@ func serve() error {
 	intakeKey := flag.String("intake-key", "", "TLS key file for -intake-addr")
 	notifyFile := flag.String("notify", "", "file naming where new alerts are sent (optional)")
 	flag.Parse()
+	if *autoLimit < 1 || *dryRun < 0 {
+		return errors.New("-auto-limit must be at least 1, and -auto-dry-run can't be negative")
+	}
 	if *intakeAddr != "" && (*intakeCert == "" || *intakeKey == "") {
 		return errors.New("-intake-addr needs -intake-cert and -intake-key, so that logs are never sent in the clear")
 	}
@@ -150,7 +156,8 @@ func serve() error {
 	}
 	defer db.Close()
 
-	cfg := httpapi.Config{ARTEXRelease: artexRelease, Console: os.DirFS(*console), Store: db, NeverBlock: keepOpen, Sites: sites}
+	cfg := httpapi.Config{ARTEXRelease: artexRelease, Console: os.DirFS(*console), Store: db, NeverBlock: keepOpen, Sites: sites,
+		AutoLimit: *autoLimit, DryRun: *dryRun}
 	if *artexURL != "" {
 		client, err := artex.New(*artexURL)
 		if err != nil {
@@ -198,6 +205,7 @@ func serve() error {
 		background.Go(func() { follower.Run(ctx) })
 	}
 	background.Go(func() { detect.Run(ctx, db, sites) })
+	background.Go(func() { respond.Policy{Store: db, Keep: keepOpen, Limit: *autoLimit}.Run(ctx) })
 	if feed != nil {
 		background.Go(func() { follow(ctx, db, feed) })
 	}

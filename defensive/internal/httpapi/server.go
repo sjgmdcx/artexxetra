@@ -11,6 +11,7 @@ import (
 	"path"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/sjgmdcx/artexxetra/defensive/internal/artex"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/store"
@@ -24,6 +25,8 @@ type Config struct {
 	Store        *store.Store
 	NeverBlock   []netip.Prefix // added to the addresses that are never blocked
 	Sites        Sites          // the sites each machine serves
+	AutoLimit    int            // blocks an hour made without a person, or 0 for the default
+	DryRun       time.Duration  // how long a rule is tried before it may block by itself
 }
 
 // Sites are the sites each machine serves. A machine with none listed serves the
@@ -103,6 +106,8 @@ func New(cfg Config) http.Handler {
 	mux.HandleFunc("POST /api/stop/end", cfg.endStop)
 	mux.HandleFunc("GET /api/proposals", cfg.proposals)
 	mux.HandleFunc("POST /api/proposals/{id}", cfg.decideProposal)
+	mux.HandleFunc("GET /api/policy", cfg.policy)
+	mux.HandleFunc("POST /api/policy", cfg.setPolicy)
 	mux.HandleFunc("GET /api/", http.NotFound)
 	mux.Handle("GET /", console(cfg.Console))
 	// Refuses changes that a browser says were started by another site.

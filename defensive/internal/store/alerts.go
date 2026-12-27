@@ -25,9 +25,9 @@ type Alert struct {
 	Evidence []Detection `json:"evidence"`
 }
 
-// actorOf is who an alert is about. A rule that counts per account still names
+// ActorOf is who an alert is about. A rule that counts per account still names
 // the address, when there is only one, so that its alerts join the others.
-func actorOf(d Detection) string {
+func ActorOf(d Detection) string {
 	if len(d.Addresses) == 1 {
 		if a, err := netip.ParseAddr(d.Addresses[0]); err == nil {
 			if p := ActorPrefix(a); !p.IsSingleIP() {
@@ -79,7 +79,7 @@ func (s *Store) GroupAlerts(ctx context.Context, severity map[string]int) error 
 		for _, d := range todo {
 			alert := d.alert.Int64
 			if !d.alert.Valid || d.closed.Valid {
-				source := actorOf(d.Detection)
+				source := ActorOf(d.Detection)
 				err := tx.QueryRowContext(ctx, `SELECT id FROM alerts WHERE source = ? AND closed IS NULL AND last >= ? AND first <= ? ORDER BY last DESC LIMIT 1`,
 					source, d.First.Add(-alertGap).UnixMicro(), d.Last.Add(alertGap).UnixMicro()).Scan(&alert)
 				if errors.Is(err, sql.ErrNoRows) {

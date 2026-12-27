@@ -2,6 +2,7 @@ import { type FormEvent, useState } from "react";
 import { post } from "../api";
 import { useApi } from "../useApi";
 import { Contain } from "./Contain";
+import { Automatic } from "./Automatic";
 import { Protected } from "./Protected";
 import { Stop } from "./Stop";
 
@@ -140,6 +141,7 @@ export function Blocks() {
         </label>
         {source && <BlockSource key={source} source={source} reason="" onDone={reload} />}
       </section>
+      <Automatic onChange={reload} />
       <Protected onChange={reload} />
       <Contain />
     </>
