@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"time"
 )
 
@@ -32,8 +33,10 @@ func (s *Store) HoldCall(ctx context.Context, hash, agent, tool, arguments strin
 			return nil
 		case state == "approved" && time.Since(time.UnixMicro(decided.Int64)) < goodFor:
 			approved = true
-			_, err := tx.ExecContext(ctx, "UPDATE held_calls SET state = 'used' WHERE id = ?", id)
-			return err
+			if _, err := tx.ExecContext(ctx, "UPDATE held_calls SET state = 'used' WHERE id = ?", id); err != nil {
+				return err
+			}
+			return s.record(By(ctx, "agent gate"), tx, "let approved call through", fmt.Sprintf("call %d by %s to %s, %s", id, agent, tool, hash), "")
 		case state == "refused" && time.Since(time.UnixMicro(decided.Int64)) < goodFor:
 			return nil // no need to ask again straight away
 		}
@@ -42,8 +45,10 @@ func (s *Store) HoldCall(ctx context.Context, hash, agent, tool, arguments strin
 		if err != nil {
 			return err
 		}
-		id, err = result.LastInsertId()
-		return err
+		if id, err = result.LastInsertId(); err != nil {
+			return err
+		}
+		return s.record(By(ctx, "agent gate"), tx, "held tool call", fmt.Sprintf("call %d by %s to %s, %s", id, agent, tool, hash), "")
 	})
 	return id, approved, err
 }
@@ -81,5 +86,7 @@ func (s *Store) DecideCall(ctx context.Context, id int64, approve bool) (bool, e
 	if approve {
 		state = "approved"
 	}
-	return s.changed(ctx, "UPDATE held_calls SET state = ?, decided = ? WHERE id = ? AND state = 'waiting'", state, time.Now().UnixMicro(), id)
+	// The arguments can hold secrets, so the hash of the call stands for them.
+	return s.acted(ctx, state+" tool call", "", `UPDATE held_calls SET state = ?, decided = ? WHERE id = ? AND state = 'waiting'
+		RETURNING 'call ' || id || ' by ' || agent || ' to ' || tool || ', ' || hash`, state, time.Now().UnixMicro(), id)
 }

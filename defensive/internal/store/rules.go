@@ -2,8 +2,10 @@ package store
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"net/netip"
 	"time"
 
@@ -203,6 +205,10 @@ func (s *Store) AddRuleVersion(ctx context.Context, v RuleVersion) error {
 			return err
 		}
 		_, err = tx.ExecContext(ctx, "INSERT OR IGNORE INTO rules (rule, event) VALUES (?, (SELECT coalesce(max(id), 0) FROM events))", v.Rule)
-		return err
+		if err != nil {
+			return err
+		}
+		sum := sha256.Sum256(v.Definition)
+		return s.record(ctx, tx, "saved rule", v.Rule, fmt.Sprintf("definition %x: %s", sum[:8], v.Note))
 	})
 }

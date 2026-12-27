@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"time"
 )
 
@@ -29,6 +30,25 @@ func (s *Store) ReportBlocks(ctx context.Context, machine string, reports []Bloc
 	return s.write(ctx, func(tx *sql.Tx) error {
 		now := time.Now().UnixMicro()
 		for _, r := range reports {
+			var before string
+			err := tx.QueryRowContext(ctx, "SELECT state FROM block_reports WHERE block = ? AND machine = ?", r.Block, machine).Scan(&before)
+			if err != nil && err != sql.ErrNoRows {
+				return err
+			}
+			// Recorded when it changes, not each time a machine says it again.
+			if before != r.State || r.Ended > 0 {
+				var source string
+				switch err := tx.QueryRowContext(ctx, "SELECT source FROM blocks WHERE id = ?", r.Block).Scan(&source); {
+				case err == sql.ErrNoRows:
+					continue
+				case err != nil:
+					return err
+				}
+				detail := fmt.Sprintf("block %d, connections closed: %d. %s", r.Block, r.Ended, r.Detail)
+				if err := s.record(By(ctx, "machine "+machine), tx, "block "+r.State, source, detail); err != nil {
+					return err
+				}
+			}
 			if _, err := tx.ExecContext(ctx, `INSERT INTO block_reports (block, machine, state, detail, ended, at, applied)
 				SELECT ?1, ?2, ?3, ?4, ?5, ?6, iif(?3 = 'applied', ?6, 0) WHERE EXISTS (SELECT 1 FROM blocks WHERE id = ?1)
 				ON CONFLICT (block, machine) DO UPDATE SET state = ?3, detail = ?4, ended = ended + ?5, at = ?6,

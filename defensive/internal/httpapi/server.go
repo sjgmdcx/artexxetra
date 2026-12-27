@@ -69,6 +69,7 @@ func New(cfg Config) http.Handler {
 	mux.HandleFunc("GET /api/detections", cfg.detections)
 	mux.HandleFunc("GET /api/alerts", cfg.alerts)
 	mux.HandleFunc("GET /api/health", cfg.health)
+	mux.HandleFunc("GET /api/trail", cfg.trail)
 	mux.HandleFunc("GET /api/notifications", cfg.notifications)
 	mux.HandleFunc("POST /api/alerts/{id}/close", cfg.closeAlert)
 	mux.HandleFunc("POST /api/alerts/{id}/reopen", cfg.reopenAlert)
@@ -97,7 +98,15 @@ func New(cfg Config) http.Handler {
 	mux.HandleFunc("GET /api/", http.NotFound)
 	mux.Handle("GET /", console(cfg.Console))
 	// Refuses changes that a browser says were started by another site.
-	return securityHeaders(localNamesOnly(http.NewCrossOriginProtection().Handler(mux)))
+	return securityHeaders(localNamesOnly(http.NewCrossOriginProtection().Handler(asConsole(mux))))
+}
+
+// asConsole records what is done here as done at the console. Nobody signs in
+// yet, so it can't say by whom.
+func asConsole(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		next.ServeHTTP(w, r.WithContext(store.By(r.Context(), "console, nobody signed in")))
+	})
 }
 
 func (cfg Config) status(w http.ResponseWriter, r *http.Request) {

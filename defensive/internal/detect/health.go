@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/sjgmdcx/artexxetra/defensive/internal/event"
@@ -17,6 +18,7 @@ const (
 	logSilent   = "log-silent"
 	logPartial  = "log-unreadable"
 	ruleFailing = "rule-failing"
+	trailBroken = "trail-altered"
 
 	// The fewest lines before a share of them means anything.
 	partialLines = 20
@@ -25,6 +27,8 @@ const (
 // running is when this process started looking. Logs could not arrive while it
 // was stopped, so their silence is counted from then at the earliest.
 var running time.Time
+
+var trailLock sync.Mutex
 
 func healthRules() []Rule {
 	rule := func(id, name, severity, next string, window, threshold int) Rule {
@@ -40,16 +44,19 @@ func healthRules() []Rule {
 			"Compare a line of the log with the format the README gives. What cannot be read is not checked.", 3600, 10),
 		rule(ruleFailing, "Detection rule is failing", "high",
 			"Read the error. While a rule fails, what it looks for goes unnoticed.", 3600, 1),
+		// The window is how often the whole record is checked.
+		rule(trailBroken, "Record of actions has been altered", "critical",
+			"Treat this machine as broken into. Compare with a backup, or with the hashes in this service's log.", 300, 1),
 	}
 }
 
 func (r Rule) isHealth() bool {
-	return r.Kind == logSilent || r.Kind == logPartial || r.Kind == ruleFailing
+	return r.Kind == logSilent || r.Kind == logPartial || r.Kind == ruleFailing || r.Kind == trailBroken
 }
 
 func init() {
 	for id, check := range map[string]func(context.Context, *store.Store, Rule) error{
-		logSilent: checkSilent, logPartial: checkPartial, ruleFailing: checkFailing,
+		logSilent: checkSilent, logPartial: checkPartial, ruleFailing: checkFailing, trailBroken: checkTrail,
 	} {
 		kinds[id] = kind{}
 		queryRules[id] = check
@@ -140,4 +147,27 @@ func checkFailing(ctx context.Context, s *store.Store, r Rule) error {
 		}
 	}
 	return nil
+}
+
+// trailChecked is when each record was last checked, as reading all of it is
+// too much to do every few seconds.
+var trailChecked = map[*store.Store]time.Time{}
+
+func checkTrail(ctx context.Context, s *store.Store, r Rule) error {
+	trailLock.Lock()
+	defer trailLock.Unlock()
+	if time.Since(trailChecked[s]) < time.Duration(r.Window)*time.Second {
+		return nil
+	}
+	t, err := s.CheckTrail(ctx, 0, 0, "")
+	if err != nil {
+		return err
+	}
+	trailChecked[s] = time.Now()
+	if t.Problem == "" {
+		return nil
+	}
+	// Named by what is wrong, so that the same damage is raised once.
+	at := time.Now().Truncate(24 * time.Hour).UTC()
+	return health(ctx, s, r, "record of actions", "ARTEXXETRA", at, at, t.Problem)
 }

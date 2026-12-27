@@ -10,9 +10,9 @@ import (
 // whether there is such an alert.
 func (s *Store) SetApart(ctx context.Context, alert int64, apart bool) (bool, error) {
 	if !apart {
-		return s.changed(ctx, "DELETE FROM apart WHERE alert = ?", alert)
+		return s.acted(ctx, "let alert back into linked attacks", "", "DELETE FROM apart WHERE alert = ? RETURNING 'alert ' || alert", alert)
 	}
-	return s.changed(ctx, "INSERT OR REPLACE INTO apart (alert, at) SELECT id, ? FROM alerts WHERE id = ?", time.Now().UnixMicro(), alert)
+	return s.acted(ctx, "kept alert out of linked attacks", "", "INSERT OR REPLACE INTO apart (alert, at) SELECT id, ? FROM alerts WHERE id = ? RETURNING 'alert ' || alert", time.Now().UnixMicro(), alert)
 }
 
 // Apart returns the alerts a person has split off.

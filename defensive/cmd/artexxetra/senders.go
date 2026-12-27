@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -30,13 +29,13 @@ func sender(command string, args []string) error {
 	defer db.Close()
 
 	if command == "remove-sender" {
-		done, err := db.RemoveSender(context.Background(), name)
+		done, err := db.RemoveSender(commandLine(), name)
 		if err == nil && !done {
 			err = errors.New("there is no sender called " + name)
 		}
 		return err
 	}
-	token, err := db.AddSender(context.Background(), name)
+	token, err := db.AddSender(commandLine(), name)
 	if err != nil {
 		return err
 	}

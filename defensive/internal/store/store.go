@@ -311,10 +311,24 @@ var migrations = []string{
 	) WITHOUT ROWID;
 	ALTER TABLE alerts ADD COLUMN raised INTEGER NOT NULL DEFAULT 0;
 	ALTER TABLE block_reports ADD COLUMN applied INTEGER NOT NULL DEFAULT 0;`,
+
+	// Who or what did each thing. Nothing here is ever changed or pruned.
+	`CREATE TABLE actions (
+		id      INTEGER PRIMARY KEY AUTOINCREMENT,
+		at      INTEGER NOT NULL,
+		actor   TEXT NOT NULL,
+		action  TEXT NOT NULL,
+		subject TEXT NOT NULL,
+		detail  TEXT NOT NULL,
+		hash    BLOB NOT NULL
+	);`,
 }
 
 // Store is safe for use by several goroutines, and by several processes.
-type Store struct{ db *sql.DB }
+type Store struct {
+	db  *sql.DB
+	key []byte // signs the action trail
+}
 
 // Open opens the database in dir, and creates both when they are missing.
 func Open(dir string) (*Store, error) {
@@ -334,7 +348,12 @@ func Open(dir string) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Store{db}
+	key, err := trailKey(dir)
+	if err != nil {
+		db.Close()
+		return nil, err
+	}
+	s := &Store{db, key}
 	if err := s.migrate(); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("open %s: %w", file, err)
