@@ -116,6 +116,14 @@ func (cfg Config) stream(w http.ResponseWriter, r *http.Request, from store.Bloc
 	if r.URL.Query().Get("startup") != "true" && !from.Asked.IsZero() {
 		since = from.Asked.Add(-overlap)
 	}
+	// Blocks held back until now are sent again, though they are not new.
+	released := false
+	if !since.IsZero() {
+		if released, err = cfg.Store.Released(r.Context(), since); err != nil {
+			failed(w, "could not tell what was released", err)
+			return
+		}
+	}
 	added, deleted := []decision{}, []decision{}
 	ended := never
 	if !since.IsZero() {
@@ -135,7 +143,7 @@ func (cfg Config) stream(w http.ResponseWriter, r *http.Request, from store.Bloc
 		}
 	}
 	for _, b := range apply {
-		if !b.Created.Before(since) {
+		if released || !b.Created.Before(since) {
 			added = append(added, asDecision(b, now))
 		}
 	}

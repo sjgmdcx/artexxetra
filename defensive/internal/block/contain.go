@@ -23,6 +23,10 @@ var AccountName = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_.@+-]{0,62}$`)
 // machine is to be cut off, and "lock NAME SECONDS" for each account of the
 // machine or of a site it serves.
 func Containments(ctx context.Context, s *store.Store, sender string, sites []string) (string, error) {
+	stop, err := s.Stopped(ctx)
+	if err != nil || stop != nil {
+		return "", err // an empty list releases what a machine holds
+	}
 	all, err := s.Containments(ctx, -1)
 	if err != nil {
 		return "", err
@@ -42,4 +46,24 @@ func Containments(ctx context.Context, s *store.Store, sender string, sites []st
 		}
 	}
 	return out.String(), nil
+}
+
+// Refusal says why a machine or account may not be cut off, or returns "".
+// known says the machine sends us logs, and serves that it is a site one serves.
+func Refusal(kind, machine, account string, known, serves bool) string {
+	switch {
+	case kind != store.IsolateMachine && kind != store.LockAccount:
+		return "Choose a machine or an account."
+	case kind == store.IsolateMachine && !known:
+		return "Choose a machine that sends us logs. Only those can be told to cut themselves off."
+	case kind == store.IsolateMachine && account != "":
+		return "Isolating a machine takes no account."
+	case kind == store.LockAccount && !AccountName.MatchString(account):
+		return "Give the account's name, without spaces."
+	case kind == store.LockAccount && account == "root":
+		return "root is never locked. Isolate the machine instead."
+	case kind == store.LockAccount && !known && !serves:
+		return "Choose a machine that sends us logs, or a site one serves."
+	}
+	return ""
 }

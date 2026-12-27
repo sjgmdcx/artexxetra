@@ -98,6 +98,11 @@ func New(cfg Config) http.Handler {
 	mux.HandleFunc("GET /api/known", cfg.known)
 	mux.HandleFunc("POST /api/known", cfg.addKnown)
 	mux.HandleFunc("POST /api/known/{id}/remove", cfg.removeKnown)
+	mux.HandleFunc("GET /api/stop", cfg.emergency)
+	mux.HandleFunc("POST /api/stop", cfg.startStop)
+	mux.HandleFunc("POST /api/stop/end", cfg.endStop)
+	mux.HandleFunc("GET /api/proposals", cfg.proposals)
+	mux.HandleFunc("POST /api/proposals/{id}", cfg.decideProposal)
 	mux.HandleFunc("GET /api/", http.NotFound)
 	mux.Handle("GET /", console(cfg.Console))
 	// Refuses changes that a browser says were started by another site.

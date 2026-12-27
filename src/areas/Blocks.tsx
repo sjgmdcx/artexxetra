@@ -3,6 +3,7 @@ import { post } from "../api";
 import { useApi } from "../useApi";
 import { Contain } from "./Contain";
 import { Protected } from "./Protected";
+import { Stop } from "./Stop";
 
 type Report = { machine: string; state: "applied" | "failed" | "removed"; detail?: string; ended: number; at: string };
 
@@ -89,6 +90,7 @@ export function Blocks() {
       <p className="muted">
         A block takes effect on the machines that run artexxetra-enforce, apply-blocks.sh or a CrowdSec blocker. Only artexxetra-enforce confirms it. A challenge needs a blocker that can show one.
       </p>
+      <Stop onChange={reload} />
       {failed && <p>The ARTEXXETRA service did not answer. Check that it is running.</p>}
       {blocks && (
         <section className="panel">

@@ -124,6 +124,7 @@ const pages = {
       box("Alert delivery", "Each new alert, by webhook, chat, email or a file for a SIEM, with OCSF records and retries", "blue") +
       arrow("a person decides") +
       box("Respond", "Block or challenge a source, isolate a machine or lock an account. Recorded, and can be undone.", "blue") +
+      box("Approvals and emergency stop", "Other tools propose a response, and a person approves that exact one before it expires. One switch lifts everything the machines hold.", "blue") +
       box("Never blocked", "Your own ranges, registered authorised tests and imported MISP lists of shared services", "blue") +
       box("Record of actions", "Who or what decided, approved, applied and lifted each one, in a keyed hash chain that shows alteration", "blue") +
       arrow("blocks, over TLS with a key per blocker") +

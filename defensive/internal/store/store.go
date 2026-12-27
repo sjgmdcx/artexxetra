@@ -341,6 +341,30 @@ var migrations = []string{
 	CREATE INDEX known_good_prefix ON known_good (prefix);
 	CREATE INDEX known_good_low ON known_good (low);
 	CREATE INDEX known_good_kind ON known_good (kind, name);`,
+
+	// The emergency stop is on while a row has no end. A proposal is one exact
+	// response that waits for a person, and is never changed once made: only its
+	// state is.
+	`CREATE TABLE stops (
+		id     INTEGER PRIMARY KEY AUTOINCREMENT,
+		since  INTEGER NOT NULL,
+		ended  INTEGER,
+		reason TEXT NOT NULL
+	);
+	CREATE TABLE proposals (
+		id       INTEGER PRIMARY KEY AUTOINCREMENT,
+		kind     TEXT NOT NULL,
+		source   TEXT NOT NULL,
+		machine  TEXT NOT NULL,
+		account  TEXT NOT NULL,
+		seconds  INTEGER NOT NULL,
+		reason   TEXT NOT NULL,
+		proposer TEXT NOT NULL,
+		asked    INTEGER NOT NULL,
+		expires  INTEGER NOT NULL,
+		state    TEXT NOT NULL,
+		decided  INTEGER
+	);`,
 }
 
 // Store is safe for use by several goroutines, and by several processes.

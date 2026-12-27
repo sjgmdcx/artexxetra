@@ -76,6 +76,9 @@ type Config struct {
 	// Unlimited are sources that Rate does not apply to, such as your own
 	// monitoring and API clients.
 	Unlimited []netip.Prefix
+	// Stopped says whether the emergency stop is on, or is nil when there is none.
+	// While it is, attacks are flagged but not refused, and Rate is not applied.
+	Stopped func() bool
 	// Traps are the decoy addresses and bait login, or nil for none.
 	Traps *Traps
 	Log   io.Writer // one JSON object to a line
@@ -114,11 +117,33 @@ func New(cfg Config) (http.Handler, error) {
 	for _, id := range cfg.Exclude {
 		directives = append(directives, "SecRuleRemoveById "+strconv.Itoa(id))
 	}
-	rules, err := coraza.NewWAF(coraza.NewWAFConfig().WithRootFS(coreruleset.FS).WithDirectives(strings.Join(directives, "\n")))
+	load := func(directives []string) (coraza.WAF, error) {
+		rules, err := coraza.NewWAF(coraza.NewWAFConfig().WithRootFS(coreruleset.FS).WithDirectives(strings.Join(directives, "\n")))
+		if err != nil {
+			return nil, fmt.Errorf("load the rules: %w", err)
+		}
+		return rules, nil
+	}
+	rules, err := load(directives)
 	if err != nil {
-		return nil, fmt.Errorf("load the rules: %w", err)
+		return nil, err
 	}
 	f := &firewall{cfg: cfg, rules: rules, limit: newLimiter(cfg.Rate)}
+	// The same rules, only flagging, for while the emergency stop is on.
+	if cfg.Block && cfg.Stopped != nil {
+		flagging := slices.Clone(directives)
+		for i, d := range flagging {
+			switch d {
+			case "SecRuleEngine On":
+				flagging[i] = "SecRuleEngine DetectionOnly"
+			case "SecRequestBodyLimitAction Reject":
+				flagging[i] = "SecRequestBodyLimitAction ProcessPartial"
+			}
+		}
+		if f.flagging, err = load(flagging); err != nil {
+			return nil, err
+		}
+	}
 	f.proxy = &httputil.ReverseProxy{Rewrite: func(r *httputil.ProxyRequest) {
 		r.SetURL(cfg.Upstream)
 		r.Out.Host = r.In.Host
@@ -139,9 +164,11 @@ func New(cfg Config) (http.Handler, error) {
 type firewall struct {
 	cfg   Config
 	rules coraza.WAF
-	proxy *httputil.ReverseProxy
-	mu    sync.Mutex // one log line at a time
-	limit *limiter
+	// flagging is used in place of rules while stopped, and is nil unless blocking.
+	flagging coraza.WAF
+	proxy    *httputil.ReverseProxy
+	mu       sync.Mutex // one log line at a time
+	limit    *limiter
 }
 
 func (f *firewall) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -158,8 +185,9 @@ func (f *firewall) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	rec := &recorder{ResponseWriter: w}
 	// Before the rules, which take the body.
 	line.Trap = f.cfg.Traps.touched(r)
+	stopped := f.cfg.Stopped != nil && f.cfg.Stopped()
 	// Before the rules, which cost far more than counting does.
-	if wait := f.tooSoon(from, started); wait > 0 {
+	if wait := f.tooSoon(from, started); wait > 0 && !stopped {
 		line.Firewall = Limited
 		rec.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(wait.Seconds()))))
 		http.Error(rec, "Too many requests", http.StatusTooManyRequests)
@@ -176,7 +204,11 @@ func (f *firewall) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tx := f.rules.NewTransaction()
+	rules := f.rules
+	if stopped && f.flagging != nil {
+		rules = f.flagging
+	}
+	tx := rules.NewTransaction()
 	defer func() {
 		tx.ProcessLogging()
 		if err := tx.Close(); err != nil {
