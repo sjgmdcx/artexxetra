@@ -36,9 +36,9 @@ var (
 	// The key a copy tool signs in with is not what it copies.
 	identity = regexp.MustCompile(`(^|\s|")-i\s*[^\s"]+`)
 
-	packageManagers = []string{"apt", "apt-get", "dpkg", "apk", "rpm", "dnf", "dnf5", "yum", "zypper", "unattended-upgrade", "snapd"}
+	packageManagers = []string{"msiexec.exe", "trustedinstaller.exe", "apt", "apt-get", "dpkg", "apk", "rpm", "dnf", "dnf5", "yum", "zypper", "unattended-upgrade", "snapd"}
 
-	startupFiles = regexp.MustCompile(`^(/etc/(crontab|rc\.local|profile|ld\.so\.preload)$|/etc/(cron\.[a-z]+|cron\.d|systemd/system|init\.d|local\.d|profile\.d)/|/var/spool/cron/|/usr/local/lib/systemd/|(/home/[^/]+|/root)/\.config/systemd/)`)
+	startupFiles = regexp.MustCompile(`^(/etc/(crontab|rc\.local|profile|ld\.so\.preload)$|/etc/(cron\.[a-z]+|cron\.d|systemd/system|init\.d|local\.d|profile\.d)/|/var/spool/cron/|/usr/local/lib/systemd/|(/home/[^/]+|/root)/\.config/systemd/)|(?i)\\currentversion\\(run|runonce)\\|\\start menu\\programs\\startup\\`)
 	loginFiles   = regexp.MustCompile(`^(/etc/passwd|/etc/ssh/sshd_config|/etc/ssh/sshd_config\.d/.+|.*/\.ssh/authorized_keys2?)$`)
 	rootFiles    = regexp.MustCompile(`^/etc/sudoers($|\.d/)`)
 
@@ -142,13 +142,13 @@ func intrusionRules() []Rule {
 			Match: Match{Log: string(event.KindHost)}, Per: "host", Count: "events", Window: 30, Threshold: 1}
 	}
 	return []Rule{
-		rule(secretRead, "Password or key file read", "high", "T1003.008",
+		rule(secretRead, "Password or key file read", "high", "T1003",
 			"If nobody you know did this, change every password and key in that file, starting with root."),
-		rule(newStartup, "Something set to run again later", "medium", "T1053.003",
+		rule(newStartup, "Something set to run again later", "medium", "T1053",
 			"Read the job or service. If you did not add it, remove it and find what else that account did."),
-		rule(newLogin, "New way to sign in to a machine", "high", "T1098.004",
+		rule(newLogin, "New way to sign in to a machine", "high", "T1098",
 			"Check who added the account or key. Remove it if you did not."),
-		rule(gainedRoot, "New way to become root", "high", "T1548",
+		rule(gainedRoot, "New way to become root or administrator", "high", "T1548",
 			"Undo it unless you made it, and treat the machine as taken."),
 		rule(coverTracks, "Logs or security tools wiped or stopped", "high", "T1070",
 			"Treat the machine as taken. Keep the copies of its logs held here."),
@@ -156,7 +156,7 @@ func intrusionRules() []Rule {
 }
 
 func init() {
-	on := func(id, counted string, files *regexp.Regexp, command func(name, command string) bool, packagesMay bool) {
+	on := func(id, counted string, files *regexp.Regexp, command func(name, command string) bool, windows *regexp.Regexp, packagesMay bool) {
 		hostRules[id] = hostRule{
 			counted: counted,
 			alone:   func(store.HostEvent) bool { return true },
@@ -170,17 +170,19 @@ func init() {
 				switch {
 				case e.Type == event.File && files != nil && files.MatchString(path.Clean(e.Path)):
 					return e.Program + " changed " + e.Path, true, nil
-				case e.Type == event.Process && command != nil && command(name, e.Command):
-					return e.Program + " was run: " + e.Command, true, nil
+				case e.Type == event.Process && (command != nil && command(name, e.Command) || windows.MatchString(e.Command)):
+					return e.Program + " was run: " + brief(e.Command), true, nil
+				case e.Type == event.Script && windows.MatchString(e.Command):
+					return "PowerShell ran: " + around(e.Command, windows), true, nil
 				}
 				return "", false, nil
 			},
 		}
 		kinds[id] = kind{}
 	}
-	on(secretRead, "reads of passwords or keys", nil, readsSecret, false)
-	on(newStartup, "new jobs or services", startupFiles, setsStartup, true)
-	on(newLogin, "new accounts or keys", loginFiles, func(name, _ string) bool { return makesLogin(name) }, true)
-	on(gainedRoot, "new ways to root", rootFiles, givesRoot, true)
-	on(coverTracks, "logs or tools wiped or stopped", nil, covers, false)
+	on(secretRead, "reads of passwords or keys", nil, readsSecret, windowsSecrets, false)
+	on(newStartup, "new jobs or services", startupFiles, setsStartup, windowsStartup, true)
+	on(newLogin, "new accounts or keys", loginFiles, func(name, _ string) bool { return makesLogin(name) }, windowsLogin, true)
+	on(gainedRoot, "new ways to root", rootFiles, givesRoot, windowsRoot, true)
+	on(coverTracks, "logs or tools wiped or stopped", nil, covers, windowsTracks, false)
 }

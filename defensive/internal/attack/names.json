@@ -1,11 +1,15 @@
 {
   "version": "20.2",
   "techniques": {
+    "T1003": "OS Credential Dumping",
     "T1003.006": "DCSync",
     "T1003.008": "/etc/passwd and /etc/shadow",
     "T1021.004": "SSH",
     "T1046": "Network Service Discovery",
+    "T1047": "Windows Management Instrumentation",
+    "T1053": "Scheduled Task/Job",
     "T1053.003": "Cron",
+    "T1059.001": "PowerShell",
     "T1059.004": "Unix Shell",
     "T1070": "Indicator Removal",
     "T1071": "Application Layer Protocol",
@@ -47,6 +51,7 @@
     "T1609": "Container Administration Command",
     "T1611": "Escape to Host",
     "T1613": "Container and Resource Discovery",
-    "T1657": "Financial Theft"
+    "T1657": "Financial Theft",
+    "T1685": "Disable or Modify Tools"
   }
 }

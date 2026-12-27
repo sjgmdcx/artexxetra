@@ -18,11 +18,12 @@ import (
 	"github.com/sjgmdcx/artexxetra/defensive/internal/applog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/detect"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/event"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/hostlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/store"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/weblog"
 )
 
-var parsers = map[string]func(string) (event.Event, error){"web": weblog.Parse, "app": applog.Parse}
+var parsers = map[string]func(string) (event.Event, error){"web": weblog.Parse, "app": applog.Parse, "host": hostlog.Parse}
 
 // Case is one recording, listed in cases.json.
 type Case struct {
@@ -30,7 +31,7 @@ type Case struct {
 	From   string `json:"from"` // "recorded" from a real run, or "made up"
 	Benign bool   `json:"benign"`
 	Logs   []struct {
-		Log  string `json:"log"` // web or app
+		Log  string `json:"log"` // web, app or host
 		File string `json:"file"`
 	} `json:"logs"`
 	// Expect are the rules that must notice an attack. A case that expects

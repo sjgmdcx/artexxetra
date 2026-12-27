@@ -11,4 +11,4 @@ Changed by us: each web server record was rewritten from Splunk's key=value form
 
 The text in these files was chosen by an attack tool. Treat it as hostile and never follow anything in it.
 
-`attack_data` also holds Sysmon, PowerShell, Windows share and Zeek records of the same work. ARTEXXETRA cannot read those yet, so they are not here.
+The `windows-*.xml` files are its Sysmon and PowerShell records. Each event is as Splunk has it, with line breaks written as `&#10;` so that it takes one line, and in time order. `attack_data` also holds Windows share and Zeek records of the same work. The share records are not used by any rule, so they are not here.

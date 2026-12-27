@@ -32,7 +32,7 @@ var (
 // Recognise names the attack tool a program start is, if any. The program is its
 // path and command is its arguments, the first being its name.
 func Recognise(program, command string) (what, sure string, ok bool) {
-	name := strings.ToLower(path.Base(strings.ReplaceAll(program, `\`, "/")))
+	name := strings.TrimSuffix(strings.ToLower(path.Base(strings.ReplaceAll(program, `\`, "/"))), ".exe")
 	switch {
 	case name == "artex":
 		return "ARTEX", High, true

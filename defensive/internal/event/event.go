@@ -62,6 +62,8 @@ const (
 	File    = "file"    // a program wrote a file
 	DNS     = "dns"     // a program looked up a name
 	Connect = "connect" // a program connected to another system
+	Script  = "script"  // PowerShell ran a block of script
+	Tamper  = "tamper"  // protection or logging was turned down or wiped
 )
 
 // Activity is what a program on a machine did. Every text field can hold text
