@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/sjgmdcx/artexxetra/defensive/internal/identity"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/store"
 )
 
@@ -51,6 +52,12 @@ func Containments(ctx context.Context, s *store.Store, sender string, sites []st
 // Refusal says why a machine or account may not be cut off, or returns "".
 // known says the machine sends us logs, and serves that it is a site one serves.
 func Refusal(kind, machine, account string, known, serves bool) string {
+	if identity.Is(kind) {
+		if !known {
+			return "Choose the machine that sends us logs and runs the connector, or the application."
+		}
+		return identity.Refusal(kind, account)
+	}
 	switch {
 	case kind != store.IsolateMachine && kind != store.LockAccount:
 		return "Choose a machine or an account."

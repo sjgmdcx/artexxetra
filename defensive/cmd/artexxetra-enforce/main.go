@@ -4,26 +4,20 @@
 package main
 
 import (
-	"bytes"
 	"context"
-	"crypto/tls"
-	"crypto/x509"
-	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
-	"io"
 	"log"
 	"net/http"
 	"net/netip"
-	"net/url"
 	"os"
 	"os/signal"
-	"strings"
 	"syscall"
 	"time"
 
 	"github.com/sjgmdcx/artexxetra/defensive/internal/enforce"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/intakeclient"
 )
 
 func main() {
@@ -55,7 +49,7 @@ func run(ctx context.Context, args []string) error {
 	if flags.NArg() != 0 || *every < time.Second {
 		return errors.New("usage: artexxetra-enforce -server URL -token-file FILE [-ca FILE] [-every 5s] [-keep ADDRESS]")
 	}
-	service, err := connect(*server, *tokenFile, *ca)
+	service, err := intakeclient.New(*server, "/intake/enforce", *tokenFile, *ca)
 	if err != nil {
 		return err
 	}
@@ -73,11 +67,11 @@ func run(ctx context.Context, args []string) error {
 	}
 }
 
-func once(ctx context.Context, service *client, agent enforce.Agent, said map[int64]string) error {
+func once(ctx context.Context, service *intakeclient.Client, agent enforce.Agent, said map[int64]string) error {
 	ctx, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()
 	var list enforce.List
-	if err := service.do(ctx, http.MethodGet, nil, &list); err != nil {
+	if err := service.Do(ctx, http.MethodGet, nil, &list); err != nil {
 		return fmt.Errorf("could not take the blocks: %w", err)
 	}
 	reports := agent.Apply(ctx, list)
@@ -90,82 +84,8 @@ func once(ctx context.Context, service *client, agent enforce.Agent, said map[in
 	if len(reports) == 0 {
 		return nil
 	}
-	if err := service.do(ctx, http.MethodPost, reports, nil); err != nil {
+	if err := service.Do(ctx, http.MethodPost, reports, nil); err != nil {
 		return fmt.Errorf("could not report: %w", err)
 	}
 	return nil
-}
-
-type client struct {
-	url, token string
-	http       *http.Client
-}
-
-func connect(server, tokenFile, ca string) (*client, error) {
-	u, err := url.Parse(server)
-	if err != nil || u.Scheme != "https" || u.Host == "" {
-		return nil, errors.New("-server must look like https://artexxetra.internal:8443")
-	}
-	info, err := os.Stat(tokenFile)
-	if err != nil {
-		return nil, fmt.Errorf("-token-file: %w", err)
-	}
-	if info.Mode().Perm()&0o077 != 0 {
-		return nil, fmt.Errorf("%s can be read by others. Run: chmod 600 %s", tokenFile, tokenFile)
-	}
-	token, err := os.ReadFile(tokenFile)
-	if err != nil {
-		return nil, err
-	}
-	config := &tls.Config{MinVersion: tls.VersionTLS12}
-	if ca != "" {
-		pem, err := os.ReadFile(ca)
-		if err != nil {
-			return nil, err
-		}
-		config.RootCAs = x509.NewCertPool()
-		if !config.RootCAs.AppendCertsFromPEM(pem) {
-			return nil, errors.New("no certificate in " + ca)
-		}
-	}
-	transport := http.DefaultTransport.(*http.Transport).Clone()
-	transport.TLSClientConfig = config
-	return &client{
-		url:   strings.TrimSuffix(server, "/") + "/intake/enforce",
-		token: strings.TrimSpace(string(token)),
-		http: &http.Client{
-			Transport: transport,
-			Timeout:   30 * time.Second,
-			// The token goes to the address given and nowhere else.
-			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-		},
-	}, nil
-}
-
-func (c *client) do(ctx context.Context, method string, send, into any) error {
-	var body io.Reader
-	if send != nil {
-		text, err := json.Marshal(send)
-		if err != nil {
-			return err
-		}
-		body = bytes.NewReader(text)
-	}
-	req, err := http.NewRequestWithContext(ctx, method, c.url, body)
-	if err != nil {
-		return err
-	}
-	req.Header.Set("Authorization", "Bearer "+c.token)
-	res, err := c.http.Do(req)
-	if err != nil {
-		return err
-	}
-	defer res.Body.Close()
-	if res.StatusCode != http.StatusOK {
-		return errors.New("the server answered " + res.Status)
-	}
-	if into == nil {
-		return nil
-	}
-	return json.NewDecoder(io.LimitReader(res.Body, 16<<20)).Decode(into)
 }

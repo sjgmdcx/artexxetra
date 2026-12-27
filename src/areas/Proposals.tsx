@@ -4,7 +4,7 @@ import { useApi } from "../useApi";
 
 type Proposal = {
   id: number;
-  kind: "block" | "challenge" | "machine" | "account";
+  kind: "block" | "challenge" | "machine" | "account" | (string & {});
   source?: string;
   machine?: string;
   account?: string;
@@ -28,7 +28,8 @@ function title(p: Proposal) {
   if (p.kind === "block") return `Block ${p.source}`;
   if (p.kind === "challenge") return `Challenge ${p.source}`;
   if (p.kind === "machine") return `Isolate ${p.machine}`;
-  return `Lock ${p.account} on ${p.machine}`;
+  if (p.kind === "account") return `Lock ${p.account} on ${p.machine}`;
+  return `Revoke ${p.kind} ${p.account} by ${p.machine}`;
 }
 
 /** What the response would do, so that nobody approves it blind. */

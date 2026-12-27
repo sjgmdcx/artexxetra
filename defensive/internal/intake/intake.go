@@ -109,6 +109,10 @@ func New(cfg Config) http.Handler {
 	// The same list for artexxetra-enforce, which reports what it did.
 	mux.HandleFunc("GET /intake/enforce", cfg.as(cfg.toEnforce))
 	mux.HandleFunc("POST /intake/enforce", cfg.as(cfg.enforced))
+	// Identities to revoke or disable, for artexxetra-identity or an
+	// application, which reports what it did.
+	mux.HandleFunc("GET /intake/identity", cfg.as(cfg.identities))
+	mux.HandleFunc("POST /intake/identity", cfg.as(cfg.identified))
 	// A response that waits for a person to approve it. See propose.go.
 	mux.HandleFunc("POST /intake/propose", cfg.as(cfg.propose))
 	// Whether the emergency stop is on, for artexxetra-waf.
