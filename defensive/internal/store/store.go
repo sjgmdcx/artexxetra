@@ -384,6 +384,16 @@ var migrations = []string{
 	);
 	CREATE INDEX decisions_rule ON decisions (rule, source, at);
 	CREATE INDEX decisions_outcome ON decisions (outcome, at);`,
+
+	// What each connector says it did about a contained identity.
+	`CREATE TABLE containment_reports (
+		containment INTEGER NOT NULL REFERENCES containments ON DELETE CASCADE,
+		machine     TEXT NOT NULL,
+		state       TEXT NOT NULL,
+		detail      TEXT NOT NULL,
+		at          INTEGER NOT NULL,
+		PRIMARY KEY (containment, machine)
+	) WITHOUT ROWID;`,
 }
 
 // Store is safe for use by several goroutines, and by several processes.

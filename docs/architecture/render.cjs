@@ -129,6 +129,7 @@ const pages = {
       box("Never blocked", "Your own ranges, registered authorised tests and imported MISP lists of shared services", "blue") +
       box("Record of actions", "Who or what decided, approved, applied and lifted each one, in a keyed hash chain that shows alteration", "blue") +
       arrow("blocks, over TLS with a key per blocker") +
+      box("Identities", "Revoked or disabled by <code>artexxetra-identity</code> (Entra, Active Directory, AWS, Kubernetes) or your application, and read back", "blue") +
       box("Enforced by", "Our enforcement agent, which confirms each block and closes its connections, our firewall script, or CrowdSec blockers. The web firewall refuses attacks by itself when started with <code>-block</code>, and limits request rates with <code>-rate</code>.", "blue") +
       gap +
       zone("Test our defences", stack(

@@ -2,9 +2,20 @@ import { type FormEvent, useState } from "react";
 import { post } from "../api";
 import { useApi } from "../useApi";
 
-type Containment = {
+const identities = {
+  "app-user": { name: "An application account", label: "Account" },
+  "entra-user": { name: "A Microsoft Entra user", label: "User principal name or object id" },
+  "ad-user": { name: "An Active Directory user", label: "sAMAccountName" },
+  "aws-key": { name: "An AWS access key", label: "USER/access key id" },
+  "aws-role": { name: "An AWS role's sessions", label: "Role name" },
+  "k8s-token": { name: "A Kubernetes token Secret", label: "NAMESPACE/SECRET" },
+};
+
+type Identity = keyof typeof identities;
+
+export type Containment = {
   id: number;
-  kind: "machine" | "account";
+  kind: "machine" | "account" | Identity;
   machine: string;
   account?: string;
   reason: string;
@@ -12,6 +23,7 @@ type Containment = {
   until: string;
   lifted?: string;
   active: boolean;
+  reports?: { machine: string; state: "applied" | "failed" | "removed"; detail?: string; at: string }[];
 };
 
 const lengths = [
@@ -20,7 +32,13 @@ const lengths = [
   { minutes: 7 * 24 * 60, name: "7 days" },
 ];
 
-const what = (c: Containment) => (c.kind === "machine" ? `Machine ${c.machine}` : `Account ${c.account} on ${c.machine}`);
+function what(c: Containment) {
+  if (c.kind === "machine") return `Machine ${c.machine}`;
+  if (c.kind === "account") return `Account ${c.account} on ${c.machine}`;
+  return `${identities[c.kind].name.replace(/^An? /, "")} ${c.account}, by ${c.machine}`;
+}
+
+const said = { applied: "Done", failed: "Failed", removed: "Ended" };
 
 export function Contain() {
   const { data, reload } = useApi<{ containments: Containment[]; machines: string[] }>("/api/contain");
@@ -30,7 +48,7 @@ export function Contain() {
   const [shown, setShown] = useState<{ asked: string; effect: string[] }>();
   const [problem, setProblem] = useState("");
 
-  const asked = new URLSearchParams({ kind, machine, account: kind === "account" ? account : "" }).toString();
+  const asked = new URLSearchParams({ kind, machine, account: kind === "machine" ? "" : account }).toString();
   // What was shown only counts while the choice is still the one it was about.
   const effect = shown?.asked === asked ? shown.effect : undefined;
 
@@ -53,7 +71,7 @@ export function Contain() {
     post("/api/contain", {
       kind,
       machine,
-      account: kind === "account" ? account : "",
+      account: kind === "machine" ? "" : account,
       minutes: Number(form.get("minutes")),
       reason: form.get("reason"),
       confirm: form.get("confirm") === "on",
@@ -74,8 +92,11 @@ export function Contain() {
 
   return (
     <section className="panel">
-      <h2>Contain a machine or account</h2>
-      <p className="muted">It takes effect on the machines that run apply-containment.sh, and nowhere else.</p>
+      <h2>Contain a machine, account or identity</h2>
+      <p className="muted">
+        Machines and their accounts are cut off by apply-containment.sh. Identities are revoked by artexxetra-identity, or by your application, and
+        count only once it says it has read the change back.
+      </p>
       <ul className="events">
         {data?.containments.map((c) => (
           <li key={c.id} className="row">
@@ -87,6 +108,13 @@ export function Contain() {
                   ? `released ${new Date(c.lifted).toLocaleString()}`
                   : `ended ${new Date(c.until).toLocaleString()}`}
               . {c.reason}
+              {c.reports?.map((r) => (
+                <span key={r.machine} className={r.state === "failed" ? "warning" : "muted"}>
+                  {" "}
+                  {said[r.state]} by {r.machine}. {r.detail}
+                </span>
+              ))}
+              {c.active && !c.reports && c.kind !== "machine" && c.kind !== "account" && <span className="muted"> Not yet confirmed.</span>}
             </span>
             {c.active && (
               <button type="button" className="button quiet" onClick={() => release(c.id)}>
@@ -101,11 +129,16 @@ export function Contain() {
           Contain
           <select value={kind} onChange={(e) => setKind(e.target.value)}>
             <option value="machine">A machine</option>
-            <option value="account">An account</option>
+            <option value="account">An account on a machine</option>
+            {Object.entries(identities).map(([value, i]) => (
+              <option key={value} value={value}>
+                {i.name}
+              </option>
+            ))}
           </select>
         </label>
         <label className="field">
-          {kind === "machine" ? "Machine" : "Machine or site"}
+          {kind === "machine" ? "Machine" : kind === "account" ? "Machine or site" : "Done by (sender name)"}
           <input list="machines" value={machine} onChange={(e) => setMachine(e.target.value.trim())} />
           <datalist id="machines">
             {data?.machines.map((name) => (
@@ -113,9 +146,9 @@ export function Contain() {
             ))}
           </datalist>
         </label>
-        {kind === "account" && (
+        {kind !== "machine" && (
           <label className="field">
-            Account
+            {kind === "account" ? "Account" : identities[kind as Identity].label}
             <input value={account} onChange={(e) => setAccount(e.target.value.trim())} />
           </label>
         )}

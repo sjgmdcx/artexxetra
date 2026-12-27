@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/sjgmdcx/artexxetra/defensive/internal/block"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/identity"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/store"
 )
 
@@ -23,13 +24,20 @@ func (cfg Config) containments(w http.ResponseWriter, r *http.Request) {
 		serverError(w, err)
 		return
 	}
+	reports, err := cfg.Store.ContainmentReports(r.Context())
+	if err != nil {
+		serverError(w, err)
+		return
+	}
 	type shown struct {
 		store.Containment
 		Active bool `json:"active"`
+		// Reports are what a connector says it did and read back.
+		Reports []store.ContainmentReport `json:"reports,omitempty"`
 	}
 	out := make([]shown, len(all))
 	for i, c := range all {
-		out[i] = shown{c, c.Active(time.Now())}
+		out[i] = shown{c, c.Active(time.Now()), reports[c.ID]}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"containments": out, "machines": machines})
 }
@@ -57,6 +65,10 @@ func (cfg Config) effect(ctx context.Context, in containRequest) (lines []string
 	seen, err := cfg.Store.EffectOf(ctx, sites, in.Account)
 	if err != nil {
 		return nil, "", err
+	}
+	if identity.Is(in.Kind) {
+		lines = identity.Effect(in.Kind, in.Account)
+		return append(lines, "It is given to "+in.Machine+", which reports what it read back."), "", nil
 	}
 	count := strconv.Itoa
 	if in.Kind == store.IsolateMachine {

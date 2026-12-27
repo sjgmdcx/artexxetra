@@ -15,7 +15,7 @@ A security platform in two areas. The offensive area is ARTEX, which shows what 
 
 As of 27 December 2026.
 
-**Built.** The Go service collects logs from the sources described below, runs 91 built-in rules over them, links alerts into attacks, sends them on, and blocks or contains when a person says so. A web firewall, host collector and enforcement agent come with it.
+**Built.** The Go service collects logs from the sources described below, runs 91 built-in rules over them, links alerts into attacks, sends them on, blocks when a person, or a rule a person has let, says so, and cuts off machines, accounts and identities when a person says so. A web firewall, host collector, enforcement agent and identity connector come with it.
 
 **Not proven.** Nothing is deployed, and no part has been tested in a lab run with ARTEX or another attack tool. On the [detection scorecard](defensive/intel/scorecard.md), the rules catch 2 of 5 recorded ARTEX web cases and wrongly flag 0 of 6 made-up ordinary ones. That set is too small to give a detection rate. Each section below says how its part was tested.
 
@@ -37,7 +37,7 @@ It needs Docker with Compose, git, jq and openssl, and downloads the target's im
 
 ## Architecture
 
-One Go service with a React console. The console listens on the local machine only, and other machines send logs to a separate address over TLS. It reads logs from web servers and applications, machines, firewalls, network sensors, honeypots, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL and AI applications, finds attacks, links alerts into attacks, collects evidence from a machine an alert is about and, when a person says so, blocks an address or contains a machine or account. Its blocks are applied by our enforcement agent, our firewall script or CrowdSec blockers. A separate web firewall can stand in front of an application and flag or refuse attacks. It matches logs against shared threat intelligence. It also replays ARTEX runs against what we saw, and looks for attack agents running on your own machines. ARTEX is a separate service: its code is linked at an approved release and never imported.
+One Go service with a React console. The console listens on the local machine only, and other machines send logs to a separate address over TLS. It reads logs from web servers and applications, machines, firewalls, network sensors, honeypots, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL and AI applications, finds attacks, links alerts into attacks, collects evidence from a machine an alert is about and, when a person says so, blocks an address, cuts off a machine or account, or has an identity revoked. A rule a person has let can also block an address. Its blocks are applied by our enforcement agent, our firewall script or CrowdSec blockers. A separate web firewall can stand in front of an application and flag or refuse attacks. It matches logs against shared threat intelligence. It also replays ARTEX runs against what we saw, and looks for attack agents running on your own machines. ARTEX is a separate service: its code is linked at an approved release and never imported.
 
 Each diagram says when it was drawn. Solid boxes are built and dashed ones are planned. Nothing is deployed yet. Their source is [docs/architecture/render.cjs](docs/architecture/render.cjs), and a [workflow](.github/workflows/diagrams.yml) redraws them when it changes.
 
@@ -615,6 +615,33 @@ KEEP="192.0.2.10 198.51.100.0/24" scripts/apply-containment.sh https://artexxetr
 ```
 
 `KEEP` lists what an isolated machine may still reach: the ARTEXXETRA server, which is required, and wherever you administer it from. It needs `curl`, `nftables` and, to lock accounts, `usermod` (`apk add shadow` on Alpine). Isolation ends by itself at its time even if the server can't be reached. A locked account stays locked until the machine hears from the server again. Locking an account doesn't end its open sessions. For your application's accounts, have it read the same list and refuse those named in `lock` lines.
+
+### Revoke identities
+
+**Contain a machine, account or identity** also takes identities. Choose the kind, name the [sender](#send-logs-from-other-machines) that will do it, read what it will do and confirm. Another tool can [propose](#proposed-responses) one with `kind` set to the kind below.
+
+| Kind | Give | What happens | At the end |
+|---|---|---|---|
+| `app-user` | account name | your application ends its sessions | nothing |
+| `entra-user` | user principal name or object id | disabled, sign-in sessions revoked | enabled again |
+| `ad-user` | sAMAccountName | disabled | enabled again |
+| `aws-key` | `USER/AKIA...` | access key made inactive | active again |
+| `aws-role` | role name | sessions issued until now are refused | stays |
+| `k8s-token` | `NAMESPACE/SECRET` | service account token Secret deleted | stays |
+
+`bin/artexxetra-identity` does all but the first, on a machine that has the provider's tool and rights: `az`, `samba-tool`, `aws` or `kubectl`. The credentials stay there. Give it only the rights those changes need.
+
+```sh
+bin/artexxetra add-sender idp                 # once, on the service's machine
+bin/artexxetra-identity -server https://artexxetra.internal:8443 -token-file token -ca intake.crt \
+  -handle aws-key -handle aws-role -keep breakglass
+```
+
+It reads every change back before saying it is done, and at the end undoes only what it changed: an account that was already disabled stays so. `-keep` names identities it never touches, such as emergency accounts. For Active Directory, `-ad-arg=-H=ldap://dc1.example` and other `samba-tool` arguments say where and as whom. The [emergency stop](#emergency-stop) undoes what can be undone. Rules never do any of this by themselves.
+
+For `app-user`, your application reads `GET /intake/identity` with its own token, ends the sessions of each `target` under `apply`, and posts `[{"id":1,"state":"applied"}]` to the same address.
+
+Entra access tokens, Kerberos tickets and AWS temporary credentials already issued can keep working until they expire, as the console says before you confirm. Active Directory and Kubernetes were tried against a Samba domain controller and a k3s cluster, AWS against the moto emulator, and Entra only against made-up answers. None has been tried in a lab run.
 
 ## Collect evidence from a machine
 
