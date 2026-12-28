@@ -15,7 +15,7 @@ A security platform in two areas. The offensive area is ARTEX, which shows what 
 
 As of 28 December 2026.
 
-**Built.** The Go service collects logs from the sources described below, runs 95 built-in rules and any Sigma rules you import over them, links alerts into attacks, sends them on, blocks when a person, or a rule a person has let, says so, and cuts off machines, accounts and identities when a person says so. A web firewall, host collector, enforcement agent and identity connector come with it.
+**Built.** The Go service collects logs from the sources described below, runs 96 built-in rules and any Sigma rules you import over them, links alerts into attacks, sends them on, blocks when a person, or a rule a person has let, says so, and cuts off machines, accounts and identities when a person says so. A web firewall, host collector, enforcement agent and identity connector come with it.
 
 **Not proven.** Nothing is deployed, and no part has been tested in a lab run with ARTEX or another attack tool. On the [detection scorecard](defensive/intel/scorecard.md), the rules catch 2 of 5 recorded ARTEX web cases and 2 of 2 recorded ARTEX Windows cases, and wrongly flag 0 of 7 made-up ordinary ones. That set is too small to give a detection rate. Each section below says how its part was tested.
 
@@ -46,7 +46,7 @@ Each diagram says when it was drawn. Solid boxes are built and dashed ones are p
 <details>
 <summary>Inside Defensive: from a log line to an alert, a response and a test</summary>
 
-<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 95 built-in rules. Alerts are linked into attacks and a person, or a rule let by one, can block or contain. Replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
+<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 96 built-in rules. Alerts are linked into attacks and a person, or a rule let by one, can block or contain. Hunting, replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
 
 </details>
 
@@ -828,6 +828,27 @@ What keeps it safe is in the code, not in the instructions to the model:
 The price of this is that it knows less than you do: it cannot tell a harmless path from a secret one. Its opinion is noted on the case. If the model declines, Anthropic may pass the request to another of its models, and the note names the model that answered.
 
 This is tested with a stand-in model, including one that obeys a planted order. It has not been tried with a real model, so there is no measure of how good its opinions are.
+
+### Hunting
+
+**Hunt**, in the Defensive area, searches everything stored for addresses, domains, paths and User-Agents you type, for your [threat intelligence](#threat-intelligence) and for names known from ARTEX. From the command line:
+
+```bash
+bin/artexxetra hunt -intel -marks -days 30 203.0.113.9 bad.example /shell.jsp
+```
+
+It gives one of four answers:
+
+| Verdict | Means |
+| --- | --- |
+| Impacted | Something shows it got in: a machine of yours connected to it, it signed in, a call or statement from it worked, or a reported ARTEX file answered |
+| Suspected | It is in the logs, and nothing shows that it got anywhere. So is any match outside the dates a feed gives |
+| No evidence of impact | Not found, in logs that could have shown it |
+| Not enough data | Not found, but a log that was needed is missing, starts late, stops early or has empty days |
+
+The last two differ on purpose: an empty search of logs you don't have is not an all clear. It cannot tell that one machine or site of many sends nothing, and it can't look back further than events are kept (`-keep`, 30 days by default). A path or User-Agent alone is never more than suspected. Tested on made-up events, not in a lab run.
+
+New intelligence also searches the past by itself. Events are judged against indicators once, so when an indicator arrives, **New intelligence matches past activity** raises what was already judged, or happened before the feed's dates.
 
 ### Linked attacks
 

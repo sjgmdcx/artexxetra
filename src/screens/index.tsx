@@ -5,6 +5,7 @@ import { Blocks } from "../areas/Blocks";
 import { Coverage } from "../areas/Coverage";
 import { Fixes } from "../areas/Fixes";
 import { HeldCalls } from "../areas/HeldCalls";
+import { Hunt } from "../areas/Hunt";
 import { Notifications } from "../areas/Notifications";
 import { Replay } from "../areas/Replay";
 import { Rules } from "../areas/Rules";
@@ -35,6 +36,7 @@ const pages: Record<string, ComponentType> = {
   "/defensive/replay": Replay,
   "/defensive/coverage": Coverage,
   "/defensive/fixes": Fixes,
+  "/defensive/hunt": Hunt,
   "/settings/rules/defensive": Rules,
   "/settings/notifications/defensive": Notifications,
   "/settings/logs/defensive": Trail,

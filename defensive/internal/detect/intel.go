@@ -19,6 +19,7 @@ import (
 const (
 	listedSource      = "intel-source"
 	listedDestination = "intel-destination"
+	listedPast        = "intel-past"
 )
 
 func intelRules() []Rule {
@@ -27,6 +28,9 @@ func intelRules() []Rule {
 			Per: "source", Count: "events", Window: 3600, Threshold: 1}
 	}
 	return []Rule{
+		// First, so that it runs before the others have judged the latest events.
+		rule(listedPast, "New intelligence matches past activity", "high", "",
+			"This happened before the feed listed it, or before we had the feed. See what it did then and what followed."),
 		rule(listedSource, "Listed address reached you", "medium", "",
 			"Read what the feed says about it, then see what the address did. Block it if it has no business here."),
 		rule(listedDestination, "Machine reached a listed address or domain", "high", "T1071",
@@ -39,6 +43,8 @@ func init() {
 		kinds[id] = kind{}
 		queryRules[id] = checkIntel
 	}
+	kinds[listedPast] = kind{}
+	queryRules[listedPast] = checkPast
 }
 
 // listed holds the indicators in a form that is quick to look up.

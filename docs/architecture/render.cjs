@@ -111,9 +111,9 @@ const pages = {
       box("Parse and mask secrets", "Bad lines are counted and skipped", "blue") + arrow() +
       box("SQLite", "Events, runs, rules, alerts, blocks, test results", "blue") +
       arrow("new events, checked as they arrive") +
-      zone("Rule engine: 95 built-in rules, and Sigma rules you import", stack(
+      zone("Rule engine: 96 built-in rules, and Sigma rules you import", stack(
         box("Web and sign-ins: 27", "Chains of rules, guessing, mapping, injection, access, passwords, attacks from many addresses, attack tool names, firewall bypass, what our web firewall flags, refuses or slows", "blue"),
-        box("Traps, tokens, timing and threat lists: 16", "Decoys, firewall bait logins, honeypots, scans, forged tokens, races, request smuggling, stolen credentials, listed addresses and domains", "blue"),
+        box("Traps, tokens, timing and threat lists: 17", "Decoys, firewall bait logins, honeypots, scans, forged tokens, races, request smuggling, stolen credentials, listed addresses and domains, including past activity", "blue"),
         box("Machines and network: 17", "Outbound connections, server takeover, activity after a break-in on Linux and Windows, tampering with Windows protection, attack agents starting, DNS tunnels, beacons, sensor signatures", "blue"),
         box("Cloud, identity, data and AI: 31", "Cloud keys 4, Kubernetes 5, Active Directory 6, Microsoft 365 4, database 2, AI apps 6, tool servers 3, agent gate 1 (Kubernetes also uses the cloud rules)", "blue"),
         box("Our own health: 4", "A log that has stopped, a log that cannot be read, a failing rule, an altered record of actions. One failing rule does not stop the others.", "blue"),
@@ -133,6 +133,7 @@ const pages = {
       box("Enforced by", "Our enforcement agent, which confirms each block and closes its connections, our firewall script, or CrowdSec blockers. The web firewall refuses attacks by itself when started with <code>-block</code>, and limits request rates with <code>-rate</code>.", "blue") +
       gap +
       zone("Test our defences", stack(
+        box("Hunt", "Searches stored events for indicators and says impacted, suspected, no evidence or not enough data", "blue"),
         box("Replay", "Scores each step of an imported ARTEX run", "blue"),
         box("Fixes and ATT&amp;CK coverage", "Whether a fix held on retest, and each technique's latest test result", "blue"),
         box("<code>scorecard</code>", "Replays recorded attacks and ordinary traffic through the rules", "blue"),
