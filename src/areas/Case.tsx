@@ -26,6 +26,17 @@ const said: Record<string, (detail: string) => string> = {
   closed: (d) => `Closed. ${d}`,
   reopened: () => "Reopened",
   exported: (d) => `Exported, ${d}`,
+  triage: (d) => `AI opinion: ${d.split("\n")[0]}`,
+};
+
+type Opinion = {
+  model: string;
+  verdict: string;
+  floor: string;
+  severity: string;
+  summary: string;
+  next: string;
+  points: { claim: string; facts: { id: string; text: string }[] }[];
 };
 
 type Props = { id: number; status: Status; owner?: string; closed: boolean; onChange: () => void };
@@ -50,6 +61,20 @@ function Open({ id, status, owner, closed, onChange }: Props) {
   const [note, setNote] = useState("");
   const [name, setName] = useState(owner ?? "");
   const [busy, setBusy] = useState(false);
+
+  const [opinion, setOpinion] = useState<Opinion>();
+  const ask = () => {
+    setBusy(true);
+    setProblem("");
+    setOpinion(undefined);
+    post<Opinion>(`/api/alerts/${id}/triage`, {})
+      .then((answer) => {
+        setOpinion(answer);
+        reload();
+      })
+      .catch((error: Error) => setProblem(error.message))
+      .finally(() => setBusy(false));
+  };
 
   const send = (path: string, body: object, done?: () => void) => {
     setBusy(true);
@@ -134,6 +159,39 @@ function Open({ id, status, owner, closed, onChange }: Props) {
           Add note
         </button>
       </form>
+      <div className="row">
+        <button className="button quiet" type="button" disabled={busy} onClick={ask}>
+          Ask AI for an opinion
+        </button>
+      </div>
+      {opinion && (
+        <div aria-live="polite">
+          <p>
+            <b>
+              AI opinion: {opinion.verdict.replace("-", " ")}, suggested severity {opinion.severity}.
+            </b>{" "}
+            The rules set {opinion.floor}, and that has not changed.
+          </p>
+          <p className="long">{opinion.summary}</p>
+          <ul className="events">
+            {opinion.points.map((point, i) => (
+              <li key={i} className="long">
+                {point.claim}
+                {point.facts.map((fact) => (
+                  <small key={fact.id}>
+                    {" "}
+                    {fact.id}: {fact.text}
+                  </small>
+                ))}
+              </li>
+            ))}
+          </ul>
+          <p className="long">
+            <b>Suggested next step:</b> {opinion.next}
+          </p>
+          <p className="muted">From {opinion.model}. It can be wrong. It saw no log text, only the facts quoted above and others like them.</p>
+        </div>
+      )}
       {failed && <p>The case could not be read.</p>}
       {data && (
         <>

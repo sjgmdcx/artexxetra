@@ -15,6 +15,7 @@ import (
 
 	"github.com/sjgmdcx/artexxetra/defensive/internal/artex"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/store"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/triage"
 )
 
 // Config holds what the server needs. ARTEX is nil when no instance is configured.
@@ -27,6 +28,7 @@ type Config struct {
 	Sites        Sites          // the sites each machine serves
 	AutoLimit    int            // blocks an hour made without a person, or 0 for the default
 	DryRun       time.Duration  // how long a rule is tried before it may block by itself
+	Triage       *triage.Triage // asks a model about alerts, or nil when not set up
 }
 
 // Sites are the sites each machine serves. A machine with none listed serves the
@@ -81,6 +83,7 @@ func New(cfg Config) http.Handler {
 	mux.HandleFunc("POST /api/alerts/{id}/owner", cfg.setOwner)
 	mux.HandleFunc("POST /api/alerts/{id}/notes", cfg.addNote)
 	mux.HandleFunc("POST /api/alerts/{id}/export", cfg.exportCase)
+	mux.HandleFunc("POST /api/alerts/{id}/triage", cfg.triageAlert)
 	mux.HandleFunc("GET /api/alerts/{id}/evidence", cfg.evidence)
 	mux.HandleFunc("POST /api/alerts/{id}/evidence", cfg.askEvidence)
 	mux.HandleFunc("GET /api/gate", cfg.heldCalls)
