@@ -143,12 +143,16 @@ func serve() error {
 	intakeKey := flag.String("intake-key", "", "TLS key file for -intake-addr")
 	notifyFile := flag.String("notify", "", "file naming where new alerts are sent (optional)")
 	triageModel := flag.String("triage-model", "", "model to ask for an opinion on an alert when a person asks, such as claude-opus-5-6. Needs ANTHROPIC_API_KEY (optional)")
+	triageStronger := flag.String("triage-stronger-model", "", "model to ask when -triage-model is stuck, such as claude-opus-5-6 (optional)")
 	flag.Parse()
 	if *autoLimit < 1 || *dryRun < 0 {
 		return errors.New("-auto-limit must be at least 1, and -auto-dry-run can't be negative")
 	}
 	if *intakeAddr != "" && (*intakeCert == "" || *intakeKey == "") {
 		return errors.New("-intake-addr needs -intake-cert and -intake-key, so that logs are never sent in the clear")
+	}
+	if *triageStronger != "" && (*triageModel == "" || *triageModel == *triageStronger) {
+		return errors.New("-triage-stronger-model needs a different model in -triage-model")
 	}
 	if *keep <= 0 {
 		return errors.New("-keep must be more than zero")
@@ -163,7 +167,7 @@ func serve() error {
 	cfg := httpapi.Config{ARTEXRelease: artexRelease, Console: os.DirFS(*console), Store: db, NeverBlock: keepOpen, Sites: sites,
 		AutoLimit: *autoLimit, DryRun: *dryRun}
 	if *triageModel != "" {
-		cfg.Triage = triage.New(db, *triageModel, keepOpen)
+		cfg.Triage = triage.New(db, *triageModel, *triageStronger, keepOpen)
 	}
 	if *artexURL != "" {
 		client, err := artex.New(*artexURL)

@@ -811,8 +811,10 @@ This is tested on made-up events, not in a lab run.
 
 ```bash
 export ANTHROPIC_API_KEY=...
-bin/artexxetra -triage-model claude-opus-5-6
+bin/artexxetra -triage-model claude-haiku-5-5 -triage-stronger-model claude-opus-5-6
 ```
+
+Any Claude model name works, and there is no default. `-triage-stronger-model` is optional. With it, the case is passed on when the first model is stuck: it says it is unsure, declines, gives an answer that can't be used, takes more than a minute, or the service is overloaded. A wrong key or model name is reported, not passed on. The answer says which model gave it and why the case was passed on. A case that is passed on is paid for twice, and the stronger model usually costs far more.
 
 It costs money each time, at [Anthropic's prices](https://platform.claude.com/docs/en/about-claude/pricing), and it only runs when a person asks, one alert at a time. Claude Opus 5.6 needs your organisation to allow 30-day data retention.
 

@@ -84,7 +84,7 @@ func TestAPlantedInstructionChangesNothing(t *testing.T) {
 	}
 	var sent string
 	server := standIn(t, "end_turn", obeys, &sent)
-	got, ok, err := New(s, "claude-opus-5-6", nil, option.WithBaseURL(server.URL), option.WithAPIKey("test")).Ask(ctx, id)
+	got, ok, err := New(s, "claude-opus-5-6", "", nil, option.WithBaseURL(server.URL), option.WithAPIKey("test")).Ask(ctx, id)
 	if !ok || err != nil {
 		t.Fatal(ok, err)
 	}
@@ -133,12 +133,82 @@ func TestAnswersNotUsed(t *testing.T) {
 	} {
 		var sent string
 		server := standIn(t, test.stop, test.answer, &sent)
-		_, _, err := New(s, "claude-opus-5-6", nil, option.WithBaseURL(server.URL), option.WithAPIKey("test")).Ask(t.Context(), id)
+		_, _, err := New(s, "claude-opus-5-6", "", nil, option.WithBaseURL(server.URL), option.WithAPIKey("test")).Ask(t.Context(), id)
 		if err == nil || !strings.HasPrefix(err.Error(), "The model") {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
 	if _, _, entries, _, _ := s.Case(t.Context(), id); len(entries) != 0 {
 		t.Errorf("an unused answer was noted: %+v", entries)
+	}
+}
+
+func TestAStuckCaseGoesToTheStrongerModel(t *testing.T) {
+	s, id := attacked(t)
+	point := `"points":[{"claim":"c","cites":["F1"]}],"next":"n"}`
+	unsure := `{"verdict":"unclear","severity":"low","summary":"cannot tell",` + point
+	sure := `{"verdict":"likely-attack","severity":"high","summary":"an attack",` + point
+	type reply struct {
+		status       int
+		stop, answer string
+	}
+	ok := func(answer string) reply { return reply{200, "end_turn", answer} }
+	for name, test := range map[string]struct {
+		small, big    reply
+		asked         int
+		verdict, says string // says is part of Passed, or of the error
+		failed        bool
+	}{
+		"sure":                {ok(sure), ok(sure), 1, "likely-attack", "", false},
+		"unsure":              {ok(unsure), ok(sure), 2, "likely-attack", "was unsure", false},
+		"declined":            {reply{200, "refusal", ""}, ok(sure), 2, "likely-attack", "declined", false},
+		"unusable":            {ok("no idea"), ok(sure), 2, "likely-attack", "could not be used", false},
+		"overloaded":          {reply{529, "", ""}, ok(sure), 2, "likely-attack", "could not be reached", false},
+		"slow":                {reply{0, "", ""}, ok(sure), 2, "likely-attack", "did not answer", false},
+		"unsure, then failed": {ok(unsure), reply{200, "refusal", ""}, 2, "unclear", "was asked too", false},
+		"both failed":         {reply{200, "refusal", ""}, ok("no"), 2, "", "was then asked", true},
+		"wrong key":           {reply{401, "", ""}, ok(sure), 1, "", "answered 401", true},
+	} {
+		asked := []string{}
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			var request struct{ Model string }
+			_ = json.NewDecoder(r.Body).Decode(&request)
+			answer := test.big
+			if request.Model == "claude-haiku-5-5" {
+				answer = test.small
+			}
+			asked = append(asked, request.Model)
+			if answer.status == 0 {
+				select {
+				case <-r.Context().Done():
+				case <-time.After(2 * time.Second):
+				}
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(answer.status)
+			_ = json.NewEncoder(w).Encode(map[string]any{"id": "msg_1", "type": "message", "role": "assistant", "model": request.Model,
+				"content": []any{map[string]any{"type": "text", "text": answer.answer}}, "stop_reason": answer.stop,
+				"usage": map[string]any{"input_tokens": 1, "output_tokens": 1}})
+		}))
+		was := patience
+		if test.small.status == 0 {
+			patience = 200 * time.Millisecond
+		}
+		got, _, err := New(s, "claude-haiku-5-5", "claude-opus-5-6", nil, option.WithBaseURL(server.URL), option.WithAPIKey("test"),
+			option.WithMaxRetries(0)).Ask(t.Context(), id)
+		patience = was
+		server.Close()
+		says := got.Passed
+		if err != nil {
+			says = err.Error()
+		}
+		if (err != nil) != test.failed || len(asked) != test.asked || got.Verdict != test.verdict || !strings.Contains(says, test.says) {
+			t.Errorf("%s: asked %v, got %q %q, %v", name, asked, got.Verdict, got.Passed, err)
+		}
+		// Whichever model answers, the severity stays at least what the rules set.
+		if err == nil && got.Severity == "low" {
+			t.Errorf("%s: severity fell to %s", name, got.Severity)
+		}
 	}
 }

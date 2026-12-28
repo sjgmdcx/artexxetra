@@ -1,4 +1,5 @@
-// Package triage asks a language model what to make of an alert. The model is
+// Package triage asks a language model what to make of an alert, and can pass a
+// case the model is stuck on to a stronger one. A model is
 // given only facts this program worked out, and no tools. It can give an
 // opinion and nothing else: the alert's severity stays what the rules set, and
 // nothing is blocked, closed or changed.
@@ -24,8 +25,17 @@ import (
 
 const (
 	maxTokens = 16000
-	timeout   = 3 * time.Minute
 )
+
+// How long each model is given. A first model is given less when there is a
+// stronger one to pass the case to.
+var (
+	patience     = time.Minute
+	longPatience = 3 * time.Minute
+)
+
+// Longest is the longest one opinion can take.
+const Longest = 4*time.Minute + 30*time.Second
 
 var verdicts = []string{"likely-attack", "likely-benign", "unclear"}
 
@@ -43,14 +53,16 @@ type Triage struct {
 	store      *store.Store
 	client     anthropic.Client
 	model      string
+	stronger   string // asked when model is stuck, or empty
 	neverBlock []netip.Prefix
 	busy       chan struct{}
 }
 
-// New returns a Triage that uses model. The key comes from the environment, as
-// the SDK reads it.
-func New(s *store.Store, model string, neverBlock []netip.Prefix, options ...option.RequestOption) *Triage {
-	return &Triage{store: s, client: anthropic.NewClient(options...), model: model, neverBlock: neverBlock, busy: make(chan struct{}, 1)}
+// New returns a Triage that uses model, and stronger, if not empty, when model
+// is stuck. The key comes from the environment, as the SDK reads it.
+func New(s *store.Store, model, stronger string, neverBlock []netip.Prefix, options ...option.RequestOption) *Triage {
+	return &Triage{store: s, client: anthropic.NewClient(options...), model: model, stronger: stronger, neverBlock: neverBlock,
+		busy: make(chan struct{}, 1)}
 }
 
 // Point is one thing the model says, and the facts it says it from.
@@ -70,6 +82,8 @@ type Result struct {
 	Summary  string  `json:"summary"`
 	Points   []Point `json:"points"`
 	Next     string  `json:"next"`
+	// Passed says why the stronger model was asked too, or is empty.
+	Passed string `json:"passed,omitempty"`
 }
 
 // answer is what the model is asked to send back.
@@ -131,8 +145,52 @@ func (t *Triage) Ask(ctx context.Context, id int64) (Result, bool, error) {
 	if err != nil {
 		return Result{}, false, err
 	}
+	result, err := t.opinion(ctx, known, list, alert.Severity)
+	var shown Error
+	if errors.As(err, &shown) {
+		return Result{}, true, shown
+	}
+	if err != nil {
+		return Result{}, true, err
+	}
+	if ok, err := t.store.Triaged(ctx, id, result.note()); err != nil || !ok {
+		return Result{}, ok, err
+	}
+	return result, true, nil
+}
+
+// opinion asks the first model and, when that one is stuck, the stronger one.
+func (t *Triage) opinion(ctx context.Context, known []Fact, list []byte, floor int) (Result, error) {
+	wait := longPatience
+	if t.stronger != "" {
+		wait = patience
+	}
+	first, stuck, err := t.one(ctx, t.model, wait, known, list, floor)
+	if err == nil && first.Verdict == "unclear" {
+		stuck = "was unsure"
+	}
+	if t.stronger == "" || stuck == "" || ctx.Err() != nil {
+		return first, err
+	}
+	second, _, again := t.one(ctx, t.stronger, longPatience, known, list, floor)
+	switch {
+	case again == nil:
+		second.Passed = t.model + " " + stuck
+		return second, nil
+	case err == nil:
+		// An unsure answer is still an answer.
+		first.Passed = t.stronger + " was asked too, and gave no answer that could be used"
+		return first, nil
+	}
+	return Result{}, Error(fmt.Sprintf("%s %s. %s was then asked. %s", t.model, stuck, t.stronger, again))
+}
+
+// one asks one model. When it fails in a way another model might not, stuck
+// says how. A wrong key or model name is not such a way: it needs mending, and
+// must not be hidden by a dearer model.
+func (t *Triage) one(ctx context.Context, model string, wait time.Duration, known []Fact, list []byte, floor int) (result Result, stuck string, err error) {
 	params := anthropic.BetaMessageNewParams{
-		Model:     anthropic.Model(t.model),
+		Model:     anthropic.Model(model),
 		MaxTokens: maxTokens,
 		System:    []anthropic.BetaTextBlockParam{{Text: instructions}},
 		Messages:  []anthropic.BetaMessageParam{anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock("Facts about the alert, as JSON:\n" + string(list)))},
@@ -141,26 +199,29 @@ func (t *Triage) Ask(ctx context.Context, id int64) (Result, bool, error) {
 			Format: anthropic.BetaJSONOutputFormatParam{Schema: schema()},
 		},
 	}
-	if fallsBack(t.model) {
+	if fallsBack(model) {
 		params.Betas = []anthropic.AnthropicBeta{anthropic.AnthropicBetaServerSideFallback2026_07_01}
 		params.Fallbacks = anthropic.BetaFallbacksParamOfDefault()
 	}
-	asking, cancel := context.WithTimeout(ctx, timeout)
+	asking, cancel := context.WithTimeout(ctx, wait)
 	defer cancel()
 	message, err := t.client.Beta.Messages.New(asking, params)
 	if err != nil {
 		var refused *anthropic.Error
-		if errors.As(err, &refused) {
-			return Result{}, true, Error(fmt.Sprintf("The model service answered %d. Check the key and the model's name.", refused.StatusCode))
+		if !errors.As(err, &refused) {
+			return Result{}, "did not answer", Error("The model service did not answer.")
 		}
-		return Result{}, true, Error("The model service did not answer.")
+		if refused.StatusCode == 429 || refused.StatusCode >= 500 {
+			stuck = "could not be reached"
+		}
+		return Result{}, stuck, Error(fmt.Sprintf("The model service answered %d. Check the key and the model's name.", refused.StatusCode))
 	}
 	switch message.StopReason {
 	case anthropic.BetaStopReasonEndTurn:
 	case anthropic.BetaStopReasonRefusal:
-		return Result{}, true, Error("The model declined to look at this alert.")
+		return Result{}, "declined", Error("The model declined to look at this alert.")
 	default:
-		return Result{}, true, Error("The model's answer was cut short or was not in the form asked for.")
+		return Result{}, "gave an unfinished answer", Error("The model's answer was cut short or was not in the form asked for.")
 	}
 	var text strings.Builder
 	for _, content := range message.Content {
@@ -168,15 +229,12 @@ func (t *Triage) Ask(ctx context.Context, id int64) (Result, bool, error) {
 			text.WriteString(content.Text)
 		}
 	}
-	result, err := check(text.String(), known, alert.Severity)
+	result, err = check(text.String(), known, floor)
 	if err != nil {
-		return Result{}, true, Error("The model's answer was not used: " + err.Error() + ".")
+		return Result{}, "gave an answer that could not be used", Error("The model's answer was not used: " + err.Error() + ".")
 	}
 	result.Model = string(message.Model)
-	if ok, err := t.store.Triaged(ctx, id, result.note()); err != nil || !ok {
-		return Result{}, ok, err
-	}
-	return result, true, nil
+	return result, "", nil
 }
 
 // check reads the model's answer and takes nothing on trust: the words must be
@@ -230,6 +288,9 @@ func tidy(text string, most int) string {
 func (r Result) note() string {
 	lines := []string{fmt.Sprintf("%s says %s. Suggested severity %s, the rules set %s. %s", r.Model,
 		strings.ReplaceAll(r.Verdict, "-", " "), r.Severity, r.Floor, r.Summary)}
+	if r.Passed != "" {
+		lines[0] += " (" + r.Passed + ".)"
+	}
 	for _, p := range r.Points {
 		cited := []string{}
 		for _, f := range p.Facts {
