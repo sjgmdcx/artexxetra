@@ -185,18 +185,33 @@ func (t *Triage) opinion(ctx context.Context, known []Fact, list []byte, floor i
 	return Result{}, Error(fmt.Sprintf("%s %s. %s was then asked. %s", t.model, stuck, t.stronger, again))
 }
 
-// one asks one model. When it fails in a way another model might not, stuck
-// says how. A wrong key or model name is not such a way: it needs mending, and
-// must not be hidden by a dearer model.
+// one asks one model about an alert. When it fails in a way another model might
+// not, stuck says how.
 func (t *Triage) one(ctx context.Context, model string, wait time.Duration, known []Fact, list []byte, floor int) (result Result, stuck string, err error) {
+	text, answered, stuck, err := t.send(ctx, model, wait, instructions, "Facts about the alert, as JSON:\n"+string(list), schema())
+	if err != nil {
+		return Result{}, stuck, err
+	}
+	result, err = check(text, known, floor)
+	if err != nil {
+		return Result{}, "gave an answer that could not be used", Error("The model's answer was not used: " + err.Error() + ".")
+	}
+	result.Model = answered
+	return result, "", nil
+}
+
+// send asks one model for an answer in the shape of the schema. A wrong key or
+// model name is not a way to be stuck: it needs mending, and must not be hidden
+// by a dearer model.
+func (t *Triage) send(ctx context.Context, model string, wait time.Duration, system, user string, shape map[string]any) (text, answered, stuck string, err error) {
 	params := anthropic.BetaMessageNewParams{
 		Model:     anthropic.Model(model),
 		MaxTokens: maxTokens,
-		System:    []anthropic.BetaTextBlockParam{{Text: instructions}},
-		Messages:  []anthropic.BetaMessageParam{anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock("Facts about the alert, as JSON:\n" + string(list)))},
+		System:    []anthropic.BetaTextBlockParam{{Text: system}},
+		Messages:  []anthropic.BetaMessageParam{anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock(user))},
 		OutputConfig: anthropic.BetaOutputConfigParam{
 			Effort: anthropic.BetaOutputConfigEffortMedium,
-			Format: anthropic.BetaJSONOutputFormatParam{Schema: schema()},
+			Format: anthropic.BetaJSONOutputFormatParam{Schema: shape},
 		},
 	}
 	if fallsBack(model) {
@@ -209,32 +224,58 @@ func (t *Triage) one(ctx context.Context, model string, wait time.Duration, know
 	if err != nil {
 		var refused *anthropic.Error
 		if !errors.As(err, &refused) {
-			return Result{}, "did not answer", Error("The model service did not answer.")
+			return "", "", "did not answer", Error("The model service did not answer.")
 		}
 		if refused.StatusCode == 429 || refused.StatusCode >= 500 {
 			stuck = "could not be reached"
 		}
-		return Result{}, stuck, Error(fmt.Sprintf("The model service answered %d. Check the key and the model's name.", refused.StatusCode))
+		return "", "", stuck, Error(fmt.Sprintf("The model service answered %d. Check the key and the model's name.", refused.StatusCode))
 	}
 	switch message.StopReason {
 	case anthropic.BetaStopReasonEndTurn:
 	case anthropic.BetaStopReasonRefusal:
-		return Result{}, "declined", Error("The model declined to look at this alert.")
+		return "", "", "declined", Error("The model declined to look at this.")
 	default:
-		return Result{}, "gave an unfinished answer", Error("The model's answer was cut short or was not in the form asked for.")
+		return "", "", "gave an unfinished answer", Error("The model's answer was cut short or was not in the form asked for.")
 	}
-	var text strings.Builder
+	var out strings.Builder
 	for _, content := range message.Content {
 		if content.Type == "text" {
-			text.WriteString(content.Text)
+			out.WriteString(content.Text)
 		}
 	}
-	result, err = check(text.String(), known, floor)
-	if err != nil {
-		return Result{}, "gave an answer that could not be used", Error("The model's answer was not used: " + err.Error() + ".")
+	return out.String(), string(message.Model), "", nil
+}
+
+// Read asks the model about a text, and the stronger one when the first is
+// stuck or use turns its answer down. It returns the model that answered and why
+// the second was asked.
+func (t *Triage) Read(ctx context.Context, system, user string, shape map[string]any, use func(text string) error) (model, passed string, err error) {
+	select {
+	case t.busy <- struct{}{}:
+		defer func() { <-t.busy }()
+	default:
+		return "", "", ErrBusy
 	}
-	result.Model = string(message.Model)
-	return result, "", nil
+	ask := func(model string, wait time.Duration) (string, string, error) {
+		text, answered, stuck, err := t.send(ctx, model, wait, system, user, shape)
+		if err == nil {
+			if err = use(text); err != nil {
+				return "", "gave an answer that could not be used", Error("The model's answer was not used: " + err.Error() + ".")
+			}
+		}
+		return answered, stuck, err
+	}
+	wait := longPatience
+	if t.stronger != "" {
+		wait = patience
+	}
+	answered, stuck, err := ask(t.model, wait)
+	if t.stronger == "" || stuck == "" || ctx.Err() != nil {
+		return answered, "", err
+	}
+	answered, _, err = ask(t.stronger, longPatience)
+	return answered, t.model + " " + stuck, err
 }
 
 // check reads the model's answer and takes nothing on trust: the words must be
