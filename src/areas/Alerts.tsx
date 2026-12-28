@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { post } from "../api";
 import { BlockSource } from "./Blocks";
+import { Case, type Status } from "./Case";
 import { HostEvidence } from "./Evidence";
 import { useRuleNames } from "../rules";
 import { useApi } from "../useApi";
@@ -15,6 +16,8 @@ export type Alert = {
   last: string;
   closed?: string;
   reason?: string;
+  status: Status;
+  owner?: string;
   rules: string[];
   next: string;
   test?: string;
@@ -184,6 +187,9 @@ function Card({ alert, onChange }: { alert: Alert; onChange: () => void }) {
       {machines.map((machine) => (
         <HostEvidence key={machine} alert={alert.id} machine={machine} />
       ))}
+
+      {/* Closing and reopening are part of the history, so the case starts again. */}
+      <Case key={alert.closed ?? "open"} id={alert.id} status={alert.status} owner={alert.owner} closed={Boolean(alert.closed)} onChange={onChange} />
 
       {alert.closed ? (
         <div className="row">

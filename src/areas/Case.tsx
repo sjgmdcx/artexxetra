@@ -1,0 +1,168 @@
+import { type FormEvent, useState } from "react";
+import { post } from "../api";
+import { useApi } from "../useApi";
+
+type Entry = { at: string; by?: string; kind: string; detail?: string };
+
+type Answer = {
+  timeline: Entry[];
+  related: {
+    sources: string[];
+    hosts: string[];
+    machines: string[];
+    rules: string[];
+    techniques: string[];
+    alerts: { id: number; source: string; why: string[] }[];
+  };
+};
+
+export const statuses = { new: "New", investigating: "Investigating", waiting: "Waiting" };
+export type Status = keyof typeof statuses;
+
+const said: Record<string, (detail: string) => string> = {
+  status: (d) => `Status set to ${statuses[d as Status] ?? d}`,
+  owner: (d) => (d ? `Given to ${d}` : "Nobody has it now"),
+  note: (d) => `Note: ${d}`,
+  closed: (d) => `Closed. ${d}`,
+  reopened: () => "Reopened",
+  exported: (d) => `Exported, ${d}`,
+};
+
+type Props = { id: number; status: Status; owner?: string; closed: boolean; onChange: () => void };
+
+/** Working an alert: who has it, what happened, what it touches and its evidence. */
+export function Case(props: Props) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>
+        Case: {props.closed ? "Closed" : statuses[props.status]}
+        {props.owner && `, ${props.owner}`}
+      </summary>
+      {open && <Open {...props} />}
+    </details>
+  );
+}
+
+function Open({ id, status, owner, closed, onChange }: Props) {
+  const { data, failed, reload } = useApi<Answer>(`/api/alerts/${id}/case`);
+  const [problem, setProblem] = useState("");
+  const [note, setNote] = useState("");
+  const [name, setName] = useState(owner ?? "");
+  const [busy, setBusy] = useState(false);
+
+  const send = (path: string, body: object, done?: () => void) => {
+    setBusy(true);
+    setProblem("");
+    post(`/api/alerts/${id}/${path}`, body)
+      .then(() => {
+        done?.();
+        reload();
+        onChange();
+      })
+      .catch((error: Error) => setProblem(error.message))
+      .finally(() => setBusy(false));
+  };
+
+  const download = () => {
+    setBusy(true);
+    setProblem("");
+    fetch(`/api/alerts/${id}/export`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`The service answered ${response.status}.`);
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(await response.blob());
+        link.download = `alert-${id}.json`;
+        link.click();
+        URL.revokeObjectURL(link.href);
+        reload();
+      })
+      .catch((error: Error) => setProblem(error.message))
+      .finally(() => setBusy(false));
+  };
+
+  const submit = (path: string, body: object, done?: () => void) => (event: FormEvent) => {
+    event.preventDefault();
+    send(path, body, done);
+  };
+
+  const related = data?.related;
+  const lists: [string, string[]][] = related
+    ? [
+        ["Sources", related.sources],
+        ["Sites", related.hosts],
+        ["Machines", related.machines],
+        ["Rules", related.rules],
+        ["ATT&CK", related.techniques],
+        ["Linked alerts", related.alerts.map((a) => `${a.id} from ${a.source} (${a.why.join(", ")})`)],
+      ]
+    : [];
+
+  return (
+    <>
+      {!closed && (
+        <>
+          <div className="row">
+            <label className="field">
+              Status
+              <select value={status} disabled={busy} onChange={(e) => send("status", { status: e.target.value })}>
+                {Object.entries(statuses).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <form className="row" onSubmit={submit("owner", { owner: name })}>
+            <label className="field">
+              Owner (a name, as nobody signs in yet)
+              <input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
+            </label>
+            <button className="button quiet" type="submit" disabled={busy || name.trim() === (owner ?? "")}>
+              Set owner
+            </button>
+          </form>
+        </>
+      )}
+      <form className="row" onSubmit={submit("notes", { note }, () => setNote(""))}>
+        <label className="field">
+          Note
+          <textarea value={note} rows={2} maxLength={2000} onChange={(e) => setNote(e.target.value)} />
+        </label>
+        <button className="button quiet" type="submit" disabled={busy || !note.trim()}>
+          Add note
+        </button>
+      </form>
+      {failed && <p>The case could not be read.</p>}
+      {data && (
+        <>
+          <h3>Timeline</h3>
+          <ol className="events">
+            {data.timeline.map((e, i) => (
+              <li key={i} className="long">
+                {new Date(e.at).toLocaleString()}. {said[e.kind]?.(e.detail ?? "") ?? e.detail}
+              </li>
+            ))}
+          </ol>
+          <h3>Related</h3>
+          <ul className="events">
+            {lists
+              .filter(([, values]) => values.length > 0)
+              .map(([label, values]) => (
+                <li key={label} className="long">
+                  <b>{label}:</b> {values.join(", ")}
+                </li>
+              ))}
+          </ul>
+        </>
+      )}
+      <div className="row">
+        <button className="button quiet" type="button" disabled={busy} onClick={download}>
+          Export evidence
+        </button>
+      </div>
+      <p role="status">{problem}</p>
+    </>
+  );
+}

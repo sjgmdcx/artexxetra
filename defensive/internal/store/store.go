@@ -406,6 +406,20 @@ var migrations = []string{
 		PRIMARY KEY (rule, grp, key)
 	) WITHOUT ROWID;
 	CREATE INDEX tally_time ON tally (rule, time);`,
+
+	// An alert worked as a case: where it has got to, who has it, and what
+	// people did and noted.
+	`ALTER TABLE alerts ADD COLUMN status TEXT NOT NULL DEFAULT '';
+	ALTER TABLE alerts ADD COLUMN owner TEXT NOT NULL DEFAULT '';
+	CREATE TABLE case_log (
+		id     INTEGER PRIMARY KEY AUTOINCREMENT,
+		alert  INTEGER NOT NULL REFERENCES alerts ON DELETE CASCADE,
+		at     INTEGER NOT NULL,
+		actor  TEXT NOT NULL,
+		kind   TEXT NOT NULL,
+		detail TEXT NOT NULL
+	);
+	CREATE INDEX case_log_alert ON case_log (alert, id);`,
 }
 
 // Store is safe for use by several goroutines, and by several processes.
