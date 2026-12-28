@@ -462,6 +462,9 @@ func Save(ctx context.Context, s *store.Store, r Rule, t Traffic, note string) (
 	var old *Saved
 	if r.ID == "" {
 		r.ID = newID(r.Name, saved)
+		if r.isSigma() {
+			return "", InputError{"Import a Sigma rule to make one."}
+		}
 		if r.Kind != KindChain {
 			r.Kind = KindCount
 		}
@@ -498,6 +501,17 @@ func Save(ctx context.Context, s *store.Store, r Rule, t Traffic, note string) (
 			}
 		}
 		r.Match, r.Per, r.Count, r.Threshold = Match{Log: "web"}, "source", "events", len(r.Steps)
+	case r.isSigma():
+		// What it looks for comes from its source, which is changed by
+		// importing the rule again.
+		if r.Sigma != old.Sigma {
+			return "", InputError{"Import the rule again to change what it looks for."}
+		}
+		made, _, err := fromSigma(r.Sigma)
+		if err != nil {
+			return "", InputError{err.Error()}
+		}
+		r.Match, r.Per, r.Count, r.Window, r.Threshold = made.Match, made.Per, made.Count, made.Window, made.Threshold
 	case r.fixed():
 		// What it looks for is fixed, and its tests are in the code.
 		built, _ := builtin(r.ID)

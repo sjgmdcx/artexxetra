@@ -67,6 +67,8 @@ type Rule struct {
 	// Cooldown is how long after a detection more of the same from the same
 	// source joins it, rather than being a new one. In seconds.
 	Cooldown int `json:"cooldown,omitempty"`
+	// Sigma is the source of an imported Sigma rule, which also names its author.
+	Sigma string `json:"sigma,omitempty"`
 }
 
 // cooled widens what a new detection is looked for in by the cooldown.
@@ -124,7 +126,12 @@ func (r Rule) Validate() error {
 	short := func(s string, most int) bool { return utf8.RuneCountInString(s) <= most }
 	built, isBuiltin := builtin(r.ID)
 	_, custom := kinds[r.Kind]
+	if r.isSigma() && !isBuiltin {
+		return r.validateSigma()
+	}
 	switch {
+	case r.Sigma != "":
+		return errors.New("that kind of rule is not known")
 	case strings.TrimSpace(r.Name) == "" || !short(r.Name, 80):
 		return errors.New("give the rule a name of up to 80 characters")
 	case r.Kind != KindCount && r.Kind != KindPaths && r.Kind != KindChain && !custom, isBuiltin && r.Kind != built.Kind, !isBuiltin && r.Kind != KindCount && r.Kind != KindChain:
@@ -184,7 +191,7 @@ func (m Match) matches(e store.Record) bool {
 // fixed reports whether what a rule looks for is set by the code, or by names
 // the person gives, so there is no traffic to try it on.
 func (r Rule) fixed() bool {
-	return r.onHost() || r.isDecoy() || r.isMark() || r.isFirewall() || r.isTrap() || r.isSensor() || r.Match.Flag != "" || queryRules[r.Kind] != nil
+	return r.onHost() || r.isDecoy() || r.isMark() || r.isFirewall() || r.isTrap() || r.isSensor() || r.Match.Flag != "" || queryRules[r.Kind] != nil || r.isSigma()
 }
 
 // Saved is a rule with its history.

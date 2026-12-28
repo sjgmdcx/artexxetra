@@ -71,6 +71,8 @@ func main() {
 			do = func() error { return testNotify(os.Args[2:]) }
 		case "import-intel":
 			do = func() error { return importIntel(os.Args[2:]) }
+		case "import-sigma":
+			do = func() error { return importSigma(os.Args[2:]) }
 		case "make-decoy":
 			do = makeDecoy
 		}

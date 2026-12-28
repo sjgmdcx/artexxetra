@@ -192,6 +192,7 @@ func (w windows) event() (event.Event, error) {
 		switch w.id {
 		case "1":
 			a.Type, a.Parent, a.Command = event.Process, clean(d["ParentImage"]), command(d["CommandLine"])
+			a.Original, a.ParentCommand = clean(d["OriginalFileName"]), command(d["ParentCommandLine"])
 		case "3":
 			to, err := netip.ParseAddr(d["DestinationIp"])
 			if d["Initiated"] == "false" || err != nil {
