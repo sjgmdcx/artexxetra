@@ -70,6 +70,8 @@ func main() {
 			do = func() error { return trail(os.Args[2:]) }
 		case "test-notify":
 			do = func() error { return testNotify(os.Args[2:]) }
+		case "hunt":
+			do = func() error { return runHunt(os.Args[2:]) }
 		case "import-intel":
 			do = func() error { return importIntel(os.Args[2:]) }
 		case "import-sigma":

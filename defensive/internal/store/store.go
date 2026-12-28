@@ -420,6 +420,13 @@ var migrations = []string{
 		detail TEXT NOT NULL
 	);
 	CREATE INDEX case_log_alert ON case_log (alert, id);`,
+
+	// Indicators that past events have been searched for.
+	`CREATE TABLE hunted (
+		kind  TEXT NOT NULL,
+		value TEXT NOT NULL,
+		PRIMARY KEY (kind, value)
+	) WITHOUT ROWID;`,
 }
 
 // Store is safe for use by several goroutines, and by several processes.
@@ -688,6 +695,20 @@ func (s *Store) Search(ctx context.Context, q Query) ([]event.Event, error) {
 		return nil, err
 	}
 	defer rows.Close()
+	events, err := scanEvents(rows)
+	if err != nil {
+		return nil, err
+	}
+	for i := range events {
+		if err := s.link(ctx, &events[i]); err != nil {
+			return nil, err
+		}
+	}
+	return events, nil
+}
+
+// scanEvents reads rows of id, time, kind, source, host, user and details.
+func scanEvents(rows *sql.Rows) ([]event.Event, error) {
 	events := []event.Event{}
 	for rows.Next() {
 		var e event.Event
@@ -698,6 +719,7 @@ func (s *Store) Search(ctx context.Context, q Query) ([]event.Event, error) {
 		}
 		e.Time = time.UnixMicro(at).UTC()
 		e.Source = address(source)
+		var err error
 		switch e.Kind {
 		case event.KindWeb:
 			err = json.Unmarshal(details, &e.Web)
@@ -717,15 +739,7 @@ func (s *Store) Search(ctx context.Context, q Query) ([]event.Event, error) {
 		}
 		events = append(events, e)
 	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	for i := range events {
-		if err := s.link(ctx, &events[i]); err != nil {
-			return nil, err
-		}
-	}
-	return events, nil
+	return events, rows.Err()
 }
 
 // An application writes its line around when the web server writes its own,

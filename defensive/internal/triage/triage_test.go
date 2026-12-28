@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"net/netip"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -170,6 +171,7 @@ func TestAStuckCaseGoesToTheStrongerModel(t *testing.T) {
 		"wrong key":           {reply{401, "", ""}, ok(sure), 1, "", "answered 401", true},
 	} {
 		asked := []string{}
+		var mu sync.Mutex // handlers run side by side when the first is slow
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			var request struct{ Model string }
 			_ = json.NewDecoder(r.Body).Decode(&request)
@@ -177,7 +179,9 @@ func TestAStuckCaseGoesToTheStrongerModel(t *testing.T) {
 			if request.Model == "claude-haiku-5-5" {
 				answer = test.small
 			}
+			mu.Lock()
 			asked = append(asked, request.Model)
+			mu.Unlock()
 			if answer.status == 0 {
 				select {
 				case <-r.Context().Done():
