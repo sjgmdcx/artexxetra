@@ -72,6 +72,16 @@ func (s *Store) Triaged(ctx context.Context, id int64, opinion string) (bool, er
 	return s.onCase(ctx, id, "triage", "asked a model about alert", opinion, "SELECT 'alert ' || id || ' from ' || source FROM alerts WHERE id = ?", id)
 }
 
+// Investigated keeps what an investigation found on an alert's case.
+func (s *Store) Investigated(ctx context.Context, id int64, report string) (bool, error) {
+	return s.onCase(ctx, id, "investigation", "investigated alert", report, "SELECT 'alert ' || id || ' from ' || source FROM alerts WHERE id = ?", id)
+}
+
+// Asked keeps a question about an alert and the model's answer on its case.
+func (s *Store) Asked(ctx context.Context, id int64, exchange string) (bool, error) {
+	return s.onCase(ctx, id, "question", "asked a model about alert", exchange, "SELECT 'alert ' || id || ' from ' || source FROM alerts WHERE id = ?", id)
+}
+
 // Exported records that a case was taken out, with the hash of what was taken,
 // so that a copy can be checked later.
 func (s *Store) Exported(ctx context.Context, id int64, hash string) (bool, error) {

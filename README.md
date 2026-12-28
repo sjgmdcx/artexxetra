@@ -815,6 +815,16 @@ Open **Case** on an alert to work on it:
 
 This is tested on made-up events, not in a lab run.
 
+### Investigate
+
+**Investigate**, in a case, works the alert the way a written playbook says to, with no model. It searches every stored event from the alert's addresses, from a day before the alert, and answers set questions: did it sign in, did your server answer it, did one of your machines connect out to it, is it still active, is it blocked, and are other alerts part of the same attack. Password attacks have their own playbook, which also asks which accounts were refused and what the address did with any account it got into. All other alerts get the general one. A "no" is only given when the logs could have shown a "yes". Otherwise it says it can't tell.
+
+It then lists what you could do. **Propose this** puts a block or an isolation on **Response approvals**, where a person approves or refuses it. Nothing is changed before that. Resetting an account in your own application is listed for you to do there.
+
+With a [model set up](#ai-opinion) you can also ask a question about the alert. The model gets the same coded facts as for an opinion, the playbook's answers as yes, no and counts, and your question as you typed it, so don't put anything in it that you may not share. It must cite the facts it rests on, and it can't act. The question, the answer and the investigation are noted on the case.
+
+Tested on made-up events and a stand-in model, not in a lab.
+
 ### AI opinion
 
 **Ask AI for an opinion**, in a case, asks a Claude model what to make of the alert. It is off until you start the service with a key and a model:
