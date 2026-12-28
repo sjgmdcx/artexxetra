@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/sjgmdcx/artexxetra/defensive/internal/cases"
@@ -141,6 +142,11 @@ func (cfg Config) triageAlert(w http.ResponseWriter, r *http.Request) {
 	}
 	if cfg.Triage == nil {
 		writeJSON(w, http.StatusConflict, map[string]string{"error": "No model is set up. Start the service with -triage-model and ANTHROPIC_API_KEY."})
+		return
+	}
+	// A model can take longer than the server gives other requests.
+	if err := http.NewResponseController(w).SetWriteDeadline(time.Now().Add(triage.Longest + 30*time.Second)); err != nil {
+		serverError(w, err)
 		return
 	}
 	result, found, err := cfg.Triage.Ask(r.Context(), id)

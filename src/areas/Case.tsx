@@ -31,6 +31,7 @@ const said: Record<string, (detail: string) => string> = {
 
 type Opinion = {
   model: string;
+  passed?: string;
   verdict: string;
   floor: string;
   severity: string;
@@ -189,7 +190,7 @@ function Open({ id, status, owner, closed, onChange }: Props) {
           <p className="long">
             <b>Suggested next step:</b> {opinion.next}
           </p>
-          <p className="muted">From {opinion.model}. It can be wrong. It saw no log text, only the facts quoted above and others like them.</p>
+          <p className="muted">From {opinion.model}.{opinion.passed && ` ${opinion.passed}.`} It can be wrong. It saw no log text, only the facts quoted above and others like them.</p>
         </div>
       )}
       {failed && <p>The case could not be read.</p>}
