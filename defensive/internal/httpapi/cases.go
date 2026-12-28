@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"slices"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/sjgmdcx/artexxetra/defensive/internal/cases"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/store"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/triage"
 )
 
 const (
@@ -128,4 +130,31 @@ func (cfg Config) exportCase(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="alert-%d.json"`, id))
 	_, _ = w.Write(file)
+}
+
+// triageAlert asks a model for its opinion on an alert.
+func (cfg Config) triageAlert(w http.ResponseWriter, r *http.Request) {
+	var in struct{}
+	id, ok := alertID(w, r)
+	if !ok || !readJSON(w, r, &in) {
+		return
+	}
+	if cfg.Triage == nil {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "No model is set up. Start the service with -triage-model and ANTHROPIC_API_KEY."})
+		return
+	}
+	result, found, err := cfg.Triage.Ask(r.Context(), id)
+	var shown triage.Error
+	switch {
+	case errors.Is(err, triage.ErrBusy):
+		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "Another alert is being looked at. Try again when it is done."})
+	case errors.As(err, &shown):
+		writeJSON(w, http.StatusBadGateway, map[string]string{"error": shown.Error()})
+	case err != nil:
+		serverError(w, err)
+	case !found:
+		http.NotFound(w, r)
+	default:
+		writeJSON(w, http.StatusOK, result)
+	}
 }

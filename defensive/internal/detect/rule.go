@@ -98,6 +98,12 @@ func builtins() []Rule {
 	return slices.Concat([]Rule{PathGuessing()}, mappingRules(), bodyRules(), injectionRules(), quoteRules(), accessRules(), replayRules(), passwordRules(), spreadRules(), outboundRules(), takeoverRules(), decoyRules(), scanRules(), sensorRules(), tokenRules(), raceRules(), stolenRules(), rewriteRules(), markRules(), firewallRules(), trapRules(), intrusionRules(), windowsRules(), toolRules(), cloudRules(), dbRules(), aiRules(), kubeRules(), adRules(), entraRules(), intelRules(), mcpRules(), gateRules(), chainRules(), healthRules())
 }
 
+// Builtins returns the rules that come with the program, as they came.
+func Builtins() []Rule { return builtins() }
+
+// Technique reports whether text is the form of an ATT&CK technique's number.
+func Technique(text string) bool { return technique.MatchString(text) }
+
 func builtin(id string) (Rule, bool) {
 	all := builtins()
 	i := slices.IndexFunc(all, func(r Rule) bool { return r.ID == id })

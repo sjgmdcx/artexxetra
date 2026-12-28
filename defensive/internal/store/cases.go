@@ -67,6 +67,11 @@ func (s *Store) AddNote(ctx context.Context, id int64, note string) (bool, error
 	return s.onCase(ctx, id, "note", "noted on alert", note, "SELECT 'alert ' || id || ' from ' || source FROM alerts WHERE id = ?", id)
 }
 
+// Triaged keeps a model's opinion on an alert's case. It changes nothing else.
+func (s *Store) Triaged(ctx context.Context, id int64, opinion string) (bool, error) {
+	return s.onCase(ctx, id, "triage", "asked a model about alert", opinion, "SELECT 'alert ' || id || ' from ' || source FROM alerts WHERE id = ?", id)
+}
+
 // Exported records that a case was taken out, with the hash of what was taken,
 // so that a copy can be checked later.
 func (s *Store) Exported(ctx context.Context, id int64, hash string) (bool, error) {

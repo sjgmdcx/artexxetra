@@ -19,7 +19,7 @@ As of 28 December 2026.
 
 **Not proven.** Nothing is deployed, and no part has been tested in a lab run with ARTEX or another attack tool. On the [detection scorecard](defensive/intel/scorecard.md), the rules catch 2 of 5 recorded ARTEX web cases and 2 of 2 recorded ARTEX Windows cases, and wrongly flag 0 of 7 made-up ordinary ones. That set is too small to give a detection rate. Each section below says how its part was tested.
 
-**Not built.** Sign-in and roles, starting ARTEX runs from the console, the EXXE assistant, defence agents, and log import with team chat.
+**Not built.** Sign-in and roles, starting ARTEX runs from the console, the EXXE assistant, defence agents that act on their own, and log import with team chat.
 
 ## Attack lab
 
@@ -804,6 +804,28 @@ Open **Case** on an alert to work on it:
 - **Export evidence.** One JSON file with all of the above, the evidence machines sent and up to 5,000 of the events the detections were about. It says if there were more. Events older than you keep them are not there. Passwords and the like were masked before they were stored, but logs can still hold personal data, so take care where you send it. The file's SHA-256 is written in the [record of actions](#record-of-actions), so you can check a copy later with `sha256sum`.
 
 This is tested on made-up events, not in a lab run.
+
+### AI opinion
+
+**Ask AI for an opinion**, in a case, asks a Claude model what to make of the alert. It is off until you start the service with a key and a model:
+
+```bash
+export ANTHROPIC_API_KEY=...
+bin/artexxetra -triage-model claude-opus-5-6
+```
+
+It costs money each time, at [Anthropic's prices](https://platform.claude.com/docs/en/about-claude/pricing), and it only runs when a person asks, one alert at a time. Claude Opus 5.6 needs your organisation to allow 30-day data retention.
+
+What keeps it safe is in the code, not in the instructions to the model:
+
+- **It sees no log text.** It gets numbered facts: counts, times, status classes, the names of built-in rules, ATT&CK numbers. Addresses, accounts, machines and sites are labels such as "source 1". Paths, queries, user agents, commands and the titles of imported rules are not sent, so an order planted in a log never reaches it.
+- **It cannot act.** It has no tools. The alert's severity, status and blocks stay as they were.
+- **The severity floor is the rules'.** It can suggest a higher severity, never a lower one.
+- **It must cite.** Every point names the facts it rests on, and an answer that cites a fact it was not given is thrown away.
+
+The price of this is that it knows less than you do: it cannot tell a harmless path from a secret one. Its opinion is noted on the case. If the model declines, Anthropic may pass the request to another of its models, and the note names the model that answered.
+
+This is tested with a stand-in model, including one that obeys a planted order. It has not been tried with a real model, so there is no measure of how good its opinions are.
 
 ### Linked attacks
 

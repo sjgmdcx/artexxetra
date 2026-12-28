@@ -37,6 +37,7 @@ import (
 	"github.com/sjgmdcx/artexxetra/defensive/internal/sensorlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/sshlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/store"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/triage"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/weblog"
 )
 
@@ -141,6 +142,7 @@ func serve() error {
 	intakeCert := flag.String("intake-cert", "", "TLS certificate file for -intake-addr")
 	intakeKey := flag.String("intake-key", "", "TLS key file for -intake-addr")
 	notifyFile := flag.String("notify", "", "file naming where new alerts are sent (optional)")
+	triageModel := flag.String("triage-model", "", "model to ask for an opinion on an alert when a person asks, such as claude-opus-5-6. Needs ANTHROPIC_API_KEY (optional)")
 	flag.Parse()
 	if *autoLimit < 1 || *dryRun < 0 {
 		return errors.New("-auto-limit must be at least 1, and -auto-dry-run can't be negative")
@@ -160,6 +162,9 @@ func serve() error {
 
 	cfg := httpapi.Config{ARTEXRelease: artexRelease, Console: os.DirFS(*console), Store: db, NeverBlock: keepOpen, Sites: sites,
 		AutoLimit: *autoLimit, DryRun: *dryRun}
+	if *triageModel != "" {
+		cfg.Triage = triage.New(db, *triageModel, keepOpen)
+	}
 	if *artexURL != "" {
 		client, err := artex.New(*artexURL)
 		if err != nil {
