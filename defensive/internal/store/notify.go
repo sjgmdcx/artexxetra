@@ -68,7 +68,7 @@ func (s *Store) QueueAlerts(ctx context.Context, channel string) error {
 // NextDelivery returns the alert to send now: the one tried least, so that one
 // a place will not take does not hold up the rest.
 func (s *Store) NextDelivery(ctx context.Context, channel string) (Alert, bool, error) {
-	alerts, err := s.alerts(ctx, `SELECT a.id, source, severity, first, last, closed, reason FROM deliveries d
+	alerts, err := s.alerts(ctx, `SELECT a.id, source, severity, first, last, closed, reason, status, owner FROM deliveries d
 		JOIN alerts a ON a.id = d.alert WHERE d.channel = ? ORDER BY d.attempts, a.id LIMIT 1`, channel)
 	if err != nil || len(alerts) == 0 {
 		return Alert{}, false, err

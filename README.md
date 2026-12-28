@@ -796,6 +796,15 @@ One alert holds the detections from one source, whichever rule or site, while ea
 
 Close an alert with a reason, and reopen it if you need to. A closed alert stays closed, and new activity from that source opens another.
 
+Open **Case** on an alert to work on it:
+
+- **Status and owner.** New, investigating or waiting, then closed. The owner is a name you type, as nobody signs in yet, so it is not proof of who did what.
+- **Timeline.** What was detected, when the alert was raised, evidence asked for and received, blocks and automatic decisions about its source, and what people did and noted.
+- **Related.** Its sources, sites, machines, rules, ATT&CK techniques and linked alerts.
+- **Export evidence.** One JSON file with all of the above, the evidence machines sent and up to 5,000 of the events the detections were about. It says if there were more. Events older than you keep them are not there. Passwords and the like were masked before they were stored, but logs can still hold personal data, so take care where you send it. The file's SHA-256 is written in the [record of actions](#record-of-actions), so you can check a copy later with `sha256sum`.
+
+This is tested on made-up events, not in a lab run.
+
 ### Linked attacks
 
 **Investigations**, in the Defensive area, lists alerts from within a day of each other that share an account, a session, a machine or an address, and says which. An address that four or more accounts sign in from is taken to be shared, and links nothing. Split off an alert that doesn't belong. Alerts from one address within an hour are still one alert.

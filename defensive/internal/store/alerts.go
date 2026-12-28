@@ -22,6 +22,8 @@ type Alert struct {
 	Last     time.Time   `json:"last"`
 	Closed   *time.Time  `json:"closed,omitempty"`
 	Reason   string      `json:"reason,omitempty"`
+	Status   string      `json:"status"` // where the work on an open alert has got to
+	Owner    string      `json:"owner,omitempty"`
 	Evidence []Detection `json:"evidence"`
 }
 
@@ -114,7 +116,7 @@ func (s *Store) GroupAlerts(ctx context.Context, severity map[string]int) error 
 // Alerts returns open alerts, most severe and then latest first, followed by
 // those closed most recently.
 func (s *Store) Alerts(ctx context.Context, limit int) ([]Alert, error) {
-	return s.alerts(ctx, `SELECT id, source, severity, first, last, closed, reason FROM alerts
+	return s.alerts(ctx, `SELECT id, source, severity, first, last, closed, reason, status, owner FROM alerts
 		ORDER BY closed IS NOT NULL, closed DESC, severity DESC, last DESC, id DESC LIMIT ?`, limit)
 }
 
@@ -130,8 +132,11 @@ func (s *Store) alerts(ctx context.Context, query string, args ...any) ([]Alert,
 		var a Alert
 		var first, last int64
 		var closed sql.NullInt64
-		if err := rows.Scan(&a.ID, &a.Source, &a.Severity, &first, &last, &closed, &a.Reason); err != nil {
+		if err := rows.Scan(&a.ID, &a.Source, &a.Severity, &first, &last, &closed, &a.Reason, &a.Status, &a.Owner); err != nil {
 			return nil, err
+		}
+		if a.Status == "" {
+			a.Status = StatusNew
 		}
 		a.First, a.Last = time.UnixMicro(first).UTC(), time.UnixMicro(last).UTC()
 		if closed.Valid {
@@ -155,13 +160,13 @@ func (s *Store) alerts(ctx context.Context, query string, args ...any) ([]Alert,
 
 // CloseAlert closes an open alert with a reason. It reports whether there was one.
 func (s *Store) CloseAlert(ctx context.Context, id int64, reason string) (bool, error) {
-	return s.acted(ctx, "closed alert", reason, "UPDATE alerts SET closed = ?, through = last, reason = ? WHERE id = ? AND closed IS NULL RETURNING 'alert ' || id || ' from ' || source",
+	return s.onCase(ctx, id, "closed", "closed alert", reason, "UPDATE alerts SET closed = ?, through = last, reason = ? WHERE id = ? AND closed IS NULL RETURNING 'alert ' || id || ' from ' || source",
 		time.Now().UnixMicro(), reason, id)
 }
 
 // ReopenAlert opens a closed alert again. It reports whether there was one.
 func (s *Store) ReopenAlert(ctx context.Context, id int64) (bool, error) {
-	return s.acted(ctx, "reopened alert", "", "UPDATE alerts SET closed = NULL, through = NULL, reason = '' WHERE id = ? AND closed IS NOT NULL RETURNING 'alert ' || id || ' from ' || source", id)
+	return s.onCase(ctx, id, "reopened", "reopened alert", "", "UPDATE alerts SET closed = NULL, through = NULL, reason = '' WHERE id = ? AND closed IS NOT NULL RETURNING 'alert ' || id || ' from ' || source", id)
 }
 
 func (s *Store) changed(ctx context.Context, query string, args ...any) (bool, error) {
