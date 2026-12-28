@@ -102,7 +102,7 @@ const pages = {
       row(box("Web and apps", "NGINX, Apache, app events, sign-ins", "blue"), box("Machines", "Programs, files, connections, DNS lookups, SSH, firewall", "blue")),
       row(box("Cloud and identity", "AWS CloudTrail, Kubernetes, Active Directory, Microsoft 365", "blue"), box("Data and AI", "PostgreSQL with pgAudit, AI apps, MCP servers", "blue")),
       box("Network sensors and honeypots", "Zeek, Suricata, Cowrie and OpenCanary, run separately. Only their JSON output is read.", "blue"),
-      box("Threat intelligence", "Indicators from STIX 2.1 files, or a TAXII 2.1 server such as OpenCTI, read every hour. They expire.", "blue"),
+      box("Threat intelligence", "Indicators from STIX 2.1 files, a TAXII 2.1 server such as OpenCTI read every hour, or a threat report a person pastes and picks from. They expire.", "blue"),
       box("Agent tool calls", "agentgateway asks the gate about each call by your own agents. It is allowed, held for approval or refused.", "blue"),
       box("<code>artexxetra-collect</code>", "Turns the Linux audit log into machine events. Tetragon, run separately, can take its place. On Windows, a script sends Sysmon, PowerShell and Defender events.", "blue"),
       box("<code>artexxetra-waf</code>", "A web firewall in front of an application. Flags or refuses attacks with the OWASP Core Rule Set, serves decoys and bait logins, and writes its own web log.", "blue"),

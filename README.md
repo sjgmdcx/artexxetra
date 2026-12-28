@@ -620,6 +620,16 @@ bin/artexxetra import-intel -file indicators.json
 
 Tested with a STIX export made by MISP's own converter, served by the OASIS reference TAXII server, on made-up logs. It has not been tried against a live OpenCTI or MISP server or a real feed.
 
+### Threat reports you paste
+
+**Threat reports**, in the Defensive area, takes the text of a report and lists the addresses, domains and web paths it names, its ATT&CK techniques and CVE numbers, and which of our rules cover each technique. Each comes with the sentence it was found in. From the command line, `bin/artexxetra read-report -file report.txt` prints the same and keeps nothing.
+
+Indicators written so they can't be clicked (`c2[.]example`) are ticked. Ordinary looking names are not, as they are often the vendor's own. Check them all the same, then **Hunt** for what you ticked, or keep the addresses and domains as threat intelligence for 90 days. Kept ones match new and past events, and can be removed together. Private addresses are never taken, and paths are only hunted.
+
+With a [model set up](#ai-opinion), you can also ask it what the report says the attacker does. It is off unless you tick the box. The report's text is sent to the model, so don't paste anything you may not share. The model has no tools, and a behaviour is kept only if the sentence it quotes is in the report. The description is still the model's own words and can be wrong.
+
+The report is never fetched from a link: you paste it. Reading PDFs and file hashes is not covered. Tested on made-up reports and a stand-in model only.
+
 ## Contain a machine or account
 
 Once an attacker has a login or a shell, blocking their address may not be enough. Under **Response actions**, you can cut a machine off or lock an account. The console shows what it would interrupt, asks you to confirm, keeps a record and lets you undo it.

@@ -17,7 +17,7 @@ type Hit = {
   accounts?: string[];
   examples: string[];
 };
-type Result = { verdict: Verdict; searched: number; looked: number; hits: Hit[]; gaps: string[] };
+export type Result = { verdict: Verdict; searched: number; looked: number; hits: Hit[]; gaps: string[] };
 
 const headings: Record<Verdict, string> = {
   impacted: "Impacted",
@@ -88,7 +88,7 @@ export function Hunt() {
   );
 }
 
-function Answer({ result }: { result: Result }) {
+export function Answer({ result }: { result: Result }) {
   return (
     <>
       <section className="panel" role="status">

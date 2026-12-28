@@ -55,6 +55,7 @@ export const pairs: [Screen, Screen][] = [
 /** Screens with no Offensive twin. */
 export const extras: Screen[] = [
   def("hunt", "Hunt", "find", "live", "Search everything stored for signs of an attacker."),
+  def("reports", "Threat reports", "doc", "live", "Turn a report into things you can hunt."),
   def("replay", "Test replay", "replay", "live", "An ARTEX run lined up against what was seen."),
   def("coverage", "Coverage", "grid", "live", "Which techniques have been tested."),
   def("fixes", "Fixes", "check", "live", "Retested findings."),

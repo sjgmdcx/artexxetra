@@ -8,6 +8,7 @@ import { HeldCalls } from "../areas/HeldCalls";
 import { Hunt } from "../areas/Hunt";
 import { Notifications } from "../areas/Notifications";
 import { Replay } from "../areas/Replay";
+import { Reports } from "../areas/Reports";
 import { Rules } from "../areas/Rules";
 import { Trail } from "../areas/Trail";
 import type { Screen } from "../shell/nav";
@@ -37,6 +38,7 @@ const pages: Record<string, ComponentType> = {
   "/defensive/coverage": Coverage,
   "/defensive/fixes": Fixes,
   "/defensive/hunt": Hunt,
+  "/defensive/reports": Reports,
   "/settings/rules/defensive": Rules,
   "/settings/notifications/defensive": Notifications,
   "/settings/logs/defensive": Trail,
