@@ -20,6 +20,8 @@ export type Rule = {
   decoys?: string[];
   steps?: string[];
   cooldown?: number;
+  /** The source of an imported Sigma rule. */
+  sigma?: string;
 };
 
 export type SavedRule = Rule & { version: number; versions: { version: number; note: string; saved: string }[] };

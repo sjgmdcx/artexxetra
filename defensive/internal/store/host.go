@@ -17,13 +17,14 @@ type HostEvent struct {
 	ID      int64
 	Time    time.Time
 	Machine string
+	User    string
 	event.Activity
 }
 
 // HostEvents returns the host events stored after the given id, in the order
 // they were stored.
 func (s *Store) HostEvents(ctx context.Context, after int64, limit int) ([]HostEvent, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id, time, host, details FROM events WHERE id > ? AND kind = 'host' ORDER BY id LIMIT ?`, after, limit)
+	rows, err := s.db.QueryContext(ctx, `SELECT id, time, host, user, details FROM events WHERE id > ? AND kind = 'host' ORDER BY id LIMIT ?`, after, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -33,7 +34,7 @@ func (s *Store) HostEvents(ctx context.Context, after int64, limit int) ([]HostE
 		var e HostEvent
 		var at int64
 		var details []byte
-		if err := rows.Scan(&e.ID, &at, &e.Machine, &details); err != nil {
+		if err := rows.Scan(&e.ID, &at, &e.Machine, &e.User, &details); err != nil {
 			return nil, err
 		}
 		if err := json.Unmarshal(details, &e.Activity); err != nil {

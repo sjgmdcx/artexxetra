@@ -66,6 +66,13 @@ export function Rules() {
               <option value="">New rule</option>
             </select>
           </label>
+          <SigmaImport
+            onImported={(id) => {
+              setChosen(id);
+              setMessage("Imported and switched off. Check it below, then switch it on and save.");
+              reload();
+            }}
+          />
           {/* A new version starts the form again. */}
           <Editor
             key={`${chosen}-${saved?.version ?? 0}`}
@@ -131,7 +138,8 @@ function Editor({ saved, all, message, setMessage, onSaved }: EditorProps) {
   const sensor = rule.match.log === "sensor";
   const trap = rule.kind.startsWith("trap-");
   const chain = rule.kind === "chain";
-  const fixed = chain || host || decoy || trap || stolen || mark || cloud || db || sensor || Boolean(rule.match.flag);
+  const sigma = rule.kind.startsWith("sigma");
+  const fixed = sigma || chain || host || decoy || trap || stolen || mark || cloud || db || sensor || Boolean(rule.match.flag);
   const net = rule.match.log === "net";
   const [decoys, setDecoys] = useState(rule.decoys?.join("\n") ?? "");
   const tried = { ...rule, id: rule.id || "new", name: rule.name || "New rule", next: rule.next || "Look into it." };
@@ -271,7 +279,7 @@ function Editor({ saved, all, message, setMessage, onSaved }: EditorProps) {
               </Field>
             </>
           )}
-          <Field label={host ? "Seconds from a web request" : counting || chain ? "Within seconds (86,400 is a day, up to 90 days)" : "Within seconds"}>
+          <Field label={sigma && !host ? "One detection for each source within seconds" : host ? "Seconds from a web request" : counting || chain ? "Within seconds (86,400 is a day, up to 90 days)" : "Within seconds"}>
             <NumberInput value={rule.window} max={counting || chain ? 90 * 86400 : 86400} onChange={(window) => change({ window })} />
           </Field>
           {(counting || chain || paths) && (
@@ -324,8 +332,8 @@ function Editor({ saved, all, message, setMessage, onSaved }: EditorProps) {
               </Field>
             </>
           )}
-          {(host || net || sensor || trap || stolen || mark || cloud || rule.kind === "race" || rule.per === "account" || rule.id === "others-records" || rule.id === "walking-records") && (
-            <Field label={db ? "Database accounts or addresses to leave out, such as the nightly export" : cloud ? "Identities, addresses or networks to leave out, such as role/deploy" : stolen ? "Public paths, accounts or addresses to leave out" : trap ? "Your backup, monitoring and scanners, as addresses or networks" : mark ? "Your own scanners, as addresses or networks, or accounts to leave out" : rule.kind === "race" ? "Paths that may repeat, such as /api/events (end with * to match a start)" : net ? "Approved scanners and monitors, as addresses or networks" : sensor ? "Expected machines, destinations or domains, such as an update service" : host ? "Expected programs, files or addresses (end with * to match a start)" : "Leave out these accounts, such as support staff"}>
+          {(sigma || host || net || sensor || trap || stolen || mark || cloud || rule.kind === "race" || rule.per === "account" || rule.id === "others-records" || rule.id === "walking-records") && (
+            <Field label={db ? "Database accounts or addresses to leave out, such as the nightly export" : cloud ? "Identities, addresses or networks to leave out, such as role/deploy" : stolen ? "Public paths, accounts or addresses to leave out" : trap ? "Your backup, monitoring and scanners, as addresses or networks" : sigma && !host ? "Your own scanners, as addresses, or paths or accounts to leave out" : mark ? "Your own scanners, as addresses or networks, or accounts to leave out" : rule.kind === "race" ? "Paths that may repeat, such as /api/events (end with * to match a start)" : net ? "Approved scanners and monitors, as addresses or networks" : sensor ? "Expected machines, destinations or domains, such as an update service" : host ? "Expected programs, files or addresses (end with * to match a start)" : "Leave out these accounts, such as support staff"}>
               <input
                 value={exempt}
                 onChange={(e) => {
@@ -350,6 +358,14 @@ function Editor({ saved, all, message, setMessage, onSaved }: EditorProps) {
               Remove the last
             </button>
           </p>
+        )}
+        {sigma && (
+          <details>
+            <summary>Sigma source</summary>
+            <pre className="source" tabIndex={0}>
+              {rule.sigma}
+            </pre>
+          </details>
         )}
         {chain && <p>It fires when one source or account sets off each step in turn, within the time above.</p>}
 
@@ -509,7 +525,7 @@ function Editor({ saved, all, message, setMessage, onSaved }: EditorProps) {
                   )}
                 </li>
               ))}
-              {!counting && !(chain && saved.id !== "probed-then-injected") && (
+              {!counting && !sigma && !(chain && saved.id !== "probed-then-injected") && (
                 <li className="row">
                   <span>The built-in rule</span>
                   <button
@@ -527,6 +543,107 @@ function Editor({ saved, all, message, setMessage, onSaved }: EditorProps) {
         )}
       </section>
     </>
+  );
+}
+
+type SigmaResult = {
+  name: string;
+  author: string;
+  severity: string;
+  log: string;
+  warnings: string[];
+  events: number;
+  matches: number;
+  examples: string[];
+};
+
+/** Reads a Sigma rule, tries it on the stored events, and saves it switched off. */
+function SigmaImport({ onImported }: { onImported: (id: string) => void }) {
+  const [source, setSource] = useState("");
+  const [result, setResult] = useState<SigmaResult>();
+  const [problem, setProblem] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const run = <T,>(path: string, done: (answer: T) => void) => {
+    setBusy(true);
+    setProblem("");
+    post<T>(path, { source })
+      .then(done)
+      .catch((error: Error) => setProblem(error.message))
+      .finally(() => setBusy(false));
+  };
+
+  return (
+    <details className="panel">
+      <summary>Import a Sigma rule</summary>
+      <Field label="The rule, as YAML">
+        <textarea
+          value={source}
+          rows={8}
+          spellCheck={false}
+          onChange={(e) => {
+            setSource(e.target.value);
+            setResult(undefined);
+            setProblem("");
+          }}
+        />
+      </Field>
+      <p className="muted">Or choose a file.</p>
+      <input
+        type="file"
+        aria-label="Sigma rule file"
+        accept=".yml,.yaml"
+        onChange={(e) => {
+          e.target.files?.[0]?.text().then((text) => {
+            setSource(text);
+            setResult(undefined);
+            setProblem("");
+          });
+        }}
+      />
+      <div className="row">
+        <button type="button" className="button quiet" disabled={busy || !source.trim()} onClick={() => run<SigmaResult>("/api/rules/sigma/test", setResult)}>
+          Try on stored events
+        </button>
+        <button
+          type="button"
+          className="button"
+          disabled={busy || !result}
+          onClick={() =>
+            run<{ id: string }>("/api/rules/sigma", ({ id }) => {
+              setSource("");
+              setResult(undefined);
+              onImported(id);
+            })
+          }
+        >
+          Import, switched off
+        </button>
+      </div>
+      {problem && (
+        <p className="warning" role="alert">
+          {problem}
+        </p>
+      )}
+      {result && (
+        <div aria-live="polite">
+          <p>
+            <b>{result.name}</b>, by {result.author}. {result.matches.toLocaleString()} of {result.events.toLocaleString()} stored events from the
+            last 7 days match.
+          </p>
+          {result.warnings.map((warning) => (
+            <p key={warning} className="warning">
+              {warning}
+            </p>
+          ))}
+          <ul className="events">
+            {result.examples.map((example) => (
+              <li key={example}>{example}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </details>
   );
 }
 

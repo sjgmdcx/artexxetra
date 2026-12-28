@@ -77,6 +77,9 @@ type Activity struct {
 	Name    string `json:"name,omitempty"`    // of a lookup, or of the system connected to
 	Address string `json:"address,omitempty"` // connected to
 	Port    int    `json:"port,omitempty"`
+	// Of a Windows process, where Sysmon says.
+	Original      string `json:"original,omitempty"` // the name the program was built with
+	ParentCommand string `json:"parentCommand,omitempty"`
 }
 
 // Cloud is one call to a cloud provider's API. The identity that made it is the

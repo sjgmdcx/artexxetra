@@ -13,9 +13,9 @@ A security platform in two areas. The offensive area is ARTEX, which shows what 
 
 ## Where it stands
 
-As of 27 December 2026.
+As of 28 December 2026.
 
-**Built.** The Go service collects logs from the sources described below, runs 95 built-in rules over them, links alerts into attacks, sends them on, blocks when a person, or a rule a person has let, says so, and cuts off machines, accounts and identities when a person says so. A web firewall, host collector, enforcement agent and identity connector come with it.
+**Built.** The Go service collects logs from the sources described below, runs 95 built-in rules and any Sigma rules you import over them, links alerts into attacks, sends them on, blocks when a person, or a rule a person has let, says so, and cuts off machines, accounts and identities when a person says so. A web firewall, host collector, enforcement agent and identity connector come with it.
 
 **Not proven.** Nothing is deployed, and no part has been tested in a lab run with ARTEX or another attack tool. On the [detection scorecard](defensive/intel/scorecard.md), the rules catch 2 of 5 recorded ARTEX web cases and 2 of 2 recorded ARTEX Windows cases, and wrongly flag 0 of 7 made-up ordinary ones. That set is too small to give a detection rate. Each section below says how its part was tested.
 
@@ -814,6 +814,26 @@ Try a rule on either:
 Saving keeps one attack and one normal example as that rule's tests, with addresses, accounts and site names replaced. A rule that can't pass both isn't saved. Paths are kept as they were, so check they hold nothing personal. Earlier versions can be restored.
 
 A new rule looks at events that arrive after you save it, not older ones.
+
+### Community rules (Sigma)
+
+[Sigma](https://sigmahq.io) is a common format for detection rules. To import one, go to **Settings**, **Rules**, **Import a Sigma rule**. **Try on stored events** shows what it matches in the last 7 days. It is saved switched off, so switch it on once you have checked it. Or import files:
+
+```
+bin/artexxetra import-sigma -check rules/*.yml   # say which can be imported
+bin/artexxetra import-sigma rules/*.yml          # import them, switched off
+```
+
+This reads a subset of Sigma:
+
+- **Kinds of rule:** `process_creation`, `ps_script`, `network_connection`, `dns_query`, `file_event` and `webserver`. Others, such as registry rules, are refused.
+- **Fields:** only those we keep. A rule that can't match without another field is refused. If a rule can still match, the import says which fields are missing, and warns if that loses one of its exceptions.
+- **Matching:** `contains`, `startswith`, `endswith`, `all`, `re`, `cidr`, `windash`, `cased`, `i` and `exists`, joined by `and`, `or` and `not`. Rules that count or correlate events are refused.
+- **What is kept:** passwords and long encoded text are masked, and very long commands are cut, before any rule sees them. A rule that looks for those won't match.
+
+In the [SigmaHQ](https://github.com/SigmaHQ/sigma) `rules` folder at commit `7e5653f`, 1,762 of 1,817 rules of these six kinds can be imported. Where SigmaHQ publishes a sample event for a rule that imports, the rule matched it 365 times in 375. The 10 misses came from masked text or scripts over 8,000 characters. That shows the rules are read correctly, not how many attacks they catch or how often they are wrong. It has not been tried on a live machine.
+
+Importing a rule with the same Sigma `id` again replaces it, keeps its exceptions and switches it off. Each rule that is on costs time, so switch on the ones you need. SigmaHQ's rules are under the [Detection Rule License](https://github.com/SigmaHQ/Detection-Rule-License), which asks that the author is named where a rule matches. Each detection names them. None of their rules are included here.
 
 ### Long windows, cooldowns and chains
 

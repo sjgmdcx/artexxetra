@@ -85,6 +85,8 @@ func New(cfg Config) http.Handler {
 	mux.HandleFunc("GET /api/rules", cfg.rules)
 	mux.HandleFunc("POST /api/rules", cfg.saveRule)
 	mux.HandleFunc("POST /api/rules/test", cfg.tryRule)
+	mux.HandleFunc("POST /api/rules/sigma/test", cfg.trySigma)
+	mux.HandleFunc("POST /api/rules/sigma", cfg.importSigma)
 	mux.HandleFunc("POST /api/rules/{id}/restore", cfg.restoreRule)
 	mux.HandleFunc("GET /api/coverage", cfg.coverage)
 	mux.HandleFunc("POST /api/coverage", cfg.addResult)
