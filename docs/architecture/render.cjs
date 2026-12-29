@@ -119,7 +119,7 @@ const pages = {
         box("Our own health: 4", "A log that has stopped, a log that cannot be read, a failing rule, an altered record of actions. One failing rule does not stop the others.", "blue"),
       ), "blue") +
       arrow("detections") +
-      box("Alerts, linked into attacks", "One alert per source, worked as a case with status, owner, timeline and evidence export. A person can ask a model for an opinion, which sees only facts the code worked out and changes nothing. Alerts sharing an account, session, machine or address are linked.", "blue") +
+      box("Alerts, linked into attacks", "One alert per source, worked as a case with status, owner, timeline and evidence export. An investigation answers a playbook's questions and proposes responses for a person to approve. A person can ask a model for an opinion or a question, which changes nothing. Alerts sharing an account, session, machine or address are linked.", "blue") +
       box("Host evidence", "For an alert about a machine, its processes, sockets and named files, asked of osquery by <code>scripts/collect-evidence.sh</code>", "blue") +
       box("Alert delivery", "Each new alert, by webhook, chat, email or a file for a SIEM, with OCSF records and retries", "blue") +
       box("Automatic response", "Only for rules a person lets: dry run, ask, or block for a set time, within an hourly limit and after protections", "blue") +

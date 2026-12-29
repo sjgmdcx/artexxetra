@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { post } from "../api";
 import { useApi } from "../useApi";
+import { Investigation } from "./Investigation";
 
 type Entry = { at: string; by?: string; kind: string; detail?: string };
 
@@ -27,6 +28,8 @@ const said: Record<string, (detail: string) => string> = {
   reopened: () => "Reopened",
   exported: (d) => `Exported, ${d}`,
   triage: (d) => `AI opinion: ${d.split("\n")[0]}`,
+  investigation: (d) => `Investigated: ${d.split("\n")[0]}`,
+  question: (d) => d.split("\n").slice(0, 2).join(" "),
 };
 
 type Opinion = {
@@ -160,6 +163,7 @@ function Open({ id, status, owner, closed, onChange }: Props) {
           Add note
         </button>
       </form>
+      <Investigation id={id} onChange={reload} />
       <div className="row">
         <button className="button quiet" type="button" disabled={busy} onClick={ask}>
           Ask AI for an opinion
