@@ -276,7 +276,10 @@ func principalFrom(ctx context.Context) principal {
 func (cfg Config) authenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
-		p := principal{actor: "console, sign-in not set up", permissions: map[string]bool{}}
+		p := principal{actor: "nobody signed in", permissions: map[string]bool{}}
+		if cfg.Auth == nil {
+			p.actor = "console, sign-in not set up"
+		}
 		switch {
 		case cfg.Auth == nil:
 			// Without sign-in the service listens on this machine only, so the
