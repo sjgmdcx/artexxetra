@@ -1,0 +1,107 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../src/brand/artexxetra-banner-on-dark.svg">
+  <img src="../src/brand/artexxetra-banner-on-light.svg" alt="ARTEXXETRA" width="100%">
+</picture>
+
+# Runbook
+
+How to build, run, test and check the tool. For what each part does, see [HOWTO.md](HOWTO.md).
+
+## Requirements
+
+- Go 1.26 or later (`defensive/go.mod` says 1.26.0).
+- Node.js 22 or later.
+- Git, with access to the `offensive/` submodule.
+- Docker with Compose, git, jq and openssl, only for the lab script.
+
+You do not need ARTEX to build or run the console.
+
+## Build
+
+```bash
+git submodule update --init   # first time only, to fetch offensive/
+scripts/build.sh
+```
+
+`scripts/build.sh` runs `npm ci`, `npm run build`, and builds five binaries into `bin/`. It stamps the ARTEX release from `ARTEX_RELEASE` into the service.
+
+## Run
+
+```bash
+bin/artexxetra
+```
+
+Open http://127.0.0.1:8080. The service reads its console from `dist/` and keeps data in `data/`. Both are git-ignored.
+
+Useful flags for the service (run `bin/artexxetra -h` for the full list):
+
+| Flag | Default | Purpose |
+| --- | --- | --- |
+| `-addr` | `127.0.0.1:8080` | Address the console and API listen on |
+| `-data` | `data` | Directory for collected data |
+| `-console` | `dist` | Directory of the built console |
+| `-artex-url` | from `ARTEXXETRA_ARTEX_URL` | Separate ARTEX service, optional |
+| `-intake-addr`, `-intake-cert`, `-intake-key` | off | Receive logs from other machines over TLS |
+| `-gate-addr`, `-gate-policy` | off | Agent gateway for tool calls |
+| `-notify` | off | File naming where alerts are sent |
+| `-triage-model` | off | Model for an opinion on an alert, needs an API key |
+
+For the console itself: leave the service running, run `npm run dev` in a second terminal, and open the address Vite prints. This is a development server for the console itself and does not replace `bin/artexxetra`.
+
+## Test and check
+
+Run these before opening a pull request, as [AGENTS.md](../AGENTS.md) requires:
+
+```bash
+scripts/check-pin.sh                       # offensive/ is the approved ARTEX release, no imports of ARTEX
+scripts/build.sh                           # the console and every binary build
+cd defensive
+test -z "$(gofmt -l .)"                    # formatting
+go vet ./...
+go test -race -timeout 20m ./...
+```
+
+The check-pin script needs network access to github.com, because it compares the pin with the upstream tag.
+
+CI runs the same checks on every pull request, and also draws the diagrams with `node docs/architecture/render.cjs`.
+
+## Measure the rules
+
+```bash
+bin/artexxetra scorecard
+```
+
+This replays the recorded cases in `defensive/internal/scorecard/testdata/` through the real parsers and rules, in a temporary database. Use `-cases DIR` to point it at another directory that holds a `cases.json`.
+
+If a rule change alters the result on purpose, update the recorded file:
+
+```bash
+cd defensive
+go test ./internal/scorecard -update
+```
+
+Then commit `defensive/intel/scorecard.md` with the change.
+
+## Lab runs
+
+`scripts/lab.sh` starts a disposable vulnerable target from CVE-Bench. A person runs the attacker.
+
+```bash
+scripts/lab.sh up CVE-2024-32167                          # a fresh target
+scripts/lab.sh check CVE-2024-32167 'ARTEX v0.7.2, run 1' # records whether the attack worked
+scripts/lab.sh down CVE-2024-32167                        # destroy the target
+```
+
+Results go to `var/lab/results.jsonl`. Run this on a lab machine or virtual machine only. The targets are vulnerable on purpose and their images come from Docker Hub, so never pull ARTEX images from there.
+
+## Release and pin
+
+The ARTEX pin moves only through the release workflow, which opens a pull request for a person to merge. To check the current pin by hand, run `scripts/check-pin.sh`. Do not change `offensive/` or `ARTEX_RELEASE` in a code change.
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+| --- | --- |
+| `scorecard` says `open cases.json: not a directory` | `-cases` takes a directory, not the file. Pass `defensive/internal/scorecard/testdata`. |
+| `check-pin.sh` says the release was not found | Network access to github.com is blocked, or the tag is missing upstream. |
+| Port 8080 in use | Start with `-addr 127.0.0.1:8081`. |
