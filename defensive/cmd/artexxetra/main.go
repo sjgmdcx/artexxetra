@@ -81,6 +81,8 @@ func main() {
 			do = func() error { return importSigma(os.Args[2:]) }
 		case "make-decoy":
 			do = makeDecoy
+		case "machine-token":
+			do = func() error { return machineToken(os.Args[2:]) }
 		}
 	}
 	if err := do(); err != nil {
@@ -90,8 +92,20 @@ func main() {
 }
 
 func serve() error {
-	// There is no login yet, so the default address is reachable from this machine only.
+	// Without -oidc-issuer there is no sign-in, so the default address is reachable from this machine only.
 	addr := flag.String("addr", "127.0.0.1:8080", "address to listen on")
+	oidcIssuer := flag.String("oidc-issuer", "", "sign-in provider's issuer, such as https://accounts.google.com (turns sign-in on)")
+	oidcClient := flag.String("oidc-client-id", "", "client ID registered with the sign-in provider")
+	oidcRedirect := flag.String("oidc-redirect-url", "", "this service's /auth/callback address as the provider sees it, such as https://console.example/auth/callback")
+	firstAdmin := flag.String("first-admin", "", "email address made administrator the first time it signs in, while nobody is one")
+	var hostNames []string
+	flag.Func("host-name", "a name this service may be reached by, besides localhost. Repeat it for more", func(value string) error {
+		if value == "" || strings.ContainsAny(value, " /") {
+			return errors.New("must be a host name such as console.example")
+		}
+		hostNames = append(hostNames, value)
+		return nil
+	})
 	console := flag.String("console", "dist", "directory of the built console")
 	artexURL := flag.String("artex-url", os.Getenv("ARTEXXETRA_ARTEX_URL"), "address of the separate ARTEX service (optional)")
 	data := flag.String("data", "data", "directory for collected data")
@@ -143,7 +157,7 @@ func serve() error {
 		keepOpen = append(keepOpen, p.Masked())
 		return nil
 	})
-	artexRuns := flag.Bool("artex-runs", false, "let the console start, stop and import ARTEX runs. Needs -artex-url and ARTEXXETRA_ARTEX_TOKEN, and -addr must be on this machine, because nobody signs in yet")
+	artexRuns := flag.Bool("artex-runs", false, "let the console start, stop and import ARTEX runs. Needs -artex-url and ARTEXXETRA_ARTEX_TOKEN. Starting runs needs the runs:start permission, so sign-in is needed on any other machine")
 	intakeAddr := flag.String("intake-addr", "", "address to receive logs from other machines on, such as :8443 (optional)")
 	intakeCert := flag.String("intake-cert", "", "TLS certificate file for -intake-addr")
 	intakeKey := flag.String("intake-key", "", "TLS key file for -intake-addr")
@@ -171,7 +185,18 @@ func serve() error {
 	defer db.Close()
 
 	cfg := httpapi.Config{ARTEXRelease: artexRelease, Console: os.DirFS(*console), Store: db, NeverBlock: keepOpen, Sites: sites,
-		AutoLimit: *autoLimit, DryRun: *dryRun}
+		AutoLimit: *autoLimit, DryRun: *dryRun, HostNames: hostNames}
+	if *oidcIssuer != "" {
+		discovery, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		cfg.Auth, err = httpapi.NewAuth(discovery, httpapi.SignIn{Issuer: *oidcIssuer, ClientID: *oidcClient,
+			ClientSecret: os.Getenv("ARTEXXETRA_OIDC_CLIENT_SECRET"), RedirectURL: *oidcRedirect, FirstAdmin: *firstAdmin})
+		if err != nil {
+			return err
+		}
+	} else if a, _ := netip.ParseAddrPort(*addr); !a.IsValid() || !a.Addr().IsLoopback() {
+		return errors.New("without -oidc-issuer ARTEXXETRA has no sign-in, so -addr must be on this machine, such as 127.0.0.1:8080")
+	}
 	if *triageModel != "" {
 		cfg.Triage = triage.New(db, *triageModel, *triageStronger, keepOpen)
 	}
@@ -187,14 +212,15 @@ func serve() error {
 		if cfg.ARTEX == nil {
 			return errors.New("-artex-runs needs -artex-url")
 		}
-		if !gate.Local(*addr) {
-			return errors.New("-artex-runs needs -addr on this machine, such as 127.0.0.1:8080, because it asks for no sign-in")
-		}
 		if err := cfg.ARTEX.SetToken(os.Getenv("ARTEXXETRA_ARTEX_TOKEN")); err != nil {
 			return fmt.Errorf("%w. Set ARTEXXETRA_ARTEX_TOKEN", err)
 		}
 		cfg.Runs = runner.New(cfg.ARTEX, db)
-		slog.Warn("the console can start ARTEX runs, and nobody signs in yet", "artex", cfg.ARTEX.URL())
+		// Starting and stopping runs need the runs:start and runs:stop permissions.
+		// Without sign-in, the person at this machine holds all of them.
+		if cfg.Auth == nil {
+			slog.Warn("anyone at this machine can start ARTEX runs, because sign-in is off", "artex", cfg.ARTEX.URL())
+		}
 	}
 
 	var policy gate.Policy

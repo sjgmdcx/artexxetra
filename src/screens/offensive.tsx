@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { post } from "../api";
 import { Runs, type Run } from "../areas/Activity";
+import { useSession } from "../shell/session";
 import { useApi } from "../useApi";
 
 type Status = { offensive: { state: "not_configured" | "reachable" | "unreachable"; release: string; url?: string; runs: boolean } };
@@ -118,7 +119,7 @@ function StartRun({ onChange }: { onChange: () => void }) {
 }
 
 /** The runs this service started. Stop pauses one, and it is imported when ARTEX has paused it. */
-function RunList({ runs, failed, onChange }: { runs?: ArtexRun[]; failed: boolean; onChange: () => void }) {
+function RunList({ runs, failed, canStop, onChange }: { runs?: ArtexRun[]; failed: boolean; canStop: boolean; onChange: () => void }) {
   const [message, setMessage] = useState("");
   const stop = (task: string) => {
     setMessage("");
@@ -151,7 +152,7 @@ function RunList({ runs, failed, onChange }: { runs?: ArtexRun[]; failed: boolea
               <td>{runStates[r.state] ?? r.state}</td>
               <td>{new Date(r.limit).toLocaleTimeString()}</td>
               <td>
-                {r.state === "running" && r.task && (
+                {canStop && r.state === "running" && r.task && (
                   <button type="button" className="button quiet" onClick={() => stop(r.task)}>
                     Stop
                   </button>
@@ -169,6 +170,9 @@ function RunList({ runs, failed, onChange }: { runs?: ArtexRun[]; failed: boolea
 export function Tasks() {
   const { data: status } = useApi<Status>("/api/status");
   const enabled = status?.offensive.runs ?? false;
+  const { data: me } = useSession();
+  const canStart = me?.permissions.includes("runs:start") ?? false;
+  const canStop = me?.permissions.includes("runs:stop") ?? false;
   const { data: runs, failed, reload } = useApi<ArtexRun[]>("/api/artex/runs");
   return (
     <>
@@ -179,8 +183,8 @@ export function Tasks() {
           : "Runs can't be started from here. The service must be started with -artex-runs, which also needs ARTEX's address and access token."}
       </p>
       <Engine />
-      {enabled && <StartRun onChange={reload} />}
-      {enabled && <RunList runs={runs} failed={failed} onChange={reload} />}
+      {enabled && canStart && <StartRun onChange={reload} />}
+      {enabled && <RunList runs={runs} failed={failed} canStop={canStop} onChange={reload} />}
       <Runs />
     </>
   );

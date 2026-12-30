@@ -248,3 +248,10 @@ ul.panel { max-height: none; list-style: none; }
   .matched > div { grid-template-columns: 1fr; padding-block: 0.25rem; }
   .matched a { min-height: 2.75rem; padding: 0.25rem 0; }
 }
+
+/* Sign-in, waiting and access screens */
+.gate { max-width: 32rem; margin: 12vh auto; display: grid; gap: 1rem; justify-items: start; }
+.picks { border: 0; padding: 0; margin: 0.5rem 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
+.picks legend { font-weight: 600; margin-bottom: 0.25rem; }
+.pick { display: inline-flex; align-items: center; gap: 0.25rem; }
+.mono { font-family: var(--font-mono, monospace); font-size: 0.9em; }

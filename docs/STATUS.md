@@ -18,9 +18,17 @@
 - Work the `defensive-backlog` issues in title order, one per pull request, as [AGENTS.md](../AGENTS.md) describes.
 - A person runs the lab tests. Each one is tracked as a `lab-run` issue, parked with the `backlog` label.
 - The 73 parked issues (48 lab runs, 25 features) carry the `backlog` label. Closing them waits until the project board has been checked.
-- Sign-in and roles (issue 134) are not started.
+- Sign-in and roles (issue 134) are built and await review. Next: try Google sign-in on a real account, and the Sign-in settings screen.
 
 ## Changelog
+
+### 2026-12-30, sign-in and roles (issue 134)
+
+- Added OpenID Connect sign-in with PKCE, checked against a fake provider. Google works with its own issuer. Organisation providers are set the same way.
+- Added the Users, Roles, Groups and Policies sections, and Your account with role switching. A new person can do nothing until given a role.
+- Every API route now names its permission, and a test refuses a route without one.
+- Added machine tokens for firewall polling of the block list, the host-name list, and a refusal to listen beyond this machine without sign-in.
+- Not yet tried against a real Google account. Apple (147) and MFA with passkeys (148) are not in this build.
 
 ### 2026-12-30
 

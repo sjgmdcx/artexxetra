@@ -77,14 +77,14 @@ const set = (id: string, name: string, icon: IconName, what: string, issue?: num
   path: `/settings/${id}`, name, icon, state, what, issue,
 });
 
-export const account = set("account", "Your account", "ok", "Who you are signed in as, and the role you are using.", 134);
+export const account = set("account", "Your account", "ok", "Who you are signed in as, and the role you are using.", 134, "live");
 
 export const access: Screen[] = [
   account,
-  set("users", "Users", "user", "People appear here the first time they sign in, and are given groups and roles. No passwords are kept.", 134),
-  set("groups", "Groups", "users", "A group gives its roles to everyone in it.", 134),
-  set("roles", "Roles", "key", "A role is a set of policies. A person assumes one role at a time.", 134),
-  set("policies", "Policies", "doc", "A policy lists what is allowed. Anything not allowed is refused.", 134),
+  set("users", "Users", "user", "People appear here the first time they sign in, and are given groups and roles. No passwords are kept.", 134, "live"),
+  set("groups", "Groups", "users", "A group gives its roles to everyone in it.", 134, "live"),
+  set("roles", "Roles", "key", "A role is a set of policies. A person assumes one role at a time.", 134, "live"),
+  set("policies", "Policies", "doc", "A policy lists what is allowed. Anything not allowed is refused.", 134, "live"),
   set("sign-in", "Sign-in", "lock", "Google and your organisation's own sign-in, with a second factor. Apple later.", 134),
 ];
 
