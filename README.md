@@ -81,7 +81,9 @@ A GitHub Projects board collects every issue labelled `defensive-backlog`:
 | Threat actor gaps | `Threat actors:` | Threat research |
 | New reports | `Check threat reports:` | The report watch |
 
-Code agents work in title order, one issue per pull request, and take report checks as they arrive. A person reviews and merges, and does the lab tests, which are tracked as `Lab run:` issues outside the board. The rules are in [AGENTS.md](AGENTS.md).
+Issues labelled `backlog` are parked: they were moved off the issues list and stay on the board for later. Code agents never take them. Lab tests are tracked as `Lab run:` issues, which carry the `backlog` label and sit on the board with the parked items.
+
+Code agents work in title order, one issue per pull request, and take report checks as they arrive. A person reviews and merges, and does the lab tests. The rules are in [AGENTS.md](AGENTS.md).
 
 ## The console
 
