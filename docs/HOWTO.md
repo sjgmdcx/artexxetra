@@ -24,7 +24,7 @@ scripts/build.sh
 bin/artexxetra
 ```
 
-Open http://127.0.0.1:8080. Keep it on this address. There is no login yet. Full steps: [README, Run it](../README.md#run-it) and [RUNBOOK.md](RUNBOOK.md).
+Open http://127.0.0.1:8080. Without sign-in, keep it on this address. To sign people in, see [Sign in and roles](#sign-in-and-roles). Full steps: [README, Run it](../README.md#run-it) and [RUNBOOK.md](RUNBOOK.md).
 
 ## Collect logs
 
@@ -123,11 +123,30 @@ Status: **Built**. These are GitHub workflows, and they open issues and pull req
 
 Status: **Built**. The release check proposes a newer approved release as a pull request. A person must merge it. Details: [Upgrades](../README.md#upgrades).
 
+## Sign in and roles
+
+Status: **Built**, tested with a fake provider. Not yet tried against a real Google account. Setup: [README, Run it](../README.md#run-it).
+
+- Sign in with one OpenID Connect provider, set by `-oidc-issuer` and `-oidc-client-id`. Google works with its own issuer. An organisation or a fork points the same settings at its own provider.
+- The flow is the authorisation code with PKCE. The state, nonce and token are checked, and a token for another client, an expired token or a forged one is refused.
+- A person is added to the Users section the first time they sign in, with no roles. They see a waiting page and can do nothing until an administrator gives them a role.
+- `-first-admin` names the email address made administrator the first time it signs in, only while nobody is an administrator and only with a verified email.
+- Roles are named sets of policies. Groups give roles to their members. A person uses one role at a time, switched under Settings, Your account.
+- Policies are fixed in the service. Each one lists what it allows: viewer, analyst, responder, operator and administrator. Anything not allowed is refused. Users, Roles, Groups and Policies are in Settings.
+- Disabling a person, or removing a role, takes effect on their next request. The last enabled administrator cannot be removed or disabled.
+- Each action is recorded with the person's name, issuer, subject and role.
+- A firewall polls the block list with its own token, made with `artexxetra machine-token`. That token can read the block list and nothing else.
+- Without `-oidc-issuer` there is no sign-in, and the service must listen on this machine only, as before.
+
 ## Not built
+
 
 Do not rely on these yet.
 
-- Sign-in, roles and user accounts. The Settings screen shows this as not connected.
+- Sign in with Apple (issue 147), and multi-factor sign-in and passkeys (issue 148).
+- Organisation single sign-on by SAML. An organisation that offers only SAML would need a bridge.
+- Custom policies, and roles given from a provider's group claim. Policies are fixed and groups are set by hand.
+- The Sign-in settings screen. Provider settings are set with flags for now.
 - Starting ARTEX runs from the console.
 - The EXXE assistant. Its screen says it is not connected and changes nothing.
 - Defence agents that act on their own without a person's decision.
