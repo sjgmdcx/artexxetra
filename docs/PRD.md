@@ -27,7 +27,7 @@ In scope:
 Out of scope for now:
 
 - Running ARTEX from the console, or running any attack tool in the platform's own environment.
-- Sign-in, roles and an assistant. These are planned, and their status is in [HOWTO.md](HOWTO.md).
+- An assistant. It is planned, and its status is in [HOWTO.md](HOWTO.md). Sign-in and roles are built.
 - Deployment. Nothing is deployed yet.
 
 ## Requirements
@@ -37,7 +37,7 @@ Out of scope for now:
 3. A detection change must keep the scorecard result, or update the recorded result in the same change.
 4. No response runs without a person's decision, except where a person has allowed a rule to act.
 5. The console shows every screen's state honestly. A screen that is not connected shows no data and has no controls.
-6. The console listens on the local machine only until sign-in exists.
+6. The console listens on the local machine only unless sign-in is set up.
 
 ## Success measures
 
@@ -48,6 +48,6 @@ These are the measures the project reports today. They are small, and they are n
 
 ## Open questions
 
-- Sign-in model and roles (issue 134).
+- Sign-in model and roles (issue 134). Built: OpenID Connect sign-in, users, roles, groups and fixed policies.
 - How ARTEX runs are started and reported from the console.
 - Hosting and deployment target.

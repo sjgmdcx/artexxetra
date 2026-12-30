@@ -187,6 +187,8 @@ type Web struct {
 	// Trap says the request used a decoy our web firewall serves: "page" or
 	// "login".
 	Trap string `json:"trap,omitempty"`
+	// Elapsed is how long the server took to answer, in milliseconds. Zero when the log does not say.
+	Elapsed int64 `json:"elapsedMs,omitempty"`
 	// Malformed holds the request line when it was not valid HTTP. Method and Path are then empty.
 	Malformed string `json:"malformed,omitempty"`
 }

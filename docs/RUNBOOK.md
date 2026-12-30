@@ -37,7 +37,13 @@ Useful flags for the service (run `bin/artexxetra -h` for the full list):
 
 | Flag | Default | Purpose |
 | --- | --- | --- |
-| `-addr` | `127.0.0.1:8080` | Address the console and API listen on |
+| `-addr` | `127.0.0.1:8080` | Address the console and API listen on. Without `-oidc-issuer` it must be a local address |
+| `-oidc-issuer` | off | Sign-in provider, such as `https://accounts.google.com`. Turns sign-in on |
+| `-oidc-client-id` | off | Client ID registered with the provider |
+| `-oidc-redirect-url` | off | This service's `/auth/callback` address as the provider sees it |
+| `-first-admin` | off | Email address made administrator the first time it signs in |
+| `-host-name` | localhost only | A host name the service may be reached by. Repeat it for more |
+| `ARTEXXETRA_OIDC_CLIENT_SECRET` | unset | Client secret, if the provider uses one. Read from the environment, never a flag |
 | `-data` | `data` | Directory for collected data |
 | `-console` | `dist` | Directory of the built console |
 | `-artex-url` | from `ARTEXXETRA_ARTEX_URL` | Separate ARTEX service, optional |
@@ -104,4 +110,6 @@ The ARTEX pin moves only through the release workflow, which opens a pull reques
 | --- | --- |
 | `scorecard` says `open cases.json: not a directory` | `-cases` takes a directory, not the file. Pass `defensive/internal/scorecard/testdata`. |
 | `check-pin.sh` says the release was not found | Network access to github.com is blocked, or the tag is missing upstream. |
+| Sign-in says the provider cannot be reached | Check `-oidc-issuer` and that the service can reach it over HTTPS. |
+| Signed in but "Waiting for access" | An administrator must give the person a role on the Users page. |
 | Port 8080 in use | Start with `-addr 127.0.0.1:8081`. |

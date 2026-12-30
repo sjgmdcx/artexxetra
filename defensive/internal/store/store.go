@@ -427,6 +427,54 @@ var migrations = []string{
 		value TEXT NOT NULL,
 		PRIMARY KEY (kind, value)
 	) WITHOUT ROWID;`,
+
+	// Who may sign in is kept here, never a password. Each identity is its
+	// issuer and subject from the provider's token. Deleting a role or group
+	// removes what was given through it.
+	`CREATE TABLE identities (
+		id       INTEGER PRIMARY KEY AUTOINCREMENT,
+		issuer   TEXT NOT NULL,
+		subject  TEXT NOT NULL,
+		name     TEXT NOT NULL,
+		email    TEXT NOT NULL,
+		first    INTEGER NOT NULL,
+		last     INTEGER NOT NULL,
+		disabled INTEGER NOT NULL DEFAULT 0,
+		UNIQUE (issuer, subject)
+	);
+	CREATE TABLE roles (
+		name    TEXT PRIMARY KEY,
+		created INTEGER NOT NULL
+	) WITHOUT ROWID;
+	CREATE TABLE role_policies (
+		role   TEXT NOT NULL REFERENCES roles ON DELETE CASCADE,
+		policy TEXT NOT NULL,
+		PRIMARY KEY (role, policy)
+	) WITHOUT ROWID;
+	CREATE TABLE groups (
+		name    TEXT PRIMARY KEY,
+		created INTEGER NOT NULL
+	) WITHOUT ROWID;
+	CREATE TABLE group_roles (
+		group_name TEXT NOT NULL REFERENCES groups ON DELETE CASCADE,
+		role       TEXT NOT NULL REFERENCES roles ON DELETE CASCADE,
+		PRIMARY KEY (group_name, role)
+	) WITHOUT ROWID;
+	CREATE TABLE identity_roles (
+		identity INTEGER NOT NULL REFERENCES identities ON DELETE CASCADE,
+		role     TEXT NOT NULL REFERENCES roles ON DELETE CASCADE,
+		PRIMARY KEY (identity, role)
+	) WITHOUT ROWID;
+	CREATE TABLE identity_groups (
+		identity   INTEGER NOT NULL REFERENCES identities ON DELETE CASCADE,
+		group_name TEXT NOT NULL REFERENCES groups ON DELETE CASCADE,
+		PRIMARY KEY (identity, group_name)
+	) WITHOUT ROWID;
+	CREATE TABLE machine_tokens (
+		name    TEXT PRIMARY KEY,
+		hash    BLOB NOT NULL,
+		created INTEGER NOT NULL
+	) WITHOUT ROWID;`,
 }
 
 // Store is safe for use by several goroutines, and by several processes.
@@ -462,6 +510,10 @@ func Open(dir string) (*Store, error) {
 	}
 	s := &Store{db: db, key: key, arrived: make(chan struct{}, 1), grown: make(chan struct{}, 1)}
 	if err := s.migrate(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("open %s: %w", file, err)
+	}
+	if err := s.seed(); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("open %s: %w", file, err)
 	}

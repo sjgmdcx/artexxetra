@@ -49,6 +49,8 @@ type Record struct {
 	FirewallRules string `json:"firewallRules,omitempty"`
 	// Trap is which decoy of our web firewall the request used.
 	Trap string `json:"trap,omitempty"`
+	// Elapsed is how long the server took to answer a web request, in milliseconds.
+	Elapsed int64 `json:"elapsedMs,omitempty"`
 	// Flag is of a text an AI application recorded.
 	Flag string `json:"flag,omitempty"`
 	// Destination and Port are of a connection.
@@ -80,7 +82,7 @@ func (s *Store) Records(ctx context.Context, q Records) ([]Record, error) {
 		coalesce(details ->> 'reason', ''), coalesce(details ->> 'algorithm', ''), coalesce(details ->> 'keyId', ''),
 		coalesce(details ->> 'contentLength', ''), coalesce(details ->> 'transferEncoding', ''), coalesce(details ->> 'contentType', ''), coalesce(details ->> 'bodyShape', ''), coalesce(details ->> 'userAgent', ''), coalesce(details ->> 'rows', 0), coalesce(details ->> 'note', ''), coalesce(details ->> 'flag', ''),
 		coalesce(details ->> 'firewall', ''), coalesce(details ->> 'firewallRules', ''),
-		coalesce(details ->> 'trap', ''), `
+		coalesce(details ->> 'trap', ''), coalesce(details ->> 'elapsedMs', 0), `
 	if q.Exists {
 		query += `EXISTS (SELECT 1 FROM events other WHERE other.host = events.host AND other.path = events.path AND other.status BETWEEN 200 AND 299)`
 	} else {
@@ -149,7 +151,7 @@ func (s *Store) Records(ctx context.Context, q Records) ([]Record, error) {
 		var r Record
 		var at int64
 		var source []byte
-		if err := rows.Scan(&r.ID, &at, &r.Kind, &source, &r.Host, &r.User, &r.Method, &r.Path, &r.Status, &r.Referer, &r.Action, &r.Object, &r.Result, &r.Query, &r.Destination, &r.Port, &r.Reason, &r.Algorithm, &r.KeyID, &r.ContentLength, &r.TransferEncoding, &r.ContentType, &r.BodyShape, &r.UserAgent, &r.Rows, &r.Note, &r.Flag, &r.Firewall, &r.FirewallRules, &r.Trap, &r.Exists); err != nil {
+		if err := rows.Scan(&r.ID, &at, &r.Kind, &source, &r.Host, &r.User, &r.Method, &r.Path, &r.Status, &r.Referer, &r.Action, &r.Object, &r.Result, &r.Query, &r.Destination, &r.Port, &r.Reason, &r.Algorithm, &r.KeyID, &r.ContentLength, &r.TransferEncoding, &r.ContentType, &r.BodyShape, &r.UserAgent, &r.Rows, &r.Note, &r.Flag, &r.Firewall, &r.FirewallRules, &r.Trap, &r.Elapsed, &r.Exists); err != nil {
 			return nil, err
 		}
 		r.Time, r.Source = time.UnixMicro(at).UTC(), address(source)

@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import { Account, Groups, Policies, Roles, Users } from "../areas/Access";
 import { Alerts } from "../areas/Alerts";
 import { Attacks } from "../areas/Attacks";
 import { Blocks } from "../areas/Blocks";
@@ -42,6 +43,11 @@ const pages: Record<string, ComponentType> = {
   "/settings/rules/defensive": Rules,
   "/settings/notifications/defensive": Notifications,
   "/settings/logs/defensive": Trail,
+  "/settings/account": Account,
+  "/settings/users": Users,
+  "/settings/groups": Groups,
+  "/settings/roles": Roles,
+  "/settings/policies": Policies,
 };
 
 export function Page({ screen }: { screen: Screen }) {

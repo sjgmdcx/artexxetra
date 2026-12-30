@@ -16,11 +16,11 @@ A security platform in two areas. The offensive area is ARTEX, which shows what 
 
 As of 28 December 2026.
 
-**Built.** The Go service collects logs from the sources described below, runs 96 built-in rules and any Sigma rules you import over them, links alerts into attacks, sends them on, blocks when a person, or a rule a person has let, says so, and cuts off machines, accounts and identities when a person says so. A web firewall, host collector, enforcement agent and identity connector come with it.
+**Built.** The Go service collects logs from the sources described below, runs 98 built-in rules and any Sigma rules you import over them, links alerts into attacks, sends them on, blocks when a person, or a rule a person has let, says so, and cuts off machines, accounts and identities when a person says so. A web firewall, host collector, enforcement agent and identity connector come with it.
 
 **Not proven.** Nothing is deployed, and no part has been tested in a lab run with ARTEX or another attack tool. On the [detection scorecard](defensive/intel/scorecard.md), the rules catch 2 of 5 recorded ARTEX web cases and 2 of 2 recorded ARTEX Windows cases, and wrongly flag 0 of 7 made-up ordinary ones. That set is too small to give a detection rate. Each section below says how its part was tested.
 
-**Not built.** Sign-in and roles, starting ARTEX runs from the console, the EXXE assistant, defence agents that act on their own, and log import with team chat.
+**Not built.** Starting ARTEX runs from the console, the EXXE assistant, defence agents that act on their own, and log import with team chat.
 
 ## Attack lab
 
@@ -38,7 +38,7 @@ It needs Docker with Compose, git, jq and openssl, and downloads the target's im
 
 ## Architecture
 
-One Go service with a React console. The console listens on the local machine only, and other machines send logs to a separate address over TLS. It reads logs from web servers and applications, machines, firewalls, network sensors, honeypots, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL and AI applications, finds attacks, links alerts into attacks, collects evidence from a machine an alert is about and, when a person says so, blocks an address, cuts off a machine or account, or has an identity revoked. A rule a person has let can also block an address. Its blocks are applied by our enforcement agent, our firewall script or CrowdSec blockers. A separate web firewall can stand in front of an application and flag or refuse attacks. It matches logs against shared threat intelligence. It also replays ARTEX runs against what we saw, and looks for attack agents running on your own machines. ARTEX is a separate service: its code is linked at an approved release and never imported.
+One Go service with a React console. Without sign-in the console listens on the local machine only. With sign-in, people sign in through one OpenID Connect provider and are given roles in the Users section, and other machines send logs to a separate address over TLS. It reads logs from web servers and applications, machines, firewalls, network sensors, honeypots, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL and AI applications, finds attacks, links alerts into attacks, collects evidence from a machine an alert is about and, when a person says so, blocks an address, cuts off a machine or account, or has an identity revoked. A rule a person has let can also block an address. Its blocks are applied by our enforcement agent, our firewall script or CrowdSec blockers. A separate web firewall can stand in front of an application and flag or refuse attacks. It matches logs against shared threat intelligence. It also replays ARTEX runs against what we saw, and looks for attack agents running on your own machines. ARTEX is a separate service: its code is linked at an approved release and never imported.
 
 Each diagram says when it was drawn. Solid boxes are built and dashed ones are planned. Nothing is deployed yet. Their source is [docs/architecture/render.cjs](docs/architecture/render.cjs), and a [workflow](.github/workflows/diagrams.yml) redraws them when it changes.
 
@@ -47,7 +47,7 @@ Each diagram says when it was drawn. Solid boxes are built and dashed ones are p
 <details>
 <summary>Inside Defensive: from a log line to an alert, a response and a test</summary>
 
-<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 96 built-in rules. Alerts are linked into attacks and a person, or a rule let by one, can block or contain. Hunting, replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
+<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 98 built-in rules. Alerts are linked into attacks and a person, or a rule let by one, can block or contain. Hunting, replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
 
 </details>
 
@@ -87,7 +87,7 @@ Code agents work in title order, one issue per pull request, and take report che
 
 ## The console
 
-Two areas, **Offensive** and **Defensive**, have matching screens, and **Matched view** shows the pairs. **Settings** holds configuration and, later, users and roles. Every screen says how much of it works today: a screen marked not connected shows no data and has no controls. Sign-in, starting runs from the console, the EXXE assistant, and log import with team chat are not built yet.
+Two areas, **Offensive** and **Defensive**, have matching screens, and **Matched view** shows the pairs. **Settings** holds configuration, your account (where you switch roles), and the Users, Roles, Groups and Policies sections. Every screen says how much of it works today: a screen marked not connected shows no data and has no controls. Sign-in, starting runs from the console, the EXXE assistant, and log import with team chat are not built yet.
 
 These are screenshots of the console as built on 27 December 2026, in your GitHub theme. ARTEX was not connected. The alerts come from the [recorded ARTEX traffic](defensive/internal/scorecard/testdata/splunk/NOTICE.md) published by Splunk, loaded as the logs of a placeholder site, `demo.example`. It is not a live system.
 
@@ -148,7 +148,7 @@ scripts/build.sh
 bin/artexxetra
 ```
 
-Open http://127.0.0.1:8080. There is no login yet, so keep the service on this address.
+Open http://127.0.0.1:8080. Without sign-in the service must stay on this address. To sign people in, give it an OpenID Connect provider with `-oidc-issuer`, `-oidc-client-id` and `-oidc-redirect-url`, and name the first administrator with `-first-admin`. The client secret, if the provider uses one, is read from `ARTEXXETRA_OIDC_CLIENT_SECRET`. Serve it over HTTPS except on localhost, and list its host names with `-host-name`. A firewall that polls the block list needs its own token from `artexxetra machine-token`.
 
 To work on the console, leave `bin/artexxetra` running, run `npm run dev` in a second terminal and open the address it prints.
 
@@ -187,6 +187,8 @@ log_format artexxetra escape=json '{"time":"$time_iso8601","source":"$remote_add
 ```
 
 `$time_iso8601` has whole seconds. For milliseconds, which the race rule needs to be exact, build `time` with a `map` or `njs`, or use a proxy that writes them.
+
+Add `"elapsedMs"` with the time the server took to answer, in whole milliseconds, for the doubling-delay rule. NGINX's `$request_time` is in seconds with a decimal part, so it must be multiplied by 1000 and written as whole milliseconds, which takes a `map` or `njs`. Without `elapsedMs` that rule stays quiet.
 
 ## Collect application and sign-in logs
 
@@ -392,7 +394,7 @@ bin/artexxetra trail -seen 41:9f2c...    # and check that an entry noted earlier
 
 It shows alteration, it does not prevent it. Someone who holds both the database and the key can rewrite the whole record. Cutting entries off the end and resetting the database's count is only caught against a hash kept elsewhere. The service logs each entry's hash, so send its log to another machine. Keep a copy of `trail.key` with your backups.
 
-The console has no sign-in, so it cannot name the person. A machine using `apply-blocks.sh`, `apply-containment.sh` or a CrowdSec blocker does not report back, and blocks that run out by themselves add no entry: their length is in the entry that made them.
+The console records the signed-in person and their role. A machine using a token from `artexxetra machine-token` is recorded under its machine name. A machine using `apply-blocks.sh`, `apply-containment.sh` or a CrowdSec blocker does not report back, and blocks that run out by themselves add no entry: their length is in the entry that made them.
 
 ## Search the events
 
@@ -958,6 +960,12 @@ One address tries 3 different altered values on one parameter within an hour, or
 Only what is in a request's address is seen, so values sent in a form or JSON body are not, and nor is a value in a parameter named like a secret, which is masked. The patterns cover common shapes of SQL, script, file path, template and command injection, not all of them.
 
 **Quote checks on a parameter** fires when one address sends one parameter the same value with 2 different endings within 10 minutes, such as `7'` and `7''` or `shoes'` and `shoes"`, and one of them is a lone quote. Someone testing by hand, or typing a measurement such as `12''` into a search box, can set it off. Like injection probing it reads only the request's address.
+
+A number can also be checked with sums, which need no quote: the number sent on its own, then with a dash (`7-`), then with a dash and a zero (`7-0`). The database reads `7-0` as `7`, so the check is judged the same way. The rule needs the bare number to have been sent to the same parameter within the window, so a typed range such as `3-0` on its own does not count.
+
+**Batch of altered values** fires when one address sends 3 or more altered values to one parameter in a single request, split by commas or by repeating the parameter, and does it in 2 requests within 10 minutes (ATT&CK T1190). A value counts as altered when it ends in a quote, in a dash or in a dash and a zero, or when it has the shape of code. A list of names such as `O'Brien,D'Angelo` does not count, nor does a list of plain numbers. The alert lists the first values in the batch.
+
+**Doubling delays** fires when one parameter gets 3 answers in a row that each took at least 0.8 seconds, each at least 1.7 times as long as the one before, with an answer of 0.2 seconds or less between each pair (ATT&CK T1190). That is the shape of a time-based check that makes the database wait 1, 2 and 4 seconds. The rule needs the time each answer took. Only the JSON web log carries it, as `elapsedMs`; the combined format does not. All three thresholds are read from how ARTEX's check is written and have not been tuned on a lab run, so a slow report that doubles by chance could fire it.
 
 ### AI applications and MCP servers
 
