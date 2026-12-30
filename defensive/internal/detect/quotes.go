@@ -13,7 +13,8 @@ import (
 // stray quote, then with the quote balanced, or with a double quote instead
 // (ATT&CK T1190). None of those values looks like code, so injection probing
 // stays quiet. What gives the check away is the same value coming back with
-// different endings.
+// different endings. A number can be checked with sums instead of quotes: the
+// number, then the number with a dash, then with a dash and a zero.
 //
 // The endings come from reading ARTEX's check. The limit has not been tuned on a
 // lab run.
@@ -54,6 +55,38 @@ func quotedValues(e store.Record) []quoted {
 	return found
 }
 
+func isNumber(s string) bool {
+	if s == "" {
+		return false
+	}
+	for _, c := range s {
+		if c < '0' || c > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+// bareSent reports whether the value with no ending was sent to the parameter
+// in the stretch, which is how a sum check starts.
+func bareSent(events []store.Record, from, to time.Time, at, base string) bool {
+	for _, e := range events {
+		if e.Time.Before(from) || e.Time.After(to) {
+			continue
+		}
+		for _, param := range strings.Split(e.Query, "&") {
+			name, raw, ok := strings.Cut(param, "=")
+			if !ok || e.Path+" "+name != at {
+				continue
+			}
+			if value, err := url.QueryUnescape(raw); err == nil && value == base {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func quoteEpisodes(r Rule, events []store.Record) ([]episode, int) {
 	type target struct{ at, base string }
 	var targets []target
@@ -82,19 +115,23 @@ func quoteEpisodes(r Rule, events []store.Record) ([]episode, int) {
 		peak = max(peak, most)
 		for _, ep := range found {
 			// Without a lone quote it is more likely a date or a range being typed.
+			// A number is also judged by its sums: the number sent first, then the
+			// same number with a dash, then with a dash and a zero (7, 7-, 7-0).
+			// The database reads 7-0 as 7, so a page that answers both the same
+			// way has been tested.
 			var sent []string
+			endingSeen := map[string]bool{}
 			for _, e := range ep.events {
 				for _, key := range endings(e) {
+					endingSeen[key.(string)] = true
 					if text := t.at + " = " + t.base + key.(string); !slices.Contains(sent, text) {
 						sent = append(sent, text)
 					}
 				}
 			}
-			lone := slices.ContainsFunc(sent, func(s string) bool {
-				ending := strings.TrimPrefix(s, t.at+" = "+t.base)
-				return ending == "'" || ending == `"`
-			})
-			if !lone {
+			lone := endingSeen["'"] || endingSeen[`"`]
+			sum := isNumber(t.base) && endingSeen["-"] && endingSeen["-0"] && bareSent(events, ep.first.Add(-time.Duration(r.Window)*time.Second), ep.last, t.at, t.base)
+			if !lone && !sum {
 				continue
 			}
 			ep.examples = sent[:min(len(sent), maxSamples)]
@@ -123,6 +160,10 @@ func init() {
 	practices[quoteProbing] = func(p *practiceSet) {
 		for i, q := range []string{"id=7", "id=7%27", "id=7%27%27", "id=7%22"} {
 			p.web(true, time.Duration(i)*2*time.Second, "203.0.113.52", "GET", "/product", q, 500)
+		}
+		// Sums: the number, then with a dash, then with a dash and a zero.
+		for i, q := range []string{"id=7", "id=7-", "id=7-0"} {
+			p.web(true, time.Duration(i)*3*time.Second, "203.0.113.53", "GET", "/product", q, 500)
 		}
 		for v, q := range []string{"size=12%27", "name=O%27", "from=2026-12-", "from=2026-12-0", "q=the+80%27s", "height=5%27+10%22"} {
 			p.web(false, time.Duration(v)*time.Minute, "198.51.100.3", "GET", "/search", q, 200)

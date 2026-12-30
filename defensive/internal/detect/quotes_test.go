@@ -12,6 +12,7 @@ func TestQuoteChecksAreDetected(t *testing.T) {
 	tests := map[string][]string{
 		"text, nothing found":     {"shoes", "shoes'", `shoes"`},
 		"number, nothing found":   {"7", "7'", "7-", `7"`},
+		"sums, no lone quote":     {"7", "7-", "7-0"},
 		"stops when confirmed":    {"7", "7'", "7''", "7'", "7''"},
 		"repaired by joining":     {"shoes", "shoes'", "shoes'||'"},
 		"repaired by adding":      {"shoes", "shoes'", "shoes'+'"},
