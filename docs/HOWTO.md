@@ -97,6 +97,12 @@ Status: **Built**.
 - Gate your own agents' tool calls: [Gate your own agents' tool calls](../README.md#gate-your-own-agents-tool-calls).
 - Collect evidence from a machine an alert is about: [Collect evidence from a machine](../README.md#collect-evidence-from-a-machine).
 
+## Start ARTEX runs from the console
+
+Status: **Built, not proven live**. The code is tested against a stand-in ARTEX, and no run has yet been started from a live lab. It is off unless the service starts with `-artex-runs`.
+
+The Tasks page starts a run with a name, a goal, targets and a time limit, and stops a run. Details and limits: [ARTEX, Import a run](../README.md#import-a-run), which describes the console run too.
+
 ## Replay ARTEX runs
 
 Status: **Built, not proven live**. The import and replay code is tested, but no ARTEX run has yet been imported from a live lab.
@@ -147,7 +153,9 @@ Do not rely on these yet.
 - Organisation single sign-on by SAML. An organisation that offers only SAML would need a bridge.
 - Custom policies, and roles given from a provider's group claim. Policies are fixed and groups are set by hand.
 - The Sign-in settings screen. Provider settings are set with flags for now.
-- Starting ARTEX runs from the console.
+- Approving ARTEX targets in the console. Approval requests are answered in ARTEX.
+- A live view of a run while it goes. Runs appear once they stop, or when a person imports them.
+- Keeping runs across a restart of the service.
 - The EXXE assistant. Its screen says it is not connected and changes nothing.
 - Defence agents that act on their own without a person's decision.
 - Importing logs from a team chat.

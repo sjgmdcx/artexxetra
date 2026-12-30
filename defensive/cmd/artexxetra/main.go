@@ -34,6 +34,7 @@ import (
 	"github.com/sjgmdcx/artexxetra/defensive/internal/netlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/notify"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/respond"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/runner"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/sensorlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/sshlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/store"
@@ -156,6 +157,7 @@ func serve() error {
 		keepOpen = append(keepOpen, p.Masked())
 		return nil
 	})
+	artexRuns := flag.Bool("artex-runs", false, "let the console start, stop and import ARTEX runs. Needs -artex-url and ARTEXXETRA_ARTEX_TOKEN. Starting runs needs the runs:start permission, so sign-in is needed on any other machine")
 	intakeAddr := flag.String("intake-addr", "", "address to receive logs from other machines on, such as :8443 (optional)")
 	intakeCert := flag.String("intake-cert", "", "TLS certificate file for -intake-addr")
 	intakeKey := flag.String("intake-key", "", "TLS key file for -intake-addr")
@@ -205,6 +207,21 @@ func serve() error {
 		}
 		cfg.ARTEX = client
 	}
+	if *artexRuns {
+		// The access token is read only here. Without this flag the service never holds it.
+		if cfg.ARTEX == nil {
+			return errors.New("-artex-runs needs -artex-url")
+		}
+		if err := cfg.ARTEX.SetToken(os.Getenv("ARTEXXETRA_ARTEX_TOKEN")); err != nil {
+			return fmt.Errorf("%w. Set ARTEXXETRA_ARTEX_TOKEN", err)
+		}
+		cfg.Runs = runner.New(cfg.ARTEX, db)
+		// Starting and stopping runs need the runs:start and runs:stop permissions.
+		// Without sign-in, the person at this machine holds all of them.
+		if cfg.Auth == nil {
+			slog.Warn("anyone at this machine can start ARTEX runs, because sign-in is off", "artex", cfg.ARTEX.URL())
+		}
+	}
 
 	var policy gate.Policy
 	if *gateAddr != "" {
@@ -250,6 +267,9 @@ func serve() error {
 		background.Go(func() { follow(ctx, db, feed) })
 	}
 	background.Go(func() { prune(ctx, db, *keep) })
+	if cfg.Runs != nil {
+		background.Go(func() { cfg.Runs.Watch(ctx) })
+	}
 	// Also without a file, to forget channels that have been removed.
 	background.Go(func() {
 		if err := notify.Run(ctx, db, tell); err != nil && ctx.Err() == nil {

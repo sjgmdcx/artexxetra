@@ -15,6 +15,7 @@ import (
 
 	"github.com/sjgmdcx/artexxetra/defensive/internal/access"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/artex"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/runner"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/store"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/triage"
 )
@@ -25,13 +26,14 @@ type Config struct {
 	ARTEXRelease string
 	Console      fs.FS
 	Store        *store.Store
-	NeverBlock   []netip.Prefix // added to the addresses that are never blocked
-	Sites        Sites          // the sites each machine serves
-	AutoLimit    int            // blocks an hour made without a person, or 0 for the default
-	DryRun       time.Duration  // how long a rule is tried before it may block by itself
-	Triage       *triage.Triage // asks a model about alerts, or nil when not set up
-	Auth         *Auth          // signs people in, or nil for the console on this machine alone
-	HostNames    []string       // web addresses besides the local names that may reach the service
+	NeverBlock   []netip.Prefix  // added to the addresses that are never blocked
+	Sites        Sites           // the sites each machine serves
+	AutoLimit    int             // blocks an hour made without a person, or 0 for the default
+	DryRun       time.Duration   // how long a rule is tried before it may block by itself
+	Triage       *triage.Triage  // asks a model about alerts, or nil when not set up
+	Auth         *Auth           // signs people in, or nil for the console on this machine alone
+	HostNames    []string        // web addresses besides the local names that may reach the service
+	Runs         *runner.Manager // starts ARTEX tasks from the console, or nil when that is off
 }
 
 // Sites are the sites each machine serves. A machine with none listed serves the
@@ -59,6 +61,7 @@ type offensiveStatus struct {
 	State   string `json:"state"` // not_configured, reachable or unreachable
 	Release string `json:"release"`
 	URL     string `json:"url,omitempty"`
+	Runs    bool   `json:"runs"` // runs can be started from the console
 }
 
 type status struct {
@@ -101,6 +104,9 @@ func routeTable(cfg Config) []route {
 		{"GET /api/events", access.EventsRead, cfg.events},
 		{"GET /api/logs", access.EventsRead, cfg.logs},
 		{"GET /api/runs", access.RunsRead, cfg.runs},
+		{"GET /api/artex/runs", access.RunsRead, cfg.artexRuns},
+		{"POST /api/artex/runs", access.RunsStart, cfg.startArtexRun},
+		{"POST /api/artex/runs/{id}/stop", access.RunsStop, cfg.stopArtexRun},
 		{"GET /api/runs/{id}/replay", access.RunsRead, cfg.replay},
 		{"GET /api/fixes", access.CoverageRead, cfg.fixes},
 		{"POST /api/hunt", access.HuntRun, cfg.runHunt},
@@ -192,7 +198,7 @@ func hostOnly(hostport string) string {
 }
 
 func (cfg Config) status(w http.ResponseWriter, r *http.Request) {
-	out := status{Offensive: offensiveStatus{State: "not_configured", Release: cfg.ARTEXRelease}}
+	out := status{Offensive: offensiveStatus{State: "not_configured", Release: cfg.ARTEXRelease, Runs: cfg.Runs != nil}}
 	if cfg.ARTEX != nil {
 		out.Offensive.URL = cfg.ARTEX.URL()
 		out.Offensive.State = "reachable"

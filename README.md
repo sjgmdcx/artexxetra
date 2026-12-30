@@ -20,7 +20,7 @@ As of 28 December 2026.
 
 **Not proven.** Nothing is deployed, and no part has been tested in a lab run with ARTEX or another attack tool. On the [detection scorecard](defensive/intel/scorecard.md), the rules catch 2 of 5 recorded ARTEX web cases and 2 of 2 recorded ARTEX Windows cases, and wrongly flag 0 of 7 made-up ordinary ones. That set is too small to give a detection rate. Each section below says how its part was tested.
 
-**Not built.** Starting ARTEX runs from the console, the EXXE assistant, defence agents that act on their own, and log import with team chat.
+**Not built.** Approving ARTEX targets in the console, the EXXE assistant, defence agents that act on their own, and log import with team chat. Starting ARTEX runs from the console is built behind `-artex-runs` and the `runs:start` permission, but no run has been proven in a lab.
 
 ## Attack lab
 
@@ -87,7 +87,7 @@ Code agents work in title order, one issue per pull request, and take report che
 
 ## The console
 
-Two areas, **Offensive** and **Defensive**, have matching screens, and **Matched view** shows the pairs. **Settings** holds configuration, your account (where you switch roles), and the Users, Roles, Groups and Policies sections. Every screen says how much of it works today: a screen marked not connected shows no data and has no controls. Sign-in, starting runs from the console, the EXXE assistant, and log import with team chat are not built yet.
+Two areas, **Offensive** and **Defensive**, have matching screens, and **Matched view** shows the pairs. **Settings** holds configuration, your account (where you switch roles), and the Users, Roles, Groups and Policies sections. Every screen says how much of it works today: a screen marked not connected shows no data and has no controls. Sign-in is built. Approving ARTEX targets in the console, the EXXE assistant, and log import with team chat are not built yet. Starting a run from the Tasks page is built behind `-artex-runs`.
 
 These are screenshots of the console as built on 27 December 2026, in your GitHub theme. ARTEX was not connected. The alerts come from the [recorded ARTEX traffic](defensive/internal/scorecard/testdata/splunk/NOTICE.md) published by Splunk, loaded as the logs of a placeholder site, `demo.example`. It is not a live system.
 
@@ -1276,6 +1276,8 @@ bin/artexxetra import-run 12
 ```
 
 `12` is the ARTEX task number. Importing it again replaces the earlier copy.
+
+**Start a run from the console** (built, not proven in a lab). Start the service with `-artex-runs`, with `-artex-url` and `ARTEXXETRA_ARTEX_TOKEN` set. Sign-in with `-oidc-issuer` is needed to give anyone a permission other than the person at the machine. The Tasks page then starts an ARTEX task from a name, a goal, a list of targets and a time limit, and lists the runs this service started. Each run is created with Turbo off and the target gate on. Each target you list is added as approved scope. Anything else that ARTEX asks about waits for approval in ARTEX, because approvals are not in the console yet. One run may go at a time. Stop pauses a run, and the service imports each run when ARTEX reports it finished or paused. A target can reach ARTEX a moment after the task starts, so the gate has to hold it until the scope arrives. The runs are kept in memory, so a restart forgets a run that was still going. Import that task with `import-run`. Starting and stopping need the `runs:start` and `runs:stop` permissions, held by the operator policy, and the responder policy holds `runs:stop`. Without sign-in, whoever can reach the service holds every permission, and the service listens on this machine only.
 
 - Headers and bodies are never fetched. Passwords, tokens and cookies in addresses, commands and findings are masked before they are stored. Masking goes by names and known shapes, so it can miss a secret that looks like an ordinary word.
 - ARTEX links requests to a task only for sandboxed workers with traffic capture on. The import warns you when it finds none.
