@@ -20,7 +20,7 @@ As of 28 December 2026.
 
 **Not proven.** Nothing is deployed, and no part has been tested in a lab run with ARTEX or another attack tool. On the [detection scorecard](defensive/intel/scorecard.md), the rules catch 2 of 5 recorded ARTEX web cases and 2 of 2 recorded ARTEX Windows cases, and wrongly flag 0 of 7 made-up ordinary ones. That set is too small to give a detection rate. Each section below says how its part was tested.
 
-**Not built.** Sign-in and roles, starting ARTEX runs from the console, the EXXE assistant, defence agents that act on their own, and log import with team chat.
+**Not built.** Starting ARTEX runs from the console, the EXXE assistant, defence agents that act on their own, and log import with team chat.
 
 ## Attack lab
 
@@ -38,7 +38,7 @@ It needs Docker with Compose, git, jq and openssl, and downloads the target's im
 
 ## Architecture
 
-One Go service with a React console. The console listens on the local machine only, and other machines send logs to a separate address over TLS. It reads logs from web servers and applications, machines, firewalls, network sensors, honeypots, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL and AI applications, finds attacks, links alerts into attacks, collects evidence from a machine an alert is about and, when a person says so, blocks an address, cuts off a machine or account, or has an identity revoked. A rule a person has let can also block an address. Its blocks are applied by our enforcement agent, our firewall script or CrowdSec blockers. A separate web firewall can stand in front of an application and flag or refuse attacks. It matches logs against shared threat intelligence. It also replays ARTEX runs against what we saw, and looks for attack agents running on your own machines. ARTEX is a separate service: its code is linked at an approved release and never imported.
+One Go service with a React console. Without sign-in the console listens on the local machine only. With sign-in, people sign in through one OpenID Connect provider and are given roles in the Users section, and other machines send logs to a separate address over TLS. It reads logs from web servers and applications, machines, firewalls, network sensors, honeypots, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL and AI applications, finds attacks, links alerts into attacks, collects evidence from a machine an alert is about and, when a person says so, blocks an address, cuts off a machine or account, or has an identity revoked. A rule a person has let can also block an address. Its blocks are applied by our enforcement agent, our firewall script or CrowdSec blockers. A separate web firewall can stand in front of an application and flag or refuse attacks. It matches logs against shared threat intelligence. It also replays ARTEX runs against what we saw, and looks for attack agents running on your own machines. ARTEX is a separate service: its code is linked at an approved release and never imported.
 
 Each diagram says when it was drawn. Solid boxes are built and dashed ones are planned. Nothing is deployed yet. Their source is [docs/architecture/render.cjs](docs/architecture/render.cjs), and a [workflow](.github/workflows/diagrams.yml) redraws them when it changes.
 
@@ -87,7 +87,7 @@ Code agents work in title order, one issue per pull request, and take report che
 
 ## The console
 
-Two areas, **Offensive** and **Defensive**, have matching screens, and **Matched view** shows the pairs. **Settings** holds configuration and, later, users and roles. Every screen says how much of it works today: a screen marked not connected shows no data and has no controls. Sign-in, starting runs from the console, the EXXE assistant, and log import with team chat are not built yet.
+Two areas, **Offensive** and **Defensive**, have matching screens, and **Matched view** shows the pairs. **Settings** holds configuration, your account (where you switch roles), and the Users, Roles, Groups and Policies sections. Every screen says how much of it works today: a screen marked not connected shows no data and has no controls. Sign-in, starting runs from the console, the EXXE assistant, and log import with team chat are not built yet.
 
 These are screenshots of the console as built on 27 December 2026, in your GitHub theme. ARTEX was not connected. The alerts come from the [recorded ARTEX traffic](defensive/internal/scorecard/testdata/splunk/NOTICE.md) published by Splunk, loaded as the logs of a placeholder site, `demo.example`. It is not a live system.
 
@@ -148,7 +148,7 @@ scripts/build.sh
 bin/artexxetra
 ```
 
-Open http://127.0.0.1:8080. There is no login yet, so keep the service on this address.
+Open http://127.0.0.1:8080. Without sign-in the service must stay on this address. To sign people in, give it an OpenID Connect provider with `-oidc-issuer`, `-oidc-client-id` and `-oidc-redirect-url`, and name the first administrator with `-first-admin`. The client secret, if the provider uses one, is read from `ARTEXXETRA_OIDC_CLIENT_SECRET`. Serve it over HTTPS except on localhost, and list its host names with `-host-name`. A firewall that polls the block list needs its own token from `artexxetra machine-token`.
 
 To work on the console, leave `bin/artexxetra` running, run `npm run dev` in a second terminal and open the address it prints.
 
@@ -392,7 +392,7 @@ bin/artexxetra trail -seen 41:9f2c...    # and check that an entry noted earlier
 
 It shows alteration, it does not prevent it. Someone who holds both the database and the key can rewrite the whole record. Cutting entries off the end and resetting the database's count is only caught against a hash kept elsewhere. The service logs each entry's hash, so send its log to another machine. Keep a copy of `trail.key` with your backups.
 
-The console has no sign-in, so it cannot name the person. A machine using `apply-blocks.sh`, `apply-containment.sh` or a CrowdSec blocker does not report back, and blocks that run out by themselves add no entry: their length is in the entry that made them.
+The console records the signed-in person and their role. A machine using a token from `artexxetra machine-token` is recorded under its machine name. A machine using `apply-blocks.sh`, `apply-containment.sh` or a CrowdSec blocker does not report back, and blocks that run out by themselves add no entry: their length is in the entry that made them.
 
 ## Search the events
 

@@ -70,13 +70,14 @@ const pages = {
   "1-overview": [
     "Overview",
     `ARTEXXETRA as of ${asOf}. Built is not yet proven: no lab run with an attack tool.`,
-    box("A person, in a browser", "Same machine only. There is no login.") +
+    box("A person, in a browser", "Same machine only, or signed in through OpenID Connect.") +
       arrow("HTTP on <code>127.0.0.1:8080</code>", "both") +
       zone("DEFENSIVE: one Go service", stack(
         box("React console", "Offensive, Defensive and Settings. Screens say what is connected.", "blue"),
         box("Collect, detect, alert, respond", "<code>defensive/</code>", "blue"),
         box("SQLite database", "In <code>data/</code>. Events kept 30 days.", "blue"),
-        box("Sign-in and roles, EXXE, log import and team chat", "", "plan"),
+        box("Sign-in, users and roles", "OpenID Connect. Roles and groups in the database. Machine tokens for firewalls.", "blue"),
+        box("EXXE, log import and team chat", "", "plan"),
       ), "blue") +
       row(arrow("logs in, blocks out", "both"), arrow("reads runs and retests", "up")) +
       row(

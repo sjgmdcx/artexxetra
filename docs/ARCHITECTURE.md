@@ -50,7 +50,7 @@ The lab script (`scripts/lab.sh`) runs a disposable vulnerable target from CVE-B
 
 ## Network and access
 
-- The console and API listen on `127.0.0.1:8080` by default. There is no login yet.
+- The console and API listen on `127.0.0.1:8080` by default. Without `-oidc-issuer` there is no sign-in, so they stay on this machine. With it, people sign in with OpenID Connect and hold roles from the database.
 - Log intake from other machines is off unless `-intake-addr` is given, and it uses TLS with a certificate and key the operator supplies.
 - The agent gate (`-gate-addr`) is off unless set.
 
@@ -76,4 +76,4 @@ None of them runs ARTEX.
 
 ## Known gaps
 
-Nothing is deployed. Sign-in, roles and the assistant are not built. The rules have not been proven on a live ARTEX run. See [HOWTO.md](HOWTO.md) for the full list of what is not built.
+Nothing is deployed. The EXXE assistant is not built. Sign-in and roles are built and tested with a fake provider only. The rules have not been proven on a live ARTEX run. See [HOWTO.md](HOWTO.md) for the full list of what is not built.
