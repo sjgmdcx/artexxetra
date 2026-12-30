@@ -83,7 +83,7 @@ const pages = {
         box("Protected systems", "Web and app servers, Linux machines, firewalls, network sensors, honeypots, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL, AI apps and MCP servers"),
         zone("OFFENSIVE", stack(
           box("ARTEX v0.7.2", "Separate service with its own database and AI key", "red"),
-          box("Our own ARTEX screens", "Status and imported runs. The rest say not connected.", "red"),
+          box("Our own ARTEX screens", "Status, runs started here (with -artex-runs) and imported runs. The rest say not connected.", "red"),
         ), "red"),
       ) +
       row(arrow("attack", "up"), arrow("tests, in a lab", "down", true)) +

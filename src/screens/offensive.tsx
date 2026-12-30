@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
+import { post } from "../api";
 import { Runs, type Run } from "../areas/Activity";
 import { useApi } from "../useApi";
 
-type Status = { offensive: { state: "not_configured" | "reachable" | "unreachable"; release: string; url?: string } };
+type Status = { offensive: { state: "not_configured" | "reachable" | "unreachable"; release: string; url?: string; runs: boolean } };
 
 const messages: Record<Status["offensive"]["state"], string> = {
   not_configured: "Not connected. Start ARTEX separately, then set its address.",
@@ -50,14 +51,136 @@ export function Dashboard() {
   );
 }
 
+type ArtexRun = { task: string; name: string; targets: string[]; started: string; limit: string; state: string; message: string };
+
+const runStates: Record<string, string> = {
+  starting: "Starting",
+  running: "Running",
+  stopping: "Stopping",
+  imported: "Imported",
+  failed: "Needs attention",
+};
+
+/** Starts an ARTEX task. ARTEX is told to act on the listed targets only, and to ask before anything else. */
+function StartRun({ onChange }: { onChange: () => void }) {
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const targets = String(form.get("targets") ?? "")
+      .split(/[\s,]+/)
+      .map((t) => t.trim())
+      .filter(Boolean);
+    setBusy(true);
+    setMessage("");
+    post("/api/artex/runs", {
+      name: form.get("name"),
+      goal: form.get("goal"),
+      targets,
+      minutes: Number(form.get("minutes")),
+    })
+      .then(() => {
+        setMessage("Started. It appears in the list below.");
+        event.currentTarget.reset();
+        onChange();
+      })
+      .catch((error: Error) => setMessage(error.message))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <section className="panel">
+      <h2>Start a run</h2>
+      <form onSubmit={submit}>
+        <label className="field">
+          Name
+          <input name="name" maxLength={120} placeholder="Lab shop, Tuesday check" />
+        </label>
+        <label className="field">
+          What the run should do
+          <textarea name="goal" rows={3} minLength={10} maxLength={4000} required placeholder="Check the login page of the lab shop for weak passwords." />
+        </label>
+        <label className="field">
+          Targets, one per line or separated by spaces
+          <textarea name="targets" rows={3} required placeholder={"10.20.0.15\nshop.lab.example"} />
+        </label>
+        <label className="field">
+          Time limit, in minutes
+          <input name="minutes" type="number" min={1} max={240} defaultValue={60} required />
+        </label>
+        <button className="button" type="submit" disabled={busy}>
+          Start run
+        </button>
+      </form>
+      <p role="status">{message}</p>
+    </section>
+  );
+}
+
+/** The runs this service started. Stop pauses one, and it is imported when ARTEX has paused it. */
+function RunList({ runs, failed, onChange }: { runs?: ArtexRun[]; failed: boolean; onChange: () => void }) {
+  const [message, setMessage] = useState("");
+  const stop = (task: string) => {
+    setMessage("");
+    post(`/api/artex/runs/${task}/stop`, {})
+      .then(() => onChange())
+      .catch((error: Error) => setMessage(error.message));
+  };
+  if (failed) return <p>{silent}</p>;
+  if (!runs || runs.length === 0) return <p className="muted">No runs started from here yet.</p>;
+  return (
+    <div className="panel table" tabIndex={0} role="region" aria-label="Runs started from here">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Run</th>
+            <th scope="col">Targets</th>
+            <th scope="col">State</th>
+            <th scope="col">Limit</th>
+            <th scope="col" />
+          </tr>
+        </thead>
+        <tbody>
+          {runs.map((r) => (
+            <tr key={r.task || r.started}>
+              <td className="long">
+                {r.name} {r.task && <span className="mono">#{r.task}</span>}
+                {r.message && <span className="muted"> {r.message}</span>}
+              </td>
+              <td className="long mono">{r.targets.join(", ")}</td>
+              <td>{runStates[r.state] ?? r.state}</td>
+              <td>{new Date(r.limit).toLocaleTimeString()}</td>
+              <td>
+                {r.state === "running" && r.task && (
+                  <button type="button" className="button quiet" onClick={() => stop(r.task)}>
+                    Stop
+                  </button>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p role="status">{message}</p>
+    </div>
+  );
+}
+
 export function Tasks() {
+  const { data: status } = useApi<Status>("/api/status");
+  const enabled = status?.offensive.runs ?? false;
+  const { data: runs, failed, reload } = useApi<ArtexRun[]>("/api/artex/runs");
   return (
     <>
       <h1>Tasks</h1>
       <p className="muted">
-        Runs can't be started from here yet (issue 135). Start one in ARTEX, then run <code>artexxetra import-run</code>.
+        {enabled
+          ? "Each run starts with Turbo off and the target gate on, so ARTEX acts only on the targets named here. Approval requests are answered in ARTEX for now."
+          : "Runs can't be started from here. The service must be started with -artex-runs, which also needs ARTEX's address and access token."}
       </p>
       <Engine />
+      {enabled && <StartRun onChange={reload} />}
+      {enabled && <RunList runs={runs} failed={failed} onChange={reload} />}
       <Runs />
     </>
   );

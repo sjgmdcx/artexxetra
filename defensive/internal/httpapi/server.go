@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/sjgmdcx/artexxetra/defensive/internal/artex"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/runner"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/store"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/triage"
 )
@@ -24,11 +25,12 @@ type Config struct {
 	ARTEXRelease string
 	Console      fs.FS
 	Store        *store.Store
-	NeverBlock   []netip.Prefix // added to the addresses that are never blocked
-	Sites        Sites          // the sites each machine serves
-	AutoLimit    int            // blocks an hour made without a person, or 0 for the default
-	DryRun       time.Duration  // how long a rule is tried before it may block by itself
-	Triage       *triage.Triage // asks a model about alerts, or nil when not set up
+	NeverBlock   []netip.Prefix  // added to the addresses that are never blocked
+	Sites        Sites           // the sites each machine serves
+	AutoLimit    int             // blocks an hour made without a person, or 0 for the default
+	DryRun       time.Duration   // how long a rule is tried before it may block by itself
+	Triage       *triage.Triage  // asks a model about alerts, or nil when not set up
+	Runs         *runner.Manager // starts ARTEX tasks from the console, or nil when that is off
 }
 
 // Sites are the sites each machine serves. A machine with none listed serves the
@@ -56,6 +58,7 @@ type offensiveStatus struct {
 	State   string `json:"state"` // not_configured, reachable or unreachable
 	Release string `json:"release"`
 	URL     string `json:"url,omitempty"`
+	Runs    bool   `json:"runs"` // runs can be started from the console
 }
 
 type status struct {
@@ -69,6 +72,9 @@ func New(cfg Config) http.Handler {
 	mux.HandleFunc("GET /api/events", cfg.events)
 	mux.HandleFunc("GET /api/logs", cfg.logs)
 	mux.HandleFunc("GET /api/runs", cfg.runs)
+	mux.HandleFunc("GET /api/artex/runs", cfg.artexRuns)
+	mux.HandleFunc("POST /api/artex/runs", cfg.startArtexRun)
+	mux.HandleFunc("POST /api/artex/runs/{id}/stop", cfg.stopArtexRun)
 	mux.HandleFunc("GET /api/fixes", cfg.fixes)
 	mux.HandleFunc("POST /api/hunt", cfg.runHunt)
 	mux.HandleFunc("GET /api/reports", cfg.reports)
@@ -145,6 +151,7 @@ func (cfg Config) status(w http.ResponseWriter, r *http.Request) {
 	if cfg.ARTEX != nil {
 		out.Offensive.URL = cfg.ARTEX.URL()
 		out.Offensive.State = "reachable"
+		out.Offensive.Runs = cfg.Runs != nil
 		if err := cfg.ARTEX.Healthy(r.Context()); err != nil {
 			slog.Warn("ARTEX is not reachable", "error", err)
 			out.Offensive.State = "unreachable"

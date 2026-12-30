@@ -97,6 +97,12 @@ Status: **Built**.
 - Gate your own agents' tool calls: [Gate your own agents' tool calls](../README.md#gate-your-own-agents-tool-calls).
 - Collect evidence from a machine an alert is about: [Collect evidence from a machine](../README.md#collect-evidence-from-a-machine).
 
+## Start ARTEX runs from the console
+
+Status: **Built, not proven live**. The code is tested against a stand-in ARTEX, and no run has yet been started from a live lab. It is off unless the service starts with `-artex-runs`.
+
+The Tasks page starts a run with a name, a goal, targets and a time limit, and stops a run. Details and limits: [ARTEX, Import a run](../README.md#import-a-run), which describes the console run too.
+
 ## Replay ARTEX runs
 
 Status: **Built, not proven live**. The import and replay code is tested, but no ARTEX run has yet been imported from a live lab.
@@ -128,7 +134,9 @@ Status: **Built**. The release check proposes a newer approved release as a pull
 Do not rely on these yet.
 
 - Sign-in, roles and user accounts. The Settings screen shows this as not connected.
-- Starting ARTEX runs from the console.
+- Approving ARTEX targets in the console. Approval requests are answered in ARTEX.
+- A live view of a run while it goes. Runs appear once they stop, or when a person imports them.
+- Keeping runs across a restart of the service.
 - The EXXE assistant. Its screen says it is not connected and changes nothing.
 - Defence agents that act on their own without a person's decision.
 - Importing logs from a team chat.

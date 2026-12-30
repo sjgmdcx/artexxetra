@@ -44,7 +44,7 @@ The diagrams are in [architecture/](architecture/) and in the README's Architect
 
 ## Offensive side
 
-ARTEX is a separate service. Its code is never imported. `defensive/internal/artex` is the only route to it, and it is optional: the console runs without ARTEX. The address comes from `-artex-url` or the `ARTEXXETRA_ARTEX_URL` variable, and is empty when neither is set. `scripts/check-pin.sh` enforces the pin and the import ban.
+ARTEX is a separate service. Its code is never imported. `defensive/internal/artex` is the only route to it, and it is optional: the console runs without ARTEX. The address comes from `-artex-url` or the `ARTEXXETRA_ARTEX_URL` variable, and is empty when neither is set. `scripts/check-pin.sh` enforces the pin and the import ban. With `-artex-runs` the service also holds the operator token, and can start, stop and import runs; without that flag it never holds the token.
 
 The lab script (`scripts/lab.sh`) runs a disposable vulnerable target from CVE-Bench and records whether an attack reached its goal. A person runs the attacker.
 

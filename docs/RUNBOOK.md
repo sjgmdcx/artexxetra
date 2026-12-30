@@ -41,6 +41,7 @@ Useful flags for the service (run `bin/artexxetra -h` for the full list):
 | `-data` | `data` | Directory for collected data |
 | `-console` | `dist` | Directory of the built console |
 | `-artex-url` | from `ARTEXXETRA_ARTEX_URL` | Separate ARTEX service, optional |
+| `-artex-runs` | off | Let the console start, stop and import ARTEX runs. Needs `-artex-url`, `ARTEXXETRA_ARTEX_TOKEN` and a `-addr` on this machine |
 | `-intake-addr`, `-intake-cert`, `-intake-key` | off | Receive logs from other machines over TLS |
 | `-gate-addr`, `-gate-policy` | off | Agent gateway for tool calls |
 | `-notify` | off | File naming where alerts are sent |
