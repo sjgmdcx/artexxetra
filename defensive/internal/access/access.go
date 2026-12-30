@@ -40,6 +40,8 @@ const (
 	StopWrite         = "stop:write"
 	PolicyRead        = "policy:read"
 	PolicyWrite       = "policy:write"
+	RunsStart         = "runs:start"   // start an ARTEX task from the console
+	RunsStop          = "runs:stop"    // pause an ARTEX task started from the console
 	UsersManage       = "users:manage" // users, groups, roles and their policies
 )
 
@@ -49,7 +51,7 @@ var Permissions = []string{
 	ReportsRead, ReportsWrite, AlertsRead, AlertsWrite, ApprovalsRead, ApprovalsDecide,
 	RulesRead, RulesWrite, CoverageRead, CoverageWrite, ContainRead, ContainWrite,
 	BlockRead, BlockCreate, BlockLift, BlockList, KnownRead, KnownWrite,
-	StopRead, StopWrite, PolicyRead, PolicyWrite, UsersManage,
+	StopRead, StopWrite, PolicyRead, PolicyWrite, RunsStart, RunsStop, UsersManage,
 }
 
 // Policies are the named sets of permissions a role can hold. They are fixed.
@@ -61,9 +63,9 @@ var policies = map[string][]string{
 	},
 	"analyst": {AlertsWrite, RulesWrite, ReportsWrite, KnownWrite},
 	"responder": {
-		BlockCreate, BlockLift, ContainWrite, StopWrite, ApprovalsDecide,
+		BlockCreate, BlockLift, ContainWrite, StopWrite, ApprovalsDecide, RunsStop,
 	},
-	"operator":      {HuntRun, CoverageWrite},
+	"operator":      {HuntRun, CoverageWrite, RunsStart, RunsStop},
 	"administrator": {UsersManage, PolicyWrite},
 	"machine":       {BlockList},
 }

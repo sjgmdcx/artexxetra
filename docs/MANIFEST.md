@@ -27,6 +27,7 @@ Every persistent file the project creates, moves or deletes is listed here, with
 | `defensive/intel/README.md` | Notes on threat intelligence |
 | `defensive/intel/actor-features.md` | Features that threat actors added to ARTEX forks |
 | `defensive/intel/variants.md` | Known ARTEX variants |
+| `defensive/internal/runner/` | Starts, watches and imports ARTEX runs from the console, used only with `-artex-runs` |
 | `defensive/internal/scorecard/testdata/` | Recorded cases and made-up ordinary traffic for the scorecard |
 | `ARTEX_RELEASE` | The approved ARTEX release, read by the build and the pin check |
 | `offensive/` | Submodule: our fork of ARTEX, pinned, never edited |
