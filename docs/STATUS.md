@@ -23,6 +23,7 @@
 
 ### 2026-12-30
 
+- Added the callback rule (issue 136): a server that looks up or connects to a name carried in a web request's path or query, within 60 seconds, is flagged after learning. Tested on made-up data only. No lab run, and no run against real ARTEX.
 - Added the project documentation set and hygiene rules, as the project standard requires.
 - Added `/tmp/` to `.gitignore`.
 - Checked the pin, built the service and reran the scorecard before writing the runbook.

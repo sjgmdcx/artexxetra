@@ -16,7 +16,7 @@ A security platform in two areas. The offensive area is ARTEX, which shows what 
 
 As of 28 December 2026.
 
-**Built.** The Go service collects logs from the sources described below, runs 96 built-in rules and any Sigma rules you import over them, links alerts into attacks, sends them on, blocks when a person, or a rule a person has let, says so, and cuts off machines, accounts and identities when a person says so. A web firewall, host collector, enforcement agent and identity connector come with it.
+**Built.** The Go service collects logs from the sources described below, runs 97 built-in rules and any Sigma rules you import over them, links alerts into attacks, sends them on, blocks when a person, or a rule a person has let, says so, and cuts off machines, accounts and identities when a person says so. A web firewall, host collector, enforcement agent and identity connector come with it.
 
 **Not proven.** Nothing is deployed, and no part has been tested in a lab run with ARTEX or another attack tool. On the [detection scorecard](defensive/intel/scorecard.md), the rules catch 2 of 5 recorded ARTEX web cases and 2 of 2 recorded ARTEX Windows cases, and wrongly flag 0 of 7 made-up ordinary ones. That set is too small to give a detection rate. Each section below says how its part was tested.
 
@@ -47,7 +47,7 @@ Each diagram says when it was drawn. Solid boxes are built and dashed ones are p
 <details>
 <summary>Inside Defensive: from a log line to an alert, a response and a test</summary>
 
-<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 96 built-in rules. Alerts are linked into attacks and a person, or a rule let by one, can block or contain. Hunting, replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
+<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 97 built-in rules. Alerts are linked into attacks and a person, or a rule let by one, can block or contain. Hunting, replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
 
 </details>
 
@@ -1026,12 +1026,15 @@ A match is a strong lead. No match means nothing, because every one of these nam
 
 ### Outbound connections
 
-Two rules read host events. Each learns what a machine usually does for 7 days from the first event it sees, then flags what is new when a web request to the machine's sites came within 30 seconds:
+Three rules read host events. Each learns what a machine usually does for 7 days from the first event it sees. The first two then flag what is new when a web request to the machine's sites came within 30 seconds:
 
 | Rule | Fires on |
 | --- | --- |
 | Server contacted a new address (ATT&CK T1190) | A name or address the machine has not connected to or looked up before. No list of callback domains is used |
 | New program asked the cloud metadata service (high, T1552.005) | A program that has not asked for metadata before |
+| Server looked up a name its web request carried (high, T1190) | A name or address, after the learning time, that a web request to the machine's sites carried in its path or query, looked up or connected to within 60 seconds. The request is the one that names it |
+
+The third rule needs the name itself to be in the request, so it does not depend on what else the server did. It matches a whole name only (`x.example` does not match `ax.example`), and it ignores the machine's own sites. A request body is not in a web log, so a callback sent in a body is not seen, and an encoded name is missed. A name the machine already used while learning is not flagged, which keeps a payment provider or feed the server always calls from alarming. A new address a user gives the server, such as a feed or a webhook that it then fetches, is flagged too. That is the main false alarm to expect, and listing the name as expected stops it. Each new name is flagged once, then stays flagged until you allow it.
 
 The alert goes to the source of the closest web request. On a busy site that is a guess, so check the other requests around it. Once flagged, a destination stays flagged until you list it as expected on the Rules page.
 

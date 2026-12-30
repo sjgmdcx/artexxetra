@@ -27,6 +27,9 @@ Every persistent file the project creates, moves or deletes is listed here, with
 | `defensive/intel/README.md` | Notes on threat intelligence |
 | `defensive/intel/actor-features.md` | Features that threat actors added to ARTEX forks |
 | `defensive/intel/variants.md` | Known ARTEX variants |
+| `defensive/internal/detect/callback.go` | Rule for a name a web request carried, looked up or connected to afterwards (T1190) |
+| `defensive/internal/detect/callback_test.go` | Made-up attack and ordinary traffic for the callback rule |
+| `defensive/internal/store/naming_test.go` | Tests for whole-name matching in web requests |
 | `defensive/internal/scorecard/testdata/` | Recorded cases and made-up ordinary traffic for the scorecard |
 | `ARTEX_RELEASE` | The approved ARTEX release, read by the build and the pin check |
 | `offensive/` | Submodule: our fork of ARTEX, pinned, never edited |

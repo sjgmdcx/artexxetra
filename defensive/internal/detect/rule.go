@@ -95,7 +95,7 @@ func (r Rule) stage() int {
 
 // builtins are the rules that exist before anyone saves one, in the order shown.
 func builtins() []Rule {
-	return slices.Concat([]Rule{PathGuessing()}, mappingRules(), bodyRules(), injectionRules(), quoteRules(), accessRules(), replayRules(), passwordRules(), spreadRules(), outboundRules(), takeoverRules(), decoyRules(), scanRules(), sensorRules(), tokenRules(), raceRules(), stolenRules(), rewriteRules(), markRules(), firewallRules(), trapRules(), intrusionRules(), windowsRules(), toolRules(), cloudRules(), dbRules(), aiRules(), kubeRules(), adRules(), entraRules(), intelRules(), mcpRules(), gateRules(), chainRules(), healthRules())
+	return slices.Concat([]Rule{PathGuessing()}, mappingRules(), bodyRules(), injectionRules(), quoteRules(), accessRules(), replayRules(), passwordRules(), spreadRules(), outboundRules(), callbackRules(), takeoverRules(), decoyRules(), scanRules(), sensorRules(), tokenRules(), raceRules(), stolenRules(), rewriteRules(), markRules(), firewallRules(), trapRules(), intrusionRules(), windowsRules(), toolRules(), cloudRules(), dbRules(), aiRules(), kubeRules(), adRules(), entraRules(), intelRules(), mcpRules(), gateRules(), chainRules(), healthRules())
 }
 
 // Builtins returns the rules that come with the program, as they came.
