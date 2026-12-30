@@ -7,17 +7,21 @@ package waf
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"log/slog"
 	"math"
+	"mime"
+	"mime/multipart"
 	"net"
 	"net/http"
 	"net/http/httputil"
 	"net/netip"
 	"net/url"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -215,9 +219,10 @@ func (f *firewall) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			slog.Warn("could not clean up after a request", "error", err)
 		}
 	}()
-	stop, cut, err := f.inspect(tx, r, from)
+	stop, cut, shape, err := f.inspect(tx, r, from)
 	// The start of a longer body is not expected to read as its type says.
 	line.Firewall, line.FirewallRules = verdict(tx, cut)
+	line.BodyShape = shape
 	switch {
 	case err != nil:
 		// Part of the body may be gone, so it can't be passed on.
@@ -242,9 +247,9 @@ func (f *firewall) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 // inspect puts the request through the rules. It returns an interruption when
-// the request is to be refused, which happens only when blocking, and whether
-// only the start of the body was looked at.
-func (f *firewall) inspect(tx types.Transaction, r *http.Request, from netip.Addr) (stop *types.Interruption, cut bool, err error) {
+// the request is to be refused, which happens only when blocking, whether only
+// the start of the body was looked at, and the body's shape (see bodyShape).
+func (f *firewall) inspect(tx types.Transaction, r *http.Request, from netip.Addr) (stop *types.Interruption, cut bool, shape string, err error) {
 	port := 0
 	if _, p, err := net.SplitHostPort(r.RemoteAddr); err == nil {
 		port, _ = strconv.Atoi(p)
@@ -263,25 +268,77 @@ func (f *firewall) inspect(tx types.Transaction, r *http.Request, from netip.Add
 		tx.AddRequestHeader("Transfer-Encoding", te)
 	}
 	if stop := tx.ProcessRequestHeaders(); stop != nil {
-		return stop, false, nil
+		return stop, false, "", nil
 	}
 	if tx.IsRequestBodyAccessible() && r.Body != nil && r.Body != http.NoBody {
 		stop, n, err := tx.ReadRequestBodyFrom(r.Body)
 		cut = n >= f.cfg.BodyLimit
 		if stop != nil || err != nil {
-			return stop, cut, err
+			return stop, cut, "", err
 		}
 		read, err := tx.RequestBodyReader()
 		if err != nil {
-			return nil, cut, err
+			return nil, cut, "", err
 		}
-		// The application gets what was read, then whatever was past the limit.
-		r.Body = io.NopCloser(io.MultiReader(read, r.Body))
+		// What was read is kept in memory, so the shape can be read before the
+		// application gets it, then whatever was past the limit.
+		body, err := io.ReadAll(read)
+		if err != nil {
+			return nil, cut, "", err
+		}
+		shape = bodyShape(r.Header.Get("Content-Type"), body)
+		r.Body = io.NopCloser(io.MultiReader(bytes.NewReader(body), r.Body))
 		// Trailers have not been inspected.
 		r.Trailer = nil
 	}
 	stop, err = tx.ProcessRequestBody()
-	return stop, cut, err
+	return stop, cut, shape, err
+}
+
+// bodyShape names the ways a body was written that ordinary clients rarely use.
+// It sees what the firewall received, before the application parses it. Go's
+// server takes chunk extensions out of the framing before any handler reads the
+// body, so they cannot be seen here, and no access log records them either.
+//
+// A JSON escape for a plain ASCII character, such as \u0027, counts. Some
+// encoders write < > & and quotes that way, so on its own it means little. The
+// rewrite rule counts it only when a refused request comes back in that form.
+//
+// A multipart part counts when it has a Content-Transfer-Encoding header or a
+// header other than Content-Disposition and Content-Type, which browsers send.
+func bodyShape(contentType string, body []byte) string {
+	mediaType, params, _ := mime.ParseMediaType(contentType)
+	var shapes []string
+	if mediaType == "application/json" && jsonASCIIEscape.Match(body) {
+		shapes = append(shapes, "json-escape")
+	}
+	if strings.HasPrefix(mediaType, "multipart/") && oddMultipart(body, params["boundary"]) {
+		shapes = append(shapes, "multipart-odd")
+	}
+	return strings.Join(shapes, ",")
+}
+
+// jsonASCIIEscape is a \u escape for a character in the ASCII range.
+var jsonASCIIEscape = regexp.MustCompile(`\\u00[0-7][0-9a-fA-F]`)
+
+// oddMultipart reports whether a part of the body has a header browsers don't send.
+func oddMultipart(body []byte, boundary string) bool {
+	if boundary == "" {
+		return false
+	}
+	reader := multipart.NewReader(bytes.NewReader(body), boundary)
+	for range 64 {
+		part, err := reader.NextRawPart()
+		if err != nil {
+			return false
+		}
+		for name := range part.Header {
+			if name != "Content-Disposition" && name != "Content-Type" {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // verdict says whether the request looked like an attack, and which rules said so.
@@ -347,6 +404,7 @@ type entry struct {
 	ContentLength    string `json:"contentLength"`
 	TransferEncoding string `json:"transferEncoding"`
 	ContentType      string `json:"contentType"`
+	BodyShape        string `json:"bodyShape,omitempty"`
 	Firewall         string `json:"firewall,omitempty"`
 	FirewallRules    string `json:"firewallRules,omitempty"`
 	Trap             string `json:"trap,omitempty"`

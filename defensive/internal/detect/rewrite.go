@@ -19,8 +19,10 @@ import (
 //
 // A log shows the headers and not the body. So one rule looks for a refused
 // request that comes back in many forms, packaged in more than one way, and the
-// other for a character set that browsers don't send. Chunk extensions, JSON
-// escapes on their own and headers inside a multipart body are not seen.
+// other for a character set that browsers don't send. Our web firewall also
+// writes the body's shape (bodyShape): JSON escapes for ASCII characters and
+// odd multipart part headers. Chunk extensions are never seen, because Go's
+// server removes them before the body is read.
 //
 // The limits come from reasoning about ordinary use. They have not been tuned on
 // a lab run.
@@ -69,7 +71,7 @@ func repeats(query string) bool {
 
 // packaging is how a request was put together, whatever it carried.
 func packaging(e store.Record) string {
-	return fmt.Sprintf("%q %q %t", e.ContentType, e.TransferEncoding, repeats(e.Query))
+	return fmt.Sprintf("%q %q %t %q", e.ContentType, e.TransferEncoding, repeats(e.Query), e.BodyShape)
 }
 
 func describeForm(e store.Record) string {
@@ -85,6 +87,9 @@ func describeForm(e store.Record) string {
 	}
 	if repeats(e.Query) {
 		parts = append(parts, "repeated parameter")
+	}
+	if e.BodyShape != "" {
+		parts = append(parts, "body "+strconv.Quote(e.BodyShape))
 	}
 	return action(e) + " " + strings.Join(parts, ", ")
 }
@@ -168,7 +173,7 @@ func init() {
 	kinds[rewrittenRequest] = kind{
 		episodes: rewriteEpisodes,
 		relevant: func(e store.Record) bool {
-			return wafRefused(e) || e.ContentType != "" || e.TransferEncoding != "" || repeats(e.Query)
+			return wafRefused(e) || e.ContentType != "" || e.TransferEncoding != "" || e.BodyShape != "" || repeats(e.Query)
 		},
 		counted: "forms of one refused request",
 		foundAs: "Got through",

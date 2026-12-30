@@ -82,6 +82,7 @@ Status: **Built**. Every response needs a person's decision, unless a rule that 
 | Cut off a machine or account | Console action, applied by the enforcement agent | [Contain a machine or account](../README.md#contain-a-machine-or-account) |
 | Revoke an identity | Identity connector, on a person's decision | [Revoke identities](../README.md#revoke-identities) |
 | Web firewall in front of an application | `artexxetra-waf`, flags or refuses attacks | [Web firewall](../README.md#web-firewall) |
+| Catch refused requests rewritten to get past a firewall | Rules `rewritten-request` and `unusual-charset`; body shapes need `artexxetra-waf` | [Firewall bypass rewrites](../README.md#firewall-bypass-rewrites) |
 | Patch ranking | Console screen and `bin/artexxetra patches` | [Patch the urgent things first](../README.md#patch-the-urgent-things-first) |
 | Check that fixes hold | `bin/artexxetra import-retests` | [Check that fixes hold](../README.md#check-that-fixes-hold) |
 

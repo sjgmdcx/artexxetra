@@ -23,6 +23,7 @@
 
 ### 2026-12-30
 
+- Issue 137 (WAF bypass variants): `artexxetra-waf` now writes `bodyShape` for JSON ASCII escapes and odd multipart headers, and the rewrite rule counts a change of shape. Chunk extensions cannot be seen. Tested on constructed data only; lab run still to do.
 - Added the project documentation set and hygiene rules, as the project standard requires.
 - Added `/tmp/` to `.gitignore`.
 - Checked the pin, built the service and reran the scorecard before writing the runbook.
