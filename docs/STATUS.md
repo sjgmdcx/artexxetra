@@ -15,7 +15,8 @@
 ## Next
 
 - Work the `defensive-backlog` issues in title order, one per pull request, as [AGENTS.md](../AGENTS.md) describes.
-- A person runs the lab tests. Each one is tracked as a `lab-run` issue.
+- A person runs the lab tests. Each one is tracked as a `lab-run` issue, parked with the `backlog` label.
+- The 73 parked issues (48 lab runs, 25 features) carry the `backlog` label. Closing them waits until the project board has been checked.
 - Sign-in and roles (issue 134) are not started.
 
 ## Changelog

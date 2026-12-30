@@ -85,7 +85,8 @@ Under [docs/console/](console/). Each screen has a light and a dark version, for
 | --- | --- |
 | Workflows | [.github/workflows/](../.github/workflows/) |
 | Open backlog | Issues labelled `defensive-backlog` in the repository |
-| Lab runs awaiting a person | Issues labelled `lab-run` |
+| Lab runs awaiting a person | Issues labelled `lab-run` and `backlog` |
+| Parked backlog | Issues labelled `backlog`; code agents never take them |
 | Project board | The GitHub Projects board that collects `defensive-backlog` issues |
 
 ## Off this repository
