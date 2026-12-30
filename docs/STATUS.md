@@ -11,6 +11,7 @@
 - Nothing is deployed. No part has been run in a lab with ARTEX.
 - The ARTEX pin is v0.7.2 and `scripts/check-pin.sh` passes.
 - The detection scorecard reproduces: 4 of 7 recorded attack cases caught, 0 of 7 ordinary cases wrongly flagged.
+- Issue 138 (SQL injection confirmation) is built as far as the code and constructed tests go: sum checks, batches of altered values and doubling delays. Not proven on a real ARTEX run.
 
 ## Next
 
@@ -32,6 +33,7 @@
 
 ### 2026-12-30
 
+- Issue 138: quote checks now also judge number sums (`7`, `7-`, `7-0`). Added the batch rule for several altered values in one request and the doubling-delay rule. Response time is read from the JSON web log as `elapsedMs`. Two rules added, 98 in all.
 - Added starting ARTEX runs from the console (issue 135), behind `-artex-runs`. The service creates each task with Turbo off and the target gate on, adds the targets as approved scope, pauses at the time limit, and imports the run when ARTEX reports it stopped. Tested against a stand-in ARTEX only.
 - Added the project documentation set and hygiene rules, as the project standard requires.
 - Added `/tmp/` to `.gitignore`.

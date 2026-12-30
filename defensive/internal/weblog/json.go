@@ -15,7 +15,7 @@ import (
 // parseJSON reads one request written as JSON, which can carry what the combined
 // format can't: times in milliseconds and the headers that describe a body.
 //
-//	{"time":"2026-12-24T19:13:12.345Z","source":"192.0.2.1","method":"POST","uri":"/pay?x=1","protocol":"HTTP/1.1","status":"200","bytes":"5","contentLength":"3","transferEncoding":"","contentType":"application/json"}
+//	{"time":"2026-12-24T19:13:12.345Z","source":"192.0.2.1","method":"POST","uri":"/pay?x=1","protocol":"HTTP/1.1","status":"200","bytes":"5","elapsedMs":"842","contentLength":"3","transferEncoding":"","contentType":"application/json"}
 //
 // Numbers may be quoted, because that is how NGINX's variables are easiest to
 // write. Errors never quote the line.
@@ -37,6 +37,7 @@ func parseJSON(line string) (event.Event, error) {
 		Firewall         string      `json:"firewall"`
 		FirewallRules    string      `json:"firewallRules"`
 		Trap             string      `json:"trap"`
+		ElapsedMs        json.Number `json:"elapsedMs"`
 	}
 	if err := json.Unmarshal([]byte(line), &l); err != nil {
 		return event.Event{}, errors.New("not a JSON object in the expected form")
@@ -62,6 +63,9 @@ func parseJSON(line string) (event.Event, error) {
 	}
 	if l.Trap == "page" || l.Trap == "login" {
 		web.Trap = l.Trap
+	}
+	if elapsed, err := l.ElapsedMs.Int64(); err == nil && elapsed > 0 {
+		web.Elapsed = elapsed
 	}
 	request := l.Method + " " + l.URI
 	if l.Protocol != "" {
