@@ -20,6 +20,13 @@ var (
 	ErrUnknown   = errors.New("a role, group or policy named here does not exist")
 )
 
+// InvalidError is a request that cannot be saved as asked. Its message is for the person.
+type InvalidError struct{ Message string }
+
+func (e *InvalidError) Error() string { return e.Message }
+
+func invalid(message string) error { return &InvalidError{Message: message} }
+
 // Identity is someone who has signed in. Its roles are the ones given to it
 // directly, and Effective holds every role it may assume, through its groups too.
 type Identity struct {
@@ -164,11 +171,11 @@ func (s *Store) Groups(ctx context.Context) ([]Group, error) {
 // that exists. Policies must be ones the service knows.
 func (s *Store) SaveRole(ctx context.Context, name string, policies []string) error {
 	if !access.Valid(name) {
-		return errors.New("a role needs a name of letters, digits, spaces, dashes or underscores, up to 40 characters")
+		return invalid("a role needs a name of letters, digits, spaces, dashes or underscores, up to 40 characters")
 	}
 	for _, p := range policies {
 		if _, ok := access.PolicyPermissions(p); !ok {
-			return fmt.Errorf("%s is not a policy", p)
+			return invalid(fmt.Sprintf("%s is not a policy", p))
 		}
 	}
 	return s.write(ctx, func(tx *sql.Tx) error {
@@ -218,7 +225,7 @@ func (s *Store) RemoveRole(ctx context.Context, name string) error {
 // SaveGroup creates a group with these roles, or replaces the roles of one that exists.
 func (s *Store) SaveGroup(ctx context.Context, name string, roles []string) error {
 	if !access.Valid(name) {
-		return errors.New("a group needs a name of letters, digits, spaces, dashes or underscores, up to 40 characters")
+		return invalid("a group needs a name of letters, digits, spaces, dashes or underscores, up to 40 characters")
 	}
 	return s.write(ctx, func(tx *sql.Tx) error {
 		adminCheck, err := keepAdmin(ctx, tx)
@@ -379,7 +386,7 @@ func (s *Store) RemoveIdentity(ctx context.Context, id int64) error {
 // kept. Its permissions come from the machine policy, and nothing else.
 func (s *Store) AddMachineToken(ctx context.Context, name string) (string, error) {
 	if !access.Valid(name) {
-		return "", errors.New("a machine needs a name of letters, digits, spaces, dashes or underscores")
+		return "", invalid("a machine needs a name of letters, digits, spaces, dashes or underscores")
 	}
 	token := rand.Text()
 	sum := sha256.Sum256([]byte(token))
@@ -577,4 +584,24 @@ func (s *Store) read(ctx context.Context, do func(*sql.Tx) error) error {
 		return err
 	}
 	return tx.Commit()
+}
+
+// HasAdministrator reports whether an enabled identity holds the administrator permission.
+func (s *Store) HasAdministrator(ctx context.Context) (bool, error) {
+	var ok bool
+	err := s.read(ctx, func(tx *sql.Tx) (err error) {
+		ok, err = anAdmin(ctx, tx)
+		return err
+	})
+	return ok, err
+}
+
+// RolePolicies returns the policies of one role.
+func (s *Store) RolePolicies(ctx context.Context, role string) ([]string, error) {
+	var out []string
+	err := s.read(ctx, func(tx *sql.Tx) (err error) {
+		out, err = column(ctx, tx, `SELECT policy FROM role_policies WHERE role = ? ORDER BY policy`, role)
+		return err
+	})
+	return out, err
 }

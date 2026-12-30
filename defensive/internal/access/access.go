@@ -105,6 +105,9 @@ func Known(permission string) bool {
 	return slices.Contains(Permissions, permission)
 }
 
+// Open marks a route anyone may call, signed in or not.
+const Open = "open"
+
 // Admin is the permission that lets someone change who may do what.
 const Admin = UsersManage
 
