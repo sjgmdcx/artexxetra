@@ -1,0 +1,93 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../src/brand/artexxetra-banner-on-dark.svg">
+  <img src="../src/brand/artexxetra-banner-on-light.svg" alt="ARTEXXETRA" width="100%">
+</picture>
+
+# Reference: where every artifact is
+
+This is the index of everything the project produces. The registry of persistent files, with a line on each, is [MANIFEST.md](MANIFEST.md).
+
+## Documentation
+
+| Artifact | Path |
+| --- | --- |
+| Project readme | [README.md](../README.md) |
+| Rules for code agents | [AGENTS.md](../AGENTS.md) |
+| Working rules for Claude | [CLAUDE.md](../CLAUDE.md) |
+| Scope and features | [docs/PRD.md](PRD.md) |
+| Architecture | [docs/ARCHITECTURE.md](ARCHITECTURE.md) |
+| Run, test and check | [docs/RUNBOOK.md](RUNBOOK.md) |
+| How to use the tool | [docs/HOWTO.md](HOWTO.md) |
+| This index | [docs/REFERENCE.md](REFERENCE.md) |
+| Persistent file registry | [docs/MANIFEST.md](MANIFEST.md) |
+| Status and changelog | [docs/STATUS.md](STATUS.md) |
+
+## Diagrams
+
+| Artifact | Path |
+| --- | --- |
+| Overview | [docs/architecture/1-overview.png](architecture/1-overview.png) |
+| Inside Defensive | [docs/architecture/2-defensive.png](architecture/2-defensive.png) |
+| Automation | [docs/architecture/3-automation.png](architecture/3-automation.png) |
+| Deployment (planned) | [docs/architecture/4-deployment.png](architecture/4-deployment.png) |
+| Diagram source | [docs/architecture/render.cjs](architecture/render.cjs) |
+
+The diagrams are redrawn by [diagrams.yml](../.github/workflows/diagrams.yml) on `main`.
+
+## Console screenshots
+
+Under [docs/console/](console/). Each screen has a light and a dark version, for example `attacks-light.webp` and `attacks-dark.webp`. The screens are `attacks`, `matched`, `offensive`, `overview`, `exxe`, `settings` and `settings-off`.
+
+## Brand
+
+| Artifact | Path |
+| --- | --- |
+| Banner, light and dark | [src/brand/artexxetra-banner-on-light.svg](../src/brand/artexxetra-banner-on-light.svg), [src/brand/artexxetra-banner-on-dark.svg](../src/brand/artexxetra-banner-on-dark.svg) |
+| Logo, light and dark | [src/brand/artexxetra-main-on-light.svg](../src/brand/artexxetra-main-on-light.svg), [src/brand/artexxetra-main-on-dark.svg](../src/brand/artexxetra-main-on-dark.svg) |
+| EXXE mark | [src/brand/exxe-on-light.svg](../src/brand/exxe-on-light.svg), [src/brand/exxe-on-dark.svg](../src/brand/exxe-on-dark.svg) |
+| Colour tokens | [src/brand/tokens.css](../src/brand/tokens.css) |
+| Fonts and licences | [src/brand/fonts.css](../src/brand/fonts.css) and [src/brand/fonts/](../src/brand/fonts/) |
+
+## Detection and threat intelligence
+
+| Artifact | Path |
+| --- | --- |
+| Detection scorecard (latest result) | [defensive/intel/scorecard.md](../defensive/intel/scorecard.md) |
+| Recorded cases and their logs | [defensive/internal/scorecard/testdata/](../defensive/internal/scorecard/testdata/) |
+| Threat intelligence notes | [defensive/intel/README.md](../defensive/intel/README.md) |
+| Actor-added features in ARTEX forks | [defensive/intel/actor-features.md](../defensive/intel/actor-features.md) |
+| ARTEX variants | [defensive/intel/variants.md](../defensive/intel/variants.md) |
+
+## Offensive side
+
+| Artifact | Path |
+| --- | --- |
+| ARTEX, pinned submodule | [offensive/](../offensive/) |
+| Approved release | [ARTEX_RELEASE](../ARTEX_RELEASE) |
+| Pin check | [scripts/check-pin.sh](../scripts/check-pin.sh) |
+| Lab script | [scripts/lab.sh](../scripts/lab.sh) |
+
+## Code and scripts
+
+| Artifact | Path |
+| --- | --- |
+| Service and subcommands | [defensive/cmd/artexxetra/](../defensive/cmd/artexxetra/) |
+| Other binaries | [defensive/cmd/](../defensive/cmd/) |
+| Internal packages | [defensive/internal/](../defensive/internal/) |
+| Console | [src/](../src/) |
+| Build | [scripts/build.sh](../scripts/build.sh) |
+| Collector and service files | [scripts/collector/](../scripts/collector/) |
+| Tetragon policies | [scripts/tetragon/](../scripts/tetragon/) |
+
+## GitHub
+
+| Artifact | Where |
+| --- | --- |
+| Workflows | [.github/workflows/](../.github/workflows/) |
+| Open backlog | Issues labelled `defensive-backlog` in the repository |
+| Lab runs awaiting a person | Issues labelled `lab-run` |
+| Project board | The GitHub Projects board that collects `defensive-backlog` issues |
+
+## Off this repository
+
+Some working papers, published pages and the project's shared folder are kept outside this public repository, because they hold planning notes. They are not listed here. Ask the project owner for the current location.

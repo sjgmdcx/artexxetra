@@ -1,0 +1,135 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../src/brand/artexxetra-banner-on-dark.svg">
+  <img src="../src/brand/artexxetra-banner-on-light.svg" alt="ARTEXXETRA" width="100%">
+</picture>
+
+# How to use ARTEXXETRA
+
+This file covers what the tool can do today. Each entry says how to do it and where the full steps are. The README is the detailed guide, and this file points to it rather than repeating it.
+
+Status labels:
+
+- **Built**: the code is in the repository and has tests or a recorded run behind it.
+- **Built, not proven live**: the code works in tests, but it has not been run against a live ARTEX attack.
+- **Not built**: planned, and not in the code. Do not rely on it.
+
+No part has yet been run in a lab with ARTEX. See [STATUS.md](STATUS.md) for the latest state.
+
+## Start the console
+
+Status: **Built**.
+
+```bash
+scripts/build.sh
+bin/artexxetra
+```
+
+Open http://127.0.0.1:8080. Keep it on this address. There is no login yet. Full steps: [README, Run it](../README.md#run-it) and [RUNBOOK.md](RUNBOOK.md).
+
+## Collect logs
+
+Status: **Built**, each source tested by its parser tests. Live use against your own systems is not proven.
+
+| Source | Status | Details |
+| --- | --- | --- |
+| Web server and application logs | Built | [Collect web logs](../README.md#collect-web-logs), [application and sign-in logs](../README.md#collect-application-and-sign-in-logs) |
+| Host and outbound logs, through the host collector | Built | [Collect host and outbound logs](../README.md#collect-host-and-outbound-logs) |
+| Windows machines | Built | [Windows machines](../README.md#windows-machines) |
+| Logs from other machines over TLS | Built | [Send logs from other machines](../README.md#send-logs-from-other-machines) |
+| DNS lookups | Built | [DNS lookups](../README.md#dns-lookups) |
+| Cloud audit logs | Built | [Collect cloud audit logs](../README.md#collect-cloud-audit-logs) |
+| Kubernetes audit logs | Built | [Collect Kubernetes audit logs](../README.md#collect-kubernetes-audit-logs) |
+| Active Directory | Built | [Watch Active Directory](../README.md#watch-active-directory) |
+| Microsoft 365 | Built | [Watch Microsoft 365](../README.md#watch-microsoft-365) |
+| Database logs (PostgreSQL) | Built | [Collect database logs](../README.md#collect-database-logs) |
+| Firewall logs | Built | [Collect firewall logs](../README.md#collect-firewall-logs) |
+| Network sensor logs (Zeek, Suricata) | Built | [Collect network sensor logs](../README.md#collect-network-sensor-logs) |
+| Honeypots and decoys | Built | [Honeypots](../README.md#honeypots), [Decoys](../README.md#decoys) |
+| Search events | Built | [Search the events](../README.md#search-the-events) |
+
+## Detect attacks
+
+Status: **Built**. The rules catch 4 of 7 recorded attack cases and flag 0 of 7 made-up ordinary cases (see [Measure the rules](#measure-the-rules)).
+
+- 96 built-in rules run over every event. Alerts appear in the Attacks screen with a next step and the evidence.
+- Import community Sigma rules with `bin/artexxetra import-sigma`. Details: [Community rules](../README.md#community-rules-sigma).
+- Tune or write rules from the console: [Write and tune rules](../README.md#write-and-tune-rules).
+- Alerts link into attacks: [Linked attacks](../README.md#linked-attacks).
+- Hunt across the stored events: [Hunting](../README.md#hunting), with `bin/artexxetra hunt`.
+- Ask for an opinion on an alert from a model, only if `-triage-model` is set and an API key is given. Status: **Built, not proven live**. Details: [AI opinion](../README.md#ai-opinion).
+
+## Measure the rules
+
+Status: **Built**.
+
+```bash
+bin/artexxetra scorecard
+```
+
+The latest recorded result is in [defensive/intel/scorecard.md](../defensive/intel/scorecard.md). The recorded cases are a recording of ARTEX published by Splunk, and the ordinary traffic is made up. The set is too small to give a detection rate. Details: [Measure the rules](../README.md#measure-the-rules).
+
+## Respond to alerts
+
+Status: **Built**. Every response needs a person's decision, unless a rule that a person has allowed acts.
+
+| Action | How | Details |
+| --- | --- | --- |
+| Block an address | Console action, or `bin/artexxetra add-blocker` | [Block a source](../README.md#block-a-source) |
+| Allow a rule to block | Set by a person. `-auto-limit` caps how many blocks it may make | [Automatic response](../README.md#automatic-response) |
+| Stop all automatic response | See the emergency stop | [Emergency stop](../README.md#emergency-stop) |
+| Challenge instead of block | See the section | [Challenge instead of block](../README.md#challenge-instead-of-block) |
+| Block through CrowdSec | Blocker setup | [CrowdSec blockers](../README.md#crowdsec-blockers) |
+| Cut off a machine or account | Console action, applied by the enforcement agent | [Contain a machine or account](../README.md#contain-a-machine-or-account) |
+| Revoke an identity | Identity connector, on a person's decision | [Revoke identities](../README.md#revoke-identities) |
+| Web firewall in front of an application | `artexxetra-waf`, flags or refuses attacks | [Web firewall](../README.md#web-firewall) |
+| Patch ranking | Console screen and `bin/artexxetra patches` | [Patch the urgent things first](../README.md#patch-the-urgent-things-first) |
+| Check that fixes hold | `bin/artexxetra import-retests` | [Check that fixes hold](../README.md#check-that-fixes-hold) |
+
+Notifications go to the address set with `-notify`. Test them with `bin/artexxetra test-notify`. Details: [Send alerts to people and a SIEM](../README.md#send-alerts-to-people-and-a-siem).
+
+## Check what an attacker could reach
+
+Status: **Built**.
+
+- Watch exposed services: `bin/artexxetra watch-exposure` and [Watch what you expose](../README.md#watch-what-you-expose).
+- Check tool servers and MCP inventories: [Take stock of your tool servers](../README.md#take-stock-of-your-tool-servers), with `bin/artexxetra scan-mcp`.
+- Find attack agents running on your own machines: [Find attack agents on your own machines](../README.md#find-attack-agents-on-your-own-machines).
+- Gate your own agents' tool calls: [Gate your own agents' tool calls](../README.md#gate-your-own-agents-tool-calls).
+- Collect evidence from a machine an alert is about: [Collect evidence from a machine](../README.md#collect-evidence-from-a-machine).
+
+## Replay ARTEX runs
+
+Status: **Built, not proven live**. The import and replay code is tested, but no ARTEX run has yet been imported from a live lab.
+
+```bash
+bin/artexxetra import-run FILE
+```
+
+Details: [ARTEX, Import a run](../README.md#import-a-run) and [Replay a run](../README.md#replay-a-run).
+
+## Threat intelligence and reports
+
+Status: **Built**.
+
+- Match logs against shared threat indicators, optionally from a TAXII 2.1 collection with `-taxii`: [Threat intelligence](../README.md#threat-intelligence).
+- Read a threat report you paste: [Threat reports you paste](../README.md#threat-reports-you-paste), with `bin/artexxetra read-report`.
+- Import indicator files: `bin/artexxetra import-intel`.
+
+## Find work for code agents
+
+Status: **Built**. These are GitHub workflows, and they open issues and pull requests. They never run ARTEX. Details: [GitHub workflows and project board](../README.md#github-workflows-and-project-board).
+
+## Upgrade ARTEX
+
+Status: **Built**. The release check proposes a newer approved release as a pull request. A person must merge it. Details: [Upgrades](../README.md#upgrades).
+
+## Not built
+
+Do not rely on these yet.
+
+- Sign-in, roles and user accounts. The Settings screen shows this as not connected.
+- Starting ARTEX runs from the console.
+- The EXXE assistant. Its screen says it is not connected and changes nothing.
+- Defence agents that act on their own without a person's decision.
+- Importing logs from a team chat.
+- Deployment to a shared host.
