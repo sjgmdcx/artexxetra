@@ -83,6 +83,70 @@ func (s *Store) RequestNear(ctx context.Context, sites []string, at time.Time, w
 	return &r, nil
 }
 
+// RequestNaming returns the web request to one of these sites closest in time to
+// at, within the window on either side, whose path or query names name, or nil.
+// The name is lower case. It must be a whole name in the text, so a longer name
+// that ends in it does not count. Only the address and query are read, not the
+// referer, because a browser sends its own page there. Text is matched as it
+// was sent, so an encoded name is missed.
+func (s *Store) RequestNaming(ctx context.Context, sites []string, name string, at time.Time, window time.Duration) (*NearRequest, error) {
+	if len(sites) == 0 || name == "" {
+		return nil, nil
+	}
+	args := []any{at.Add(-window).UnixMicro(), at.Add(window).UnixMicro()}
+	for _, site := range sites {
+		args = append(args, site)
+	}
+	args = append(args, name, name, at.UnixMicro())
+	rows, err := s.db.QueryContext(ctx, `SELECT time, source, host, coalesce(details ->> 'method', ''), path, coalesce(details ->> 'query', ''), coalesce(status, 0)
+		FROM events INDEXED BY events_time WHERE time BETWEEN ? AND ? AND kind = 'web' AND host IN (?`+strings.Repeat(", ?", len(sites)-1)+`)
+		AND (instr(lower(path), ?) > 0 OR instr(lower(coalesce(details ->> 'query', '')), ?) > 0)
+		ORDER BY abs(time - ?), id LIMIT 200`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var r NearRequest
+		var t int64
+		var source []byte
+		var query string
+		if err := rows.Scan(&t, &source, &r.Host, &r.Method, &r.Path, &query, &r.Status); err != nil {
+			return nil, err
+		}
+		if !namedIn(r.Path+"?"+query, name) {
+			continue
+		}
+		if query != "" {
+			r.Path += "?" + query
+		}
+		r.Time, r.Source = time.UnixMicro(t).UTC(), address(source)
+		return &r, rows.Err()
+	}
+	return nil, rows.Err()
+}
+
+// namedIn reports whether name appears in text as a whole name. A letter, digit,
+// dot or hyphen on either side means it is part of a longer name.
+func namedIn(text, name string) bool {
+	text = strings.ToLower(text)
+	for from := 0; ; {
+		j := strings.Index(text[from:], name)
+		if j < 0 {
+			return false
+		}
+		start, end := from+j, from+j+len(name)
+		if (start == 0 || !nameByte(text[start-1])) && (end == len(text) || !nameByte(text[end])) {
+			return true
+		}
+		from = start + 1
+	}
+}
+
+func nameByte(c byte) bool {
+	return c == '.' || c == '-' || c >= 'a' && c <= 'z' || c >= '0' && c <= '9'
+}
+
 // Remember notes that a rule saw key on a machine at a time. It returns when it
 // first did, and whether it has flagged it.
 func (s *Store) Remember(ctx context.Context, rule, machine, key string, at time.Time) (first time.Time, flagged bool, err error) {

@@ -40,6 +40,9 @@ type hostRule struct {
 	alone func(store.HostEvent) bool
 	// linked says which events a web request can have caused. Nil means any of them.
 	linked func(store.HostEvent) bool
+	// request finds the web request that may have caused the event. Nil means
+	// the closest one within the rule's window is used.
+	request func(ctx context.Context, s *store.Store, r Rule, sites []string, e store.HostEvent) (*store.NearRequest, error)
 	// key names what to keep flagging once it has been flagged, when the rule
 	// remembers what is usual.
 	key     func(store.HostEvent) string
@@ -91,8 +94,12 @@ func checkHost(ctx context.Context, s *store.Store, rule Rule, sites Sites) erro
 			if concerned {
 				var request *store.NearRequest
 				if look.linked == nil || look.linked(e) {
-					window := time.Duration(rule.Window) * time.Second
-					if request, err = s.RequestNear(ctx, sites.of(e.Machine), e.Time, window); err != nil {
+					if look.request != nil {
+						request, err = look.request(ctx, s, rule, sites.of(e.Machine), e)
+					} else {
+						request, err = s.RequestNear(ctx, sites.of(e.Machine), e.Time, time.Duration(rule.Window)*time.Second)
+					}
+					if err != nil {
 						return err
 					}
 				}
