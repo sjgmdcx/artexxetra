@@ -34,6 +34,7 @@ func parseJSON(line string) (event.Event, error) {
 		ContentLength    string      `json:"contentLength"`
 		TransferEncoding string      `json:"transferEncoding"`
 		ContentType      string      `json:"contentType"`
+		BodyShape        string      `json:"bodyShape"`
 		Firewall         string      `json:"firewall"`
 		FirewallRules    string      `json:"firewallRules"`
 		Trap             string      `json:"trap"`
@@ -57,7 +58,7 @@ func parseJSON(line string) (event.Event, error) {
 	size, _ := l.Bytes.Int64()
 	web := &event.Web{Status: int(status), Bytes: max(size, 0), Referer: mask.Text(dash(l.Referer)), UserAgent: dash(l.UserAgent),
 		ContentLength: header(l.ContentLength), TransferEncoding: header(l.TransferEncoding),
-		ContentType: header(boundary.ReplaceAllString(l.ContentType, `$1$2*$3`))}
+		ContentType: header(boundary.ReplaceAllString(l.ContentType, `$1$2*$3`)), BodyShape: bodyShape(l.BodyShape)}
 	if l.Firewall == "flagged" || l.Firewall == "refused" || l.Firewall == "limited" {
 		web.Firewall, web.FirewallRules = l.Firewall, header(l.FirewallRules)
 	}
@@ -73,6 +74,18 @@ func parseJSON(line string) (event.Event, error) {
 	}
 	setRequest(web, request)
 	return event.Event{Time: at.UTC(), Kind: event.KindWeb, Source: source.Unmap().WithZone(""), User: dash(l.User), Web: web}, nil
+}
+
+// bodyShape keeps only the shapes our web firewall writes, so a log line cannot
+// put free text in the field.
+func bodyShape(s string) string {
+	var keep []string
+	for _, shape := range strings.Split(s, ",") {
+		if shape == "json-escape" || shape == "multipart-odd" {
+			keep = append(keep, shape)
+		}
+	}
+	return strings.Join(keep, ",")
 }
 
 // boundary finds the value of a multipart boundary, quoted or not. The rest of

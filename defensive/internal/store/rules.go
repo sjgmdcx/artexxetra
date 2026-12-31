@@ -38,6 +38,7 @@ type Record struct {
 	TransferEncoding string `json:"transferEncoding,omitempty"`
 	// ContentType is what a web client said its body was.
 	ContentType string `json:"contentType,omitempty"`
+	BodyShape   string `json:"bodyShape,omitempty"`
 	// Of a checked token.
 	Reason    string `json:"reason,omitempty"`
 	Algorithm string `json:"algorithm,omitempty"`
@@ -79,7 +80,7 @@ func (s *Store) Records(ctx context.Context, q Records) ([]Record, error) {
 		coalesce(details ->> 'referer', ''), coalesce(details ->> 'action', ''), coalesce(details ->> 'object', ''), coalesce(details ->> 'result', ''),
 		coalesce(details ->> 'query', ''), coalesce(details ->> 'destination', ''), coalesce(details ->> 'port', 0),
 		coalesce(details ->> 'reason', ''), coalesce(details ->> 'algorithm', ''), coalesce(details ->> 'keyId', ''),
-		coalesce(details ->> 'contentLength', ''), coalesce(details ->> 'transferEncoding', ''), coalesce(details ->> 'contentType', ''), coalesce(details ->> 'userAgent', ''), coalesce(details ->> 'rows', 0), coalesce(details ->> 'note', ''), coalesce(details ->> 'flag', ''),
+		coalesce(details ->> 'contentLength', ''), coalesce(details ->> 'transferEncoding', ''), coalesce(details ->> 'contentType', ''), coalesce(details ->> 'bodyShape', ''), coalesce(details ->> 'userAgent', ''), coalesce(details ->> 'rows', 0), coalesce(details ->> 'note', ''), coalesce(details ->> 'flag', ''),
 		coalesce(details ->> 'firewall', ''), coalesce(details ->> 'firewallRules', ''),
 		coalesce(details ->> 'trap', ''), coalesce(details ->> 'elapsedMs', 0), `
 	if q.Exists {
@@ -150,7 +151,7 @@ func (s *Store) Records(ctx context.Context, q Records) ([]Record, error) {
 		var r Record
 		var at int64
 		var source []byte
-		if err := rows.Scan(&r.ID, &at, &r.Kind, &source, &r.Host, &r.User, &r.Method, &r.Path, &r.Status, &r.Referer, &r.Action, &r.Object, &r.Result, &r.Query, &r.Destination, &r.Port, &r.Reason, &r.Algorithm, &r.KeyID, &r.ContentLength, &r.TransferEncoding, &r.ContentType, &r.UserAgent, &r.Rows, &r.Note, &r.Flag, &r.Firewall, &r.FirewallRules, &r.Trap, &r.Elapsed, &r.Exists); err != nil {
+		if err := rows.Scan(&r.ID, &at, &r.Kind, &source, &r.Host, &r.User, &r.Method, &r.Path, &r.Status, &r.Referer, &r.Action, &r.Object, &r.Result, &r.Query, &r.Destination, &r.Port, &r.Reason, &r.Algorithm, &r.KeyID, &r.ContentLength, &r.TransferEncoding, &r.ContentType, &r.BodyShape, &r.UserAgent, &r.Rows, &r.Note, &r.Flag, &r.Firewall, &r.FirewallRules, &r.Trap, &r.Elapsed, &r.Exists); err != nil {
 			return nil, err
 		}
 		r.Time, r.Source = time.UnixMicro(at).UTC(), address(source)

@@ -33,6 +33,7 @@
 
 ### 2026-12-30
 
+- Issue 137 (WAF bypass variants): `artexxetra-waf` now writes `bodyShape` for JSON ASCII escapes and odd multipart headers, and the rewrite rule counts a change of shape. Chunk extensions cannot be seen. Tested on constructed data only; lab run still to do.
 - Issue 138: quote checks now also judge number sums (`7`, `7-`, `7-0`). Added the batch rule for several altered values in one request and the doubling-delay rule. Response time is read from the JSON web log as `elapsedMs`. Two rules added, 98 in all.
 - Added starting ARTEX runs from the console (issue 135), behind `-artex-runs`. The service creates each task with Turbo off and the target gate on, adds the targets as approved scope, pauses at the time limit, and imports the run when ARTEX reports it stopped. Tested against a stand-in ARTEX only.
 - Added the project documentation set and hygiene rules, as the project standard requires.

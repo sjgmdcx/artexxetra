@@ -176,6 +176,10 @@ type Web struct {
 	// ContentType is what the client said the body was. A multipart boundary is
 	// left out, because it is different every time.
 	ContentType string `json:"contentType,omitempty"`
+	// BodyShape is how the body was written, where our web firewall read it:
+	// "json-escape" and "multipart-odd", comma-separated. Empty when the body was
+	// not read or nothing in it stood out.
+	BodyShape string `json:"bodyShape,omitempty"`
 	// Firewall is what our web firewall did with the request, "flagged" or
 	// "refused" or "limited", and FirewallRules the ids of the rules that matched.
 	Firewall      string `json:"firewall,omitempty"`
