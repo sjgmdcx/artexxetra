@@ -36,7 +36,7 @@ The diagrams are in [architecture/](architecture/) and in the README's Architect
 1. Sources send or are read: web and application logs, host and Windows logs, firewall and network sensor logs, cloud, directory, database and AI application logs, honeypots.
 2. Each source has a parser package in `defensive/internal/` (for example `weblog`, `hostlog`, `netlog`, `cloudlog`). Parsers mask sensitive text with `mask` where they read it.
 3. Events are stored in a local SQLite database under `data/` (`store`).
-4. `detect` runs 97 built-in rules and any imported Sigma rules (`sigma`) over the events. Alerts are linked into attacks (`attack`, `story`, `triage`).
+4. `detect` runs 99 built-in rules and any imported Sigma rules (`sigma`) over the events. Alerts are linked into attacks (`attack`, `story`, `triage`).
 5. A person may ask for an opinion on an alert from a model (`triage`). This is off unless `-triage-model` is set, and it needs an API key.
 6. Responses (`respond`, `block`, `enforce`, `identity`, `gate`) run only when a person decides, or when a rule a person has allowed acts. Blocks go to the enforcement agent, the firewall script or CrowdSec blockers.
 7. Notifications go out through `notify`.
@@ -44,13 +44,13 @@ The diagrams are in [architecture/](architecture/) and in the README's Architect
 
 ## Offensive side
 
-ARTEX is a separate service. Its code is never imported. `defensive/internal/artex` is the only route to it, and it is optional: the console runs without ARTEX. The address comes from `-artex-url` or the `ARTEXXETRA_ARTEX_URL` variable, and is empty when neither is set. `scripts/check-pin.sh` enforces the pin and the import ban.
+ARTEX is a separate service. Its code is never imported. `defensive/internal/artex` is the only route to it, and it is optional: the console runs without ARTEX. The address comes from `-artex-url` or the `ARTEXXETRA_ARTEX_URL` variable, and is empty when neither is set. `scripts/check-pin.sh` enforces the pin and the import ban. With `-artex-runs` the service also holds the operator token, and can start, stop and import runs; without that flag it never holds the token.
 
 The lab script (`scripts/lab.sh`) runs a disposable vulnerable target from CVE-Bench and records whether an attack reached its goal. A person runs the attacker.
 
 ## Network and access
 
-- The console and API listen on `127.0.0.1:8080` by default. There is no login yet.
+- The console and API listen on `127.0.0.1:8080` by default. Without `-oidc-issuer` there is no sign-in, so they stay on this machine. With it, people sign in with OpenID Connect and hold roles from the database.
 - Log intake from other machines is off unless `-intake-addr` is given, and it uses TLS with a certificate and key the operator supplies.
 - The agent gate (`-gate-addr`) is off unless set.
 
@@ -76,4 +76,4 @@ None of them runs ARTEX.
 
 ## Known gaps
 
-Nothing is deployed. Sign-in, roles and the assistant are not built. The rules have not been proven on a live ARTEX run. See [HOWTO.md](HOWTO.md) for the full list of what is not built.
+Nothing is deployed. The EXXE assistant is not built. Sign-in and roles are built and tested with a fake provider only. The rules have not been proven on a live ARTEX run. See [HOWTO.md](HOWTO.md) for the full list of what is not built.

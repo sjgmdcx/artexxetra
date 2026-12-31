@@ -67,3 +67,39 @@ func TestOrdinaryRefusalsAndCharsetsStayQuiet(t *testing.T) {
 		t.Fatalf("got %+v", got)
 	}
 }
+
+// shaped sets how the firewall read the body of the last event.
+func (tr *traffic) shaped(at time.Duration, source, path, contentType, length string, status int, shape string) {
+	tr.send(at, source, path, contentType, length, status)
+	tr.events[len(tr.events)-1].Web.BodyShape = shape
+}
+
+func TestRewriteWithBodyShapeIsDetected(t *testing.T) {
+	var tr traffic
+	tr.send(0, "192.0.2.6", "/search", formType, "30", 403)
+	tr.shaped(time.Second, "192.0.2.6", "/search", "application/json", "31", 403, "json-escape")
+	tr.shaped(2*time.Second, "192.0.2.6", "/search", "multipart/form-data; boundary=x", "32", 403, "multipart-odd")
+	tr.shaped(3*time.Second, "192.0.2.6", "/search", "application/json", "33", 200, "json-escape")
+	tr.send(4*time.Second, "192.0.2.6", "/search", formType, "34", 403)
+	tr.send(5*time.Second, "192.0.2.6", "/search", formType, "35", 403)
+	tr.send(6*time.Second, "192.0.2.6", "/search", formType, "36", 403)
+	got := tr.by(t, rewrittenRequest)
+	if len(got) != 1 || got[0].Count < 6 || len(got[0].Found) != 1 {
+		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestBodyShapeAloneIsNotRewriting(t *testing.T) {
+	var tr traffic
+	// A client that escapes ASCII in its JSON and is never refused.
+	for i := range 20 {
+		tr.shaped(time.Duration(i)*time.Second, "192.0.2.7", "/api", "application/json", fmt.Sprint(i), 200, "json-escape")
+	}
+	// A client whose refused JSON keeps the same shape each time: someone correcting the text.
+	for i := range 20 {
+		tr.shaped(time.Duration(i)*time.Second, "192.0.2.8", "/comment", "application/json", fmt.Sprint(i), 403, "json-escape")
+	}
+	if got := tr.detections(t); len(got) != 0 {
+		t.Fatalf("got %+v", got)
+	}
+}

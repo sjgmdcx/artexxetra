@@ -30,6 +30,7 @@ Every persistent file the project creates, moves or deletes is listed here, with
 | `defensive/internal/detect/callback.go` | Rule for a name a web request carried, looked up or connected to afterwards (T1190) |
 | `defensive/internal/detect/callback_test.go` | Made-up attack and ordinary traffic for the callback rule |
 | `defensive/internal/store/naming_test.go` | Tests for whole-name matching in web requests |
+| `defensive/internal/runner/` | Starts, watches and imports ARTEX runs from the console, used only with `-artex-runs` |
 | `defensive/internal/scorecard/testdata/` | Recorded cases and made-up ordinary traffic for the scorecard |
 | `ARTEX_RELEASE` | The approved ARTEX release, read by the build and the pin check |
 | `offensive/` | Submodule: our fork of ARTEX, pinned, never edited |
@@ -42,3 +43,14 @@ Every persistent file the project creates, moves or deletes is listed here, with
 | `.github/workflows/threat-reports.yml` | Opens issues for new threat reports |
 | `.github/workflows/diagrams.yml` | Redraws the diagrams on `main` |
 | `src/brand/` | Banner, logo, EXXE mark, colour tokens and fonts |
+| `defensive/internal/access/access.go` | Permissions, the fixed policies, and the role and name rules |
+| `defensive/internal/access/access_test.go` | Tests that roles grant only what their policies allow |
+| `defensive/internal/store/access.go` | Identities, roles, groups and machine tokens, and the last-administrator guard |
+| `defensive/internal/store/access_test.go` | Tests for sign-in identities, group roles, disabling and the last administrator |
+| `defensive/internal/httpapi/auth.go` | OpenID Connect sign-in, sessions, role switching and the permission guard |
+| `defensive/internal/httpapi/auth_test.go` | Tests sign-in against a fake provider and refused tokens, and each route's permission |
+| `defensive/internal/httpapi/access.go` | API for the Users, Roles and Groups sections |
+| `defensive/cmd/artexxetra/machines.go` | The `machine-token` command that gives a firewall its token |
+| `src/shell/Gate.tsx` | Shows the sign-in or waiting page until someone holds a role |
+| `src/shell/session.ts` | Who the console is talking to, and its permissions |
+| `src/areas/Access.tsx` | Your account, Users, Roles, Groups and Policies screens |

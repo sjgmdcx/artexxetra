@@ -176,6 +176,10 @@ type Web struct {
 	// ContentType is what the client said the body was. A multipart boundary is
 	// left out, because it is different every time.
 	ContentType string `json:"contentType,omitempty"`
+	// BodyShape is how the body was written, where our web firewall read it:
+	// "json-escape" and "multipart-odd", comma-separated. Empty when the body was
+	// not read or nothing in it stood out.
+	BodyShape string `json:"bodyShape,omitempty"`
 	// Firewall is what our web firewall did with the request, "flagged" or
 	// "refused" or "limited", and FirewallRules the ids of the rules that matched.
 	Firewall      string `json:"firewall,omitempty"`
@@ -183,6 +187,8 @@ type Web struct {
 	// Trap says the request used a decoy our web firewall serves: "page" or
 	// "login".
 	Trap string `json:"trap,omitempty"`
+	// Elapsed is how long the server took to answer, in milliseconds. Zero when the log does not say.
+	Elapsed int64 `json:"elapsedMs,omitempty"`
 	// Malformed holds the request line when it was not valid HTTP. Method and Path are then empty.
 	Malformed string `json:"malformed,omitempty"`
 }

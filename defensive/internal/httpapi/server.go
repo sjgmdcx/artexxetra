@@ -13,7 +13,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/sjgmdcx/artexxetra/defensive/internal/access"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/artex"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/runner"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/store"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/triage"
 )
@@ -24,11 +26,14 @@ type Config struct {
 	ARTEXRelease string
 	Console      fs.FS
 	Store        *store.Store
-	NeverBlock   []netip.Prefix // added to the addresses that are never blocked
-	Sites        Sites          // the sites each machine serves
-	AutoLimit    int            // blocks an hour made without a person, or 0 for the default
-	DryRun       time.Duration  // how long a rule is tried before it may block by itself
-	Triage       *triage.Triage // asks a model about alerts, or nil when not set up
+	NeverBlock   []netip.Prefix  // added to the addresses that are never blocked
+	Sites        Sites           // the sites each machine serves
+	AutoLimit    int             // blocks an hour made without a person, or 0 for the default
+	DryRun       time.Duration   // how long a rule is tried before it may block by itself
+	Triage       *triage.Triage  // asks a model about alerts, or nil when not set up
+	Auth         *Auth           // signs people in, or nil for the console on this machine alone
+	HostNames    []string        // web addresses besides the local names that may reach the service
+	Runs         *runner.Manager // starts ARTEX tasks from the console, or nil when that is off
 }
 
 // Sites are the sites each machine serves. A machine with none listed serves the
@@ -56,6 +61,7 @@ type offensiveStatus struct {
 	State   string `json:"state"` // not_configured, reachable or unreachable
 	Release string `json:"release"`
 	URL     string `json:"url,omitempty"`
+	Runs    bool   `json:"runs"` // runs can be started from the console
 }
 
 type status struct {
@@ -65,83 +71,134 @@ type status struct {
 // New returns the handler for the whole application.
 func New(cfg Config) http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/status", cfg.status)
-	mux.HandleFunc("GET /api/events", cfg.events)
-	mux.HandleFunc("GET /api/logs", cfg.logs)
-	mux.HandleFunc("GET /api/runs", cfg.runs)
-	mux.HandleFunc("GET /api/fixes", cfg.fixes)
-	mux.HandleFunc("POST /api/hunt", cfg.runHunt)
-	mux.HandleFunc("GET /api/reports", cfg.reports)
-	mux.HandleFunc("POST /api/reports", cfg.keepReport)
-	mux.HandleFunc("POST /api/reports/read", cfg.readReport)
-	mux.HandleFunc("POST /api/reports/remove", cfg.removeReport)
-	mux.HandleFunc("GET /api/runs/{id}/replay", cfg.replay)
-	mux.HandleFunc("GET /api/detections", cfg.detections)
-	mux.HandleFunc("GET /api/alerts", cfg.alerts)
-	mux.HandleFunc("GET /api/health", cfg.health)
-	mux.HandleFunc("GET /api/trail", cfg.trail)
-	mux.HandleFunc("GET /api/notifications", cfg.notifications)
-	mux.HandleFunc("POST /api/alerts/{id}/close", cfg.closeAlert)
-	mux.HandleFunc("POST /api/alerts/{id}/reopen", cfg.reopenAlert)
-	mux.HandleFunc("GET /api/alerts/{id}/case", cfg.alertCase)
-	mux.HandleFunc("POST /api/alerts/{id}/status", cfg.setStatus)
-	mux.HandleFunc("POST /api/alerts/{id}/owner", cfg.setOwner)
-	mux.HandleFunc("POST /api/alerts/{id}/notes", cfg.addNote)
-	mux.HandleFunc("POST /api/alerts/{id}/export", cfg.exportCase)
-	mux.HandleFunc("POST /api/alerts/{id}/triage", cfg.triageAlert)
-	mux.HandleFunc("POST /api/alerts/{id}/investigate", cfg.investigate)
-	mux.HandleFunc("POST /api/alerts/{id}/propose", cfg.propose)
-	mux.HandleFunc("POST /api/alerts/{id}/ask", cfg.question)
-	mux.HandleFunc("GET /api/alerts/{id}/evidence", cfg.evidence)
-	mux.HandleFunc("POST /api/alerts/{id}/evidence", cfg.askEvidence)
-	mux.HandleFunc("GET /api/gate", cfg.heldCalls)
-	mux.HandleFunc("POST /api/gate/{id}", cfg.decideCall)
-	mux.HandleFunc("GET /api/stories", cfg.stories)
-	mux.HandleFunc("POST /api/alerts/{id}/apart", cfg.setApart)
-	mux.HandleFunc("GET /api/rules", cfg.rules)
-	mux.HandleFunc("POST /api/rules", cfg.saveRule)
-	mux.HandleFunc("POST /api/rules/test", cfg.tryRule)
-	mux.HandleFunc("POST /api/rules/sigma/test", cfg.trySigma)
-	mux.HandleFunc("POST /api/rules/sigma", cfg.importSigma)
-	mux.HandleFunc("POST /api/rules/{id}/restore", cfg.restoreRule)
-	mux.HandleFunc("GET /api/coverage", cfg.coverage)
-	mux.HandleFunc("POST /api/coverage", cfg.addResult)
-	mux.HandleFunc("POST /api/coverage/{id}/remove", cfg.removeResult)
-	mux.HandleFunc("GET /api/contain", cfg.containments)
-	mux.HandleFunc("GET /api/contain/check", cfg.containCheck)
-	mux.HandleFunc("POST /api/contain", cfg.contain)
-	mux.HandleFunc("POST /api/contain/{id}/release", cfg.release)
-	mux.HandleFunc("GET /api/blocks", cfg.blocks)
-	mux.HandleFunc("GET /api/blocks/check", cfg.blockCheck)
-	mux.HandleFunc("GET /api/blocks/list", cfg.blockList)
-	mux.HandleFunc("POST /api/blocks", cfg.addBlock)
-	mux.HandleFunc("POST /api/blocks/{id}/lift", cfg.liftBlock)
-	mux.HandleFunc("GET /api/known", cfg.known)
-	mux.HandleFunc("POST /api/known", cfg.addKnown)
-	mux.HandleFunc("POST /api/known/{id}/remove", cfg.removeKnown)
-	mux.HandleFunc("GET /api/stop", cfg.emergency)
-	mux.HandleFunc("POST /api/stop", cfg.startStop)
-	mux.HandleFunc("POST /api/stop/end", cfg.endStop)
-	mux.HandleFunc("GET /api/proposals", cfg.proposals)
-	mux.HandleFunc("POST /api/proposals/{id}", cfg.decideProposal)
-	mux.HandleFunc("GET /api/policy", cfg.policy)
-	mux.HandleFunc("POST /api/policy", cfg.setPolicy)
+	for _, r := range routeTable(cfg) {
+		mux.Handle(r.pattern, cfg.guard(r.perm, r.handle))
+	}
+	if cfg.Auth != nil {
+		mux.HandleFunc("GET /auth/login", cfg.Auth.login)
+		mux.HandleFunc("GET /auth/callback", cfg.callback)
+		mux.HandleFunc("POST /auth/logout", cfg.logout)
+	}
 	mux.HandleFunc("GET /api/", http.NotFound)
 	mux.Handle("GET /", console(cfg.Console))
 	// Refuses changes that a browser says were started by another site.
-	return securityHeaders(localNamesOnly(http.NewCrossOriginProtection().Handler(asConsole(mux))))
+	return securityHeaders(hostNames(cfg.HostNames, http.NewCrossOriginProtection().Handler(cfg.authenticate(mux))))
 }
 
-// asConsole records what is done here as done at the console. Nobody signs in
-// yet, so it can't say by whom.
-func asConsole(next http.Handler) http.Handler {
+// route is one address the API answers, the permission it needs and what answers it.
+// An empty permission means any signed-in person.
+type route struct {
+	pattern string
+	perm    string
+	handle  http.HandlerFunc
+}
+
+// routeTable lists every API route with the permission that guards it. Every
+// route needs one, which a test checks.
+func routeTable(cfg Config) []route {
+	return []route{
+		{"GET /api/status", access.HealthRead, cfg.status},
+		{"GET /api/health", access.HealthRead, cfg.health},
+		{"GET /api/session", access.Open, cfg.session},
+		{"POST /api/session/role", "", cfg.assumeRole},
+		{"GET /api/events", access.EventsRead, cfg.events},
+		{"GET /api/logs", access.EventsRead, cfg.logs},
+		{"GET /api/runs", access.RunsRead, cfg.runs},
+		{"GET /api/artex/runs", access.RunsRead, cfg.artexRuns},
+		{"POST /api/artex/runs", access.RunsStart, cfg.startArtexRun},
+		{"POST /api/artex/runs/{id}/stop", access.RunsStop, cfg.stopArtexRun},
+		{"GET /api/runs/{id}/replay", access.RunsRead, cfg.replay},
+		{"GET /api/fixes", access.CoverageRead, cfg.fixes},
+		{"POST /api/hunt", access.HuntRun, cfg.runHunt},
+		{"GET /api/reports", access.ReportsRead, cfg.reports},
+		{"POST /api/reports", access.ReportsWrite, cfg.keepReport},
+		{"POST /api/reports/read", access.ReportsRead, cfg.readReport},
+		{"POST /api/reports/remove", access.ReportsWrite, cfg.removeReport},
+		{"GET /api/detections", access.RulesRead, cfg.detections},
+		{"GET /api/alerts", access.AlertsRead, cfg.alerts},
+		{"GET /api/trail", access.TrailRead, cfg.trail},
+		{"GET /api/notifications", access.NotificationsRead, cfg.notifications},
+		{"POST /api/alerts/{id}/close", access.AlertsWrite, cfg.closeAlert},
+		{"POST /api/alerts/{id}/reopen", access.AlertsWrite, cfg.reopenAlert},
+		{"GET /api/alerts/{id}/case", access.AlertsRead, cfg.alertCase},
+		{"POST /api/alerts/{id}/status", access.AlertsWrite, cfg.setStatus},
+		{"POST /api/alerts/{id}/owner", access.AlertsWrite, cfg.setOwner},
+		{"POST /api/alerts/{id}/notes", access.AlertsWrite, cfg.addNote},
+		{"POST /api/alerts/{id}/export", access.AlertsWrite, cfg.exportCase},
+		{"POST /api/alerts/{id}/triage", access.AlertsWrite, cfg.triageAlert},
+		{"POST /api/alerts/{id}/investigate", access.AlertsWrite, cfg.investigate},
+		{"POST /api/alerts/{id}/propose", access.AlertsWrite, cfg.propose},
+		{"POST /api/alerts/{id}/ask", access.AlertsWrite, cfg.question},
+		{"GET /api/alerts/{id}/evidence", access.AlertsRead, cfg.evidence},
+		{"POST /api/alerts/{id}/evidence", access.AlertsWrite, cfg.askEvidence},
+		{"GET /api/gate", access.ApprovalsRead, cfg.heldCalls},
+		{"POST /api/gate/{id}", access.ApprovalsDecide, cfg.decideCall},
+		{"GET /api/stories", access.AlertsRead, cfg.stories},
+		{"POST /api/alerts/{id}/apart", access.AlertsWrite, cfg.setApart},
+		{"GET /api/rules", access.RulesRead, cfg.rules},
+		{"POST /api/rules", access.RulesWrite, cfg.saveRule},
+		{"POST /api/rules/test", access.RulesWrite, cfg.tryRule},
+		{"POST /api/rules/sigma/test", access.RulesWrite, cfg.trySigma},
+		{"POST /api/rules/sigma", access.RulesWrite, cfg.importSigma},
+		{"POST /api/rules/{id}/restore", access.RulesWrite, cfg.restoreRule},
+		{"GET /api/coverage", access.CoverageRead, cfg.coverage},
+		{"POST /api/coverage", access.CoverageWrite, cfg.addResult},
+		{"POST /api/coverage/{id}/remove", access.CoverageWrite, cfg.removeResult},
+		{"GET /api/contain", access.ContainRead, cfg.containments},
+		{"GET /api/contain/check", access.ContainRead, cfg.containCheck},
+		{"POST /api/contain", access.ContainWrite, cfg.contain},
+		{"POST /api/contain/{id}/release", access.ContainWrite, cfg.release},
+		{"GET /api/blocks", access.BlockRead, cfg.blocks},
+		{"GET /api/blocks/check", access.BlockRead, cfg.blockCheck},
+		{"GET /api/blocks/list", access.BlockList, cfg.blockList},
+		{"POST /api/blocks", access.BlockCreate, cfg.addBlock},
+		{"POST /api/blocks/{id}/lift", access.BlockLift, cfg.liftBlock},
+		{"GET /api/known", access.KnownRead, cfg.known},
+		{"POST /api/known", access.KnownWrite, cfg.addKnown},
+		{"POST /api/known/{id}/remove", access.KnownWrite, cfg.removeKnown},
+		{"GET /api/stop", access.StopRead, cfg.emergency},
+		{"POST /api/stop", access.StopWrite, cfg.startStop},
+		{"POST /api/stop/end", access.StopWrite, cfg.endStop},
+		{"GET /api/proposals", access.ApprovalsRead, cfg.proposals},
+		{"POST /api/proposals/{id}", access.ApprovalsDecide, cfg.decideProposal},
+		{"GET /api/policy", access.PolicyRead, cfg.policy},
+		{"POST /api/policy", access.PolicyWrite, cfg.setPolicy},
+		{"GET /api/access", access.UsersManage, cfg.accessList},
+		{"POST /api/access/users/{id}/roles", access.UsersManage, cfg.setUserRoles},
+		{"POST /api/access/users/{id}/groups", access.UsersManage, cfg.setUserGroups},
+		{"POST /api/access/users/{id}/disabled", access.UsersManage, cfg.setUserDisabled},
+		{"POST /api/access/users/{id}/remove", access.UsersManage, cfg.removeUser},
+		{"POST /api/access/roles", access.UsersManage, cfg.saveRole},
+		{"POST /api/access/roles/{name}/remove", access.UsersManage, cfg.removeRole},
+		{"POST /api/access/groups", access.UsersManage, cfg.saveGroup},
+		{"POST /api/access/groups/{name}/remove", access.UsersManage, cfg.removeGroup},
+	}
+}
+
+// hostNames refuses requests for a web address that is not one of the names this
+// service is meant to be reached by. The local names always work. Without this, a
+// web page could point its own name at this service and read it.
+func hostNames(names []string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		next.ServeHTTP(w, r.WithContext(store.By(r.Context(), "console, nobody signed in")))
+		local, _ := r.Context().Value(http.LocalAddrContextKey).(net.Addr)
+		checked := len(names) > 0 || local != nil && isLoopback(local.String())
+		if checked && !isLoopback(r.Host) && !slices.ContainsFunc(names, func(n string) bool { return strings.EqualFold(hostOnly(r.Host), n) }) {
+			http.Error(w, "Open ARTEXXETRA at one of the addresses it was set up for.", http.StatusForbidden)
+			return
+		}
+		next.ServeHTTP(w, r)
 	})
 }
 
+func hostOnly(hostport string) string {
+	if host, _, err := net.SplitHostPort(hostport); err == nil {
+		return host
+	}
+	return strings.Trim(hostport, "[]")
+}
+
 func (cfg Config) status(w http.ResponseWriter, r *http.Request) {
-	out := status{Offensive: offensiveStatus{State: "not_configured", Release: cfg.ARTEXRelease}}
+	out := status{Offensive: offensiveStatus{State: "not_configured", Release: cfg.ARTEXRelease, Runs: cfg.Runs != nil}}
 	if cfg.ARTEX != nil {
 		out.Offensive.URL = cfg.ARTEX.URL()
 		out.Offensive.State = "reachable"
@@ -181,20 +238,6 @@ func securityHeaders(next http.Handler) http.Handler {
 		h.Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
-		next.ServeHTTP(w, r)
-	})
-}
-
-// localNamesOnly stops a web page from reading the API by pointing its own domain
-// name at this machine. There is no login yet, so on a local connection only the
-// local names are accepted.
-func localNamesOnly(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		local, _ := r.Context().Value(http.LocalAddrContextKey).(net.Addr)
-		if local != nil && isLoopback(local.String()) && !isLoopback(r.Host) {
-			http.Error(w, "Open ARTEXXETRA at localhost or 127.0.0.1", http.StatusForbidden)
-			return
-		}
 		next.ServeHTTP(w, r)
 	})
 }

@@ -70,20 +70,21 @@ const pages = {
   "1-overview": [
     "Overview",
     `ARTEXXETRA as of ${asOf}. Built is not yet proven: no lab run with an attack tool.`,
-    box("A person, in a browser", "Same machine only. There is no login.") +
+    box("A person, in a browser", "Same machine only, or signed in through OpenID Connect.") +
       arrow("HTTP on <code>127.0.0.1:8080</code>", "both") +
       zone("DEFENSIVE: one Go service", stack(
         box("React console", "Offensive, Defensive and Settings. Screens say what is connected.", "blue"),
         box("Collect, detect, alert, respond", "<code>defensive/</code>", "blue"),
         box("SQLite database", "In <code>data/</code>. Events kept 30 days.", "blue"),
-        box("Sign-in and roles, EXXE, log import and team chat", "", "plan"),
+        box("Sign-in, users and roles", "OpenID Connect. Roles and groups in the database. Machine tokens for firewalls.", "blue"),
+        box("EXXE, log import and team chat", "", "plan"),
       ), "blue") +
       row(arrow("logs in, blocks out", "both"), arrow("reads runs and retests", "up")) +
       row(
         box("Protected systems", "Web and app servers, Linux machines, firewalls, network sensors, honeypots, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL, AI apps and MCP servers"),
         zone("OFFENSIVE", stack(
           box("ARTEX v0.7.2", "Separate service with its own database and AI key", "red"),
-          box("Our own ARTEX screens", "Status and imported runs. The rest say not connected.", "red"),
+          box("Our own ARTEX screens", "Status, runs started here (with -artex-runs) and imported runs. The rest say not connected.", "red"),
         ), "red"),
       ) +
       row(arrow("attack", "up"), arrow("tests, in a lab", "down", true)) +
@@ -111,7 +112,7 @@ const pages = {
       box("Parse and mask secrets", "Bad lines are counted and skipped", "blue") + arrow() +
       box("SQLite", "Events, runs, rules, alerts, blocks, test results", "blue") +
       arrow("new events, checked as they arrive") +
-      zone("Rule engine: 97 built-in rules, and Sigma rules you import", stack(
+      zone("Rule engine: 99 built-in rules, and Sigma rules you import", stack(
         box("Web and sign-ins: 27", "Chains of rules, guessing, mapping, injection, access, passwords, attacks from many addresses, attack tool names, firewall bypass, what our web firewall flags, refuses or slows", "blue"),
         box("Traps, tokens, timing and threat lists: 17", "Decoys, firewall bait logins, honeypots, scans, forged tokens, races, request smuggling, stolen credentials, listed addresses and domains, including past activity", "blue"),
         box("Machines and network: 17", "Outbound connections, server takeover, activity after a break-in on Linux and Windows, tampering with Windows protection, attack agents starting, DNS tunnels, beacons, sensor signatures", "blue"),

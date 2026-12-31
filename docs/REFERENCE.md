@@ -34,6 +34,19 @@ This is the index of everything the project produces. The registry of persistent
 
 The diagrams are redrawn by [diagrams.yml](../.github/workflows/diagrams.yml) on `main`.
 
+## Sign-in and access
+
+| Artifact | Path |
+| --- | --- |
+| Permissions, fixed policies and the role rules | [defensive/internal/access/access.go](../defensive/internal/access/access.go) |
+| Identities, roles, groups and machine tokens in the database | [defensive/internal/store/access.go](../defensive/internal/store/access.go) |
+| OpenID Connect sign-in, sessions and the permission guard | [defensive/internal/httpapi/auth.go](../defensive/internal/httpapi/auth.go) |
+| Users, roles and groups API | [defensive/internal/httpapi/access.go](../defensive/internal/httpapi/access.go) |
+| Route permissions | [defensive/internal/httpapi/server.go](../defensive/internal/httpapi/server.go) |
+| Machine token command | [defensive/cmd/artexxetra/machines.go](../defensive/cmd/artexxetra/machines.go) |
+| Sign-in gate and session types in the console | [src/shell/Gate.tsx](../src/shell/Gate.tsx), [src/shell/session.ts](../src/shell/session.ts) |
+| Your account, Users, Roles, Groups and Policies screens | [src/areas/Access.tsx](../src/areas/Access.tsx) |
+
 ## Console screenshots
 
 Under [docs/console/](console/). Each screen has a light and a dark version, for example `attacks-light.webp` and `attacks-dark.webp`. The screens are `attacks`, `matched`, `offensive`, `overview`, `exxe`, `settings` and `settings-off`.
