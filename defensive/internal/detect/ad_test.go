@@ -33,11 +33,20 @@ func TestDomainAttacksAreDetected(t *testing.T) {
 	read(time.Minute, 4768, `"TargetUserName":"b","PreAuthType":0`)
 	read(2*time.Minute, 4662, `"SubjectUserName":"sam","Properties":"{1131f6ad-9c07-11d1-f79f-00c04fc2dcd2}"`)
 	read(3*time.Minute, 4732, `"SubjectUserName":"sam","TargetUserName":"Administrators"`)
+	read(4*time.Minute, 4887, `"Requester":"CORP\\ws01$","SubjectAlternativeName":"DNS Name=dc01.corp.local"`)
+	read(4*time.Minute, 4899, `"SubjectUserName":"sam"`)
+	read(4*time.Minute, 4900, `"SubjectUserName":"sam"`)
+	read(4*time.Minute, 4882, `"SubjectUserName":"sam"`)
+	read(4*time.Minute, 4890, `"SubjectUserName":"sam"`)
+	read(4*time.Minute, 4891, `"SubjectUserName":"sam"`)
+	read(4*time.Minute, 4885, `"SubjectUserName":"sam"`)
+	read(4*time.Minute, 4896, `"SubjectUserName":"sam"`)
 	found := map[string]int{}
 	for _, d := range tr.detections(t) {
 		found[d.Rule]++
 	}
-	for _, rule := range []string{adWeakTickets, adManyTickets, adNoPreauth, adReplication, adAdminAdded, adAnonymous, "password-spray"} {
+	for _, rule := range []string{adWeakTickets, adManyTickets, adNoPreauth, adReplication, adAdminAdded, adAnonymous,
+		adCertMismatch, adTemplate, adTemplateRight, adCAPermissions, adCAManagers, adCAConfig, adAuditOff, adRowsDeleted, "password-spray"} {
 		if found[rule] == 0 {
 			t.Errorf("%s: nothing found in %v", rule, found)
 		}

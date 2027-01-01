@@ -112,7 +112,7 @@ const pages = {
       box("Parse and mask secrets", "Bad lines are counted and skipped", "blue") + arrow() +
       box("SQLite", "Events, runs, rules, alerts, blocks, test results", "blue") +
       arrow("new events, checked as they arrive") +
-      zone("Rule engine: 99 built-in rules, and Sigma rules you import", stack(
+      zone("Rule engine: 107 built-in rules, and Sigma rules you import", stack(
         box("Web and sign-ins: 27", "Chains of rules, guessing, mapping, injection, access, passwords, attacks from many addresses, attack tool names, firewall bypass, what our web firewall flags, refuses or slows", "blue"),
         box("Traps, tokens, timing and threat lists: 17", "Decoys, firewall bait logins, honeypots, scans, forged tokens, races, request smuggling, stolen credentials, listed addresses and domains, including past activity", "blue"),
         box("Machines and network: 17", "Outbound connections, server takeover, activity after a break-in on Linux and Windows, tampering with Windows protection, attack agents starting, DNS tunnels, beacons, sensor signatures", "blue"),
