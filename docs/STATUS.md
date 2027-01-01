@@ -40,3 +40,9 @@
 - Added the project documentation set and hygiene rules, as the project standard requires.
 - Added `/tmp/` to `.gitignore`.
 - Checked the pin, built the service and reran the scorecard before writing the runbook.
+
+### 2027-01-01
+
+- Added the decoy self-test, `artexxetra-waf check-traps`. It answers the decoys as the firewall does, then compares them with the application's own answers, recorded by the operator: the headers the application sends, the Server value, paths named in its answers, bait in its answers, and wording for AI agents. The checks were read from ARTEX v0.7.3 (pin 13afe83) decoy detection and rewritten here. The thresholds are ours. Tested on made-up answers only. No lab run against ARTEX.
+- `make-traps` no longer suggests naming the decoys in `robots.txt` or an HTML comment, which the self-test flags.
+- Not done: the sign-in POST answer is not checked, and the self-test does not crawl the application.
