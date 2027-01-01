@@ -19,10 +19,24 @@ const (
 	adReplication = "ad-replication"
 	adAdminAdded  = "ad-admin-added"
 	adAnonymous   = "ad-anonymous"
+
+	// Certificate Services. The rules are about changes to the CA and its templates,
+	// and a machine asking for a name that is not its own. The ATT&CK mapping is ours.
+	adCertMismatch  = "ad-cert-identity-mismatch"
+	adTemplate      = "ad-cert-template-changed"
+	adTemplateRight = "ad-cert-template-security"
+	adCAPermissions = "ad-ca-permissions"
+	adCAManagers    = "ad-ca-managers"
+	adCAConfig      = "ad-ca-config"
+	adAuditOff      = "ad-ca-audit-off"
+	adRowsDeleted   = "ad-ca-rows-deleted"
 )
 
 // adAtOnce are the rules where one event is enough.
-var adAtOnce = map[string]string{adReplication: adlog.Replication, adAdminAdded: adlog.AdminAdded}
+var adAtOnce = map[string]string{adReplication: adlog.Replication, adAdminAdded: adlog.AdminAdded,
+	adCertMismatch: adlog.CertMismatch, adTemplate: adlog.TemplateChanged, adTemplateRight: adlog.TemplateSecurity,
+	adCAPermissions: adlog.CAPermissions, adCAManagers: adlog.CAManagers, adCAConfig: adlog.CAConfig,
+	adAuditOff: adlog.AuditOff, adRowsDeleted: adlog.RowsDeleted}
 
 func adRules() []Rule {
 	app := func(action string) Match { return Match{Log: string(event.KindApp), Action: action} }
@@ -42,6 +56,22 @@ func adRules() []Rule {
 			"If nobody you know did this, remove the member and check what both accounts did."),
 		rule(adAnonymous, "Repeated anonymous sessions", KindCount, "low", "T1087.002", adlog.Anonymous, "source", "events", 600, 5,
 			"Restrict anonymous access on the domain controller."),
+		rule(adCertMismatch, "Machine asked for a certificate for another name", adCertMismatch, "high", "T1649", "", "account", "events", 600, 1,
+			"Revoke the certificate, then check the template, who can enrol on it, and what that certificate was used for."),
+		rule(adTemplate, "Certificate template changed", adTemplate, "medium", "T1649", "", "account", "events", 600, 1,
+			"Compare the old and new template content in the event. Revert it unless this change was planned."),
+		rule(adTemplateRight, "Certificate template permissions changed", adTemplateRight, "high", "T1649", "", "account", "events", 600, 1,
+			"Remove any right that lets someone other than the certificate team enrol on or write to the template."),
+		rule(adCAPermissions, "Certificate authority permissions changed", adCAPermissions, "high", "T1649", "", "account", "events", 600, 1,
+			"Remove any right added for an account that should not manage or enrol on this authority."),
+		rule(adCAManagers, "Certificate manager settings changed", adCAManagers, "high", "T1649", "", "account", "events", 600, 1,
+			"Check whether manager approval or enrolment on behalf of others was switched on or off, and by whom."),
+		rule(adCAConfig, "Certificate authority configuration changed", adCAConfig, "medium", "T1649", "", "account", "events", 600, 1,
+			"Check the changed entry with certutil. Treat changes to policy, exit module or CRL settings as suspect until confirmed."),
+		rule(adAuditOff, "Certificate authority auditing changed", adAuditOff, "high", "T1685.001", "", "account", "events", 600, 1,
+			"Turn auditing back on, and check what ran while it was off."),
+		rule(adRowsDeleted, "Certificate database rows deleted", adRowsDeleted, "high", "T1070", "", "account", "events", 600, 1,
+			"Compare the certificate database with the last backup. Deleted rows can hide certificates that were issued."),
 	}
 }
 
@@ -69,7 +99,10 @@ func init() {
 		action string
 		times  int
 	}{adWeakTickets: {adlog.WeakTicket, 4}, adManyTickets: {adlog.Ticket, 12}, adNoPreauth: {adlog.NoPreauth, 3},
-		adReplication: {adlog.Replication, 1}, adAdminAdded: {adlog.AdminAdded, 1}, adAnonymous: {adlog.Anonymous, 6}}
+		adReplication: {adlog.Replication, 1}, adAdminAdded: {adlog.AdminAdded, 1}, adAnonymous: {adlog.Anonymous, 6},
+		adCertMismatch: {adlog.CertMismatch, 1}, adTemplate: {adlog.TemplateChanged, 1}, adTemplateRight: {adlog.TemplateSecurity, 1},
+		adCAPermissions: {adlog.CAPermissions, 1}, adCAManagers: {adlog.CAManagers, 1}, adCAConfig: {adlog.CAConfig, 1},
+		adAuditOff: {adlog.AuditOff, 1}, adRowsDeleted: {adlog.RowsDeleted, 1}}
 	for id, attack := range attacks {
 		practices[id] = func(p *practiceSet) {
 			for i := range attack.times {

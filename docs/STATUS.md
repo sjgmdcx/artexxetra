@@ -15,6 +15,7 @@
 
 ## Next
 
+- Lab run for certificate abuse on a real CA, with auditing of Certification Services on.
 - Lab run for starting a run from the console (issue 135), tracked as a `lab-run` issue.
 - Work the `defensive-backlog` issues in title order, one per pull request, as [AGENTS.md](../AGENTS.md) describes.
 - A person runs the lab tests. Each one is tracked as a `lab-run` issue, parked with the `backlog` label.
@@ -22,6 +23,13 @@
 - Sign-in and roles (issue 134) are built and await review. Next: try Google sign-in on a real account, and the Sign-in settings screen.
 
 ## Changelog
+
+### 2027-01-01, certificate abuse in Active Directory
+
+- Added eight rules for Certificate Services, for ARTEX v0.7.3's certificate work. The CA's Security events are read from the domain controller log: 4882, 4885, 4887, 4890, 4891, 4896, 4899 and 4900. Built-in rules are now 107.
+- The mismatch rule flags a machine account that was issued a certificate naming another DNS name. It reads only the SAN of event 4887 and does not yet read user principal names. The other seven rules fire on one event each.
+- Event field names for 4887 come from a third-party rule, not from Microsoft's documentation. The ATT&CK mapping is ours. The ATT&CK names file was refreshed for T1649, T1685.001 and T1070.
+- Tested on constructed events only. No certification authority and no ARTEX run. A lab run on a real CA is still needed.
 
 ### 2026-12-30, sign-in and roles (issue 134)
 
