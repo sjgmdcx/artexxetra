@@ -46,13 +46,14 @@ Status: **Built**, each source tested by its parser tests. Live use against your
 | Firewall logs | Built | [Collect firewall logs](../README.md#collect-firewall-logs) |
 | Network sensor logs (Zeek, Suricata) | Built | [Collect network sensor logs](../README.md#collect-network-sensor-logs) |
 | Honeypots and decoys | Built | [Honeypots](../README.md#honeypots), [Decoys](../README.md#decoys) |
+| Decoy self-test (`artexxetra-waf check-traps`) | Built | [Decoys and bait logins](../README.md#decoys-and-bait-logins), [Check the decoys](RUNBOOK.md#check-the-decoys) |
 | Search events | Built | [Search the events](../README.md#search-the-events) |
 
 ## Detect attacks
 
 Status: **Built**. The rules catch 4 of 7 recorded attack cases and flag 0 of 7 made-up ordinary cases (see [Measure the rules](#measure-the-rules)).
 
-- 106 built-in rules run over every event. Alerts appear in the Attacks screen with a next step and the evidence.
+- 114 built-in rules run over every event. Alerts appear in the Attacks screen with a next step and the evidence.
 - Import community Sigma rules with `bin/artexxetra import-sigma`. Details: [Community rules](../README.md#community-rules-sigma).
 - Tune or write rules from the console: [Write and tune rules](../README.md#write-and-tune-rules).
 - Alerts link into attacks: [Linked attacks](../README.md#linked-attacks).

@@ -72,6 +72,16 @@ The check-pin script needs network access to github.com, because it compares the
 
 CI runs the same checks on every pull request, and also draws the diagrams with `node docs/architecture/render.cjs`.
 
+## Check the decoys
+
+Run this after you change the application or the traps file, and before you rely on a decoy:
+
+```bash
+bin/artexxetra-waf check-traps -traps traps.json -app answers.json
+```
+
+`answers.json` holds the application's own answers as a JSON list, each with `method`, `path`, `status`, `headers` and `body`. Record at least five with status 200, across several pages. The command prints each check, and exits with 1 when one fails. Each failure says what to change. The checks and what they do not cover are in [the README](../README.md#decoys-and-bait-logins).
+
 ## Measure the rules
 
 ```bash

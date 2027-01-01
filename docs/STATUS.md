@@ -15,6 +15,7 @@
 
 ## Next
 
+- Lab run for certificate abuse on a real CA, with auditing of Certification Services on.
 - Lab run for starting a run from the console (issue 135), tracked as a `lab-run` issue.
 - Work the `defensive-backlog` issues in title order, one per pull request, as [AGENTS.md](../AGENTS.md) describes.
 - A person runs the lab tests. Each one is tracked as a `lab-run` issue, parked with the `backlog` label.
@@ -26,10 +27,16 @@
 ### 2027-01-01, Android device watch
 
 - Added the device log (`-device-log`, and `/intake/device`): one JSON line per ADB command, with the client's address, the device's serial and the service asked for. Typed text and file names are not kept.
-- Added seven rules for a phone taken over through ADB: driving the screen at machine speed, repeated screen reads, root or protections off, messages and contacts read, installs, security settings changed, and ADB moved onto the network. Built-in rules are now 106.
+- Added seven rules for a phone taken over through ADB: driving the screen at machine speed, repeated screen reads, root or protections off, messages and contacts read, installs, security settings changed, and ADB moved onto the network. Built-in rules are now 114.
 - Count rules may now watch device events as well as web and application events.
 - Tested on made-up commands only. Not built: a recorder that puts ADB commands into this format, and any response to a phone. No lab run yet, and the rules have not been checked against what a real takeover sends.
 - ATT&CK Mobile IDs (T1516, T1513, T1636, T1476, T1453, T1404) were checked against MITRE technique pages found by web search, not in a lab.
+### 2027-01-01, certificate abuse in Active Directory
+
+- Added eight rules for Certificate Services, for ARTEX v0.7.3's certificate work. The CA's Security events are read from the domain controller log: 4882, 4885, 4887, 4890, 4891, 4896, 4899 and 4900. Built-in rules are now 107.
+- The mismatch rule flags a machine account that was issued a certificate naming another DNS name. It reads only the SAN of event 4887 and does not yet read user principal names. The other seven rules fire on one event each.
+- Event field names for 4887 come from a third-party rule, not from Microsoft's documentation. The ATT&CK mapping is ours. The ATT&CK names file was refreshed for T1649, T1685.001 and T1070.
+- Tested on constructed events only. No certification authority and no ARTEX run. A lab run on a real CA is still needed.
 
 ### 2026-12-30, sign-in and roles (issue 134)
 
@@ -48,3 +55,9 @@
 - Added the project documentation set and hygiene rules, as the project standard requires.
 - Added `/tmp/` to `.gitignore`.
 - Checked the pin, built the service and reran the scorecard before writing the runbook.
+
+### 2027-01-01
+
+- Added the decoy self-test, `artexxetra-waf check-traps`. It answers the decoys as the firewall does, then compares them with the application's own answers, recorded by the operator: the headers the application sends, the Server value, paths named in its answers, bait in its answers, and wording for AI agents. The checks were read from ARTEX v0.7.3 (pin 13afe83) decoy detection and rewritten here. The thresholds are ours. Tested on made-up answers only. No lab run against ARTEX.
+- `make-traps` no longer suggests naming the decoys in `robots.txt` or an HTML comment, which the self-test flags.
+- Not done: the sign-in POST answer is not checked, and the self-test does not crawl the application.

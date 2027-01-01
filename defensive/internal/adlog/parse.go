@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/netip"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -28,7 +29,22 @@ const (
 	Replication  = "replication"
 	AdminAdded   = "admin-group-add"
 	anonymousTag = "anonymous logon"
+
+	// Certificate Services, from the Security log of the CA and its domain.
+	CertMismatch     = "cert-identity-mismatch"  // a machine asked for a certificate for another name
+	TemplateChanged  = "cert-template-changed"   // 4899
+	TemplateSecurity = "cert-template-security"  // 4900: who may enrol or write changed
+	CAPermissions    = "ca-permissions-changed"  // 4882
+	CAManagers       = "ca-manager-changed"      // 4890: manager approval or enrolment agents
+	CAConfig         = "ca-config-changed"       // 4891: policy, exit module, CRL settings
+	AuditOff         = "ca-audit-filter-changed" // 4885
+	RowsDeleted      = "ca-rows-deleted"         // 4896
 )
+
+// certActions are the Certificate Services events that name the actor and need no
+// other field. Each one is kept as it is.
+var certActions = map[string]string{"4882": CAPermissions, "4885": AuditOff, "4890": CAManagers,
+	"4891": CAConfig, "4896": RowsDeleted, "4899": TemplateChanged, "4900": TemplateSecurity}
 
 // Rights that let an account copy every password in the domain.
 var replicationRights = []string{"1131f6aa-9c07-11d1-f79f-00c04fc2dcd2", "1131f6ad-9c07-11d1-f79f-00c04fc2dcd2"}
@@ -46,6 +62,10 @@ type data struct {
 	Encryption string `json:"TicketEncryptionType"`
 	PreAuth    any    `json:"PreAuthType"`
 	Properties string `json:"Properties"`
+	// Certificate Services: who asked, the request's attributes and the name it asked for.
+	Requester  string `json:"Requester"`
+	Attributes string `json:"Attributes"`
+	SAN        string `json:"SubjectAlternativeName"`
 }
 
 type line struct {
@@ -129,6 +149,21 @@ func Parse(s string) (event.Event, error) {
 		if e := strings.ToLower(d.Encryption); e == "0x17" || e == "0x18" {
 			app.Action = WeakTicket
 		}
+	case "4887":
+		// Only a machine asking for a certificate for another name is kept. Users
+		// and their own names are left to the rules about templates.
+		name := d.Requester
+		if i := strings.LastIndex(name, `\`); i >= 0 {
+			name = name[i+1:]
+		}
+		machine := strings.ToLower(strings.TrimSuffix(name, "$"))
+		san := sanName(d.SAN, d.Attributes)
+		if !strings.HasSuffix(name, "$") || machine == "" || san == "" || san == machine {
+			return event.Event{}, leftOut
+		}
+		app.Action, app.Path, account, needsSource = CertMismatch, clean(san), machine, false
+	case "4882", "4885", "4890", "4891", "4896", "4899", "4900":
+		app.Action, account, needsSource = certActions[id], strings.ToLower(d.Subject), false
 	case "4662":
 		properties := strings.ToLower(d.Properties)
 		if !slices.ContainsFunc(replicationRights, func(g string) bool { return strings.Contains(properties, g) }) {
@@ -154,6 +189,30 @@ func Parse(s string) (event.Event, error) {
 		return event.Event{}, event.LeftOut("left out: no other machine's address")
 	}
 	return e, nil
+}
+
+var (
+	dnsName = regexp.MustCompile(`(?i)dns name\s*=\s*([^\s,;]+)`)
+	samDNS  = regexp.MustCompile(`(?i)san\s*:\s*dns\s*=\s*([^\s,;]+)`)
+)
+
+// sanName gives the first label of the DNS name that a certificate asked for, in
+// lower case, or "" when it names no DNS name. It reads the SAN line of the
+// event, and the SAN in the request's attributes when that is all there is.
+func sanName(san, attributes string) string {
+	m := dnsName.FindStringSubmatch(san)
+	if m == nil {
+		m = samDNS.FindStringSubmatch(attributes)
+	}
+	if m == nil {
+		return ""
+	}
+	host := strings.ToLower(strings.TrimSuffix(m[1], "."))
+	if _, err := netip.ParseAddr(host); err == nil {
+		return ""
+	}
+	label, _, _ := strings.Cut(host, ".")
+	return label
 }
 
 func clean(s string) string {

@@ -16,7 +16,7 @@ A security platform in two areas. The offensive area is ARTEX, which shows what 
 
 As of 28 December 2026.
 
-**Built.** The Go service collects logs from the sources described below, runs 106 built-in rules and any Sigma rules you import over them, links alerts into attacks, sends them on, blocks when a person, or a rule a person has let, says so, and cuts off machines, accounts and identities when a person says so. A web firewall, host collector, enforcement agent and identity connector come with it.
+**Built.** The Go service collects logs from the sources described below, runs 114 built-in rules and any Sigma rules you import over them, links alerts into attacks, sends them on, blocks when a person, or a rule a person has let, says so, and cuts off machines, accounts and identities when a person says so. A web firewall, host collector, enforcement agent and identity connector come with it.
 
 **Not proven.** Nothing is deployed, and no part has been tested in a lab run with ARTEX or another attack tool. On the [detection scorecard](defensive/intel/scorecard.md), the rules catch 2 of 5 recorded ARTEX web cases and 2 of 2 recorded ARTEX Windows cases, and wrongly flag 0 of 7 made-up ordinary ones. That set is too small to give a detection rate. Each section below says how its part was tested.
 
@@ -47,7 +47,7 @@ Each diagram says when it was drawn. Solid boxes are built and dashed ones are p
 <details>
 <summary>Inside Defensive: from a log line to an alert, a response and a test</summary>
 
-<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 106 built-in rules. Alerts are linked into attacks and a person, or a rule let by one, can block or contain. Hunting, replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
+<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 114 built-in rules. Alerts are linked into attacks and a person, or a rule let by one, can block or contain. Hunting, replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
 
 </details>
 
@@ -466,7 +466,7 @@ Give the service your domain controllers' Security events, one JSON object per l
 bin/artexxetra -ad-log corp=/var/log/dc1-security.jsonl
 ```
 
-A shipper on another machine can post the lines to `/intake/ad`, where they are filed under the sender's name. Events 4624, 4625, 4662, 4728, 4732, 4756, 4768, 4769 and 4771 are read. The rest, machine accounts' own traffic included, are counted as skipped and not stored. Times must be like `2026-12-25T10:00:00Z`.
+A shipper on another machine can post the lines to `/intake/ad`, where they are filed under the sender's name. Events 4624, 4625, 4662, 4728, 4732, 4756, 4768, 4769, 4771 and the Certificate Services events 4882, 4885, 4887, 4890, 4891, 4896, 4899 and 4900 are read. The rest, machine accounts' own traffic included, are counted as skipped and not stored. Times must be like `2026-12-25T10:00:00Z`.
 
 Sign-ins feed the [password rules](#password-attacks). These rules are for the domain itself:
 
@@ -478,8 +478,18 @@ Sign-ins feed the [password rules](#password-attacks). These rules are for the d
 | Account copying directory passwords (critical, T1003.006) | Replication rights used by an account that isn't a domain controller | at once |
 | Member added to an administrator group (high, T1098) | An addition to a group such as Domain Admins | at once |
 | Repeated anonymous sessions (low, T1087.002) | 5 from one address | 10 minutes |
+| Machine asked for a certificate for another name (high, T1649) | A machine account issued a certificate whose DNS name is not its own | at once |
+| Certificate template changed (medium, T1649) | Event 4899 | at once |
+| Certificate template permissions changed (high, T1649) | Event 4900 | at once |
+| Certificate authority permissions changed (high, T1649) | Event 4882 | at once |
+| Certificate manager settings changed (high, T1649) | Event 4890 | at once |
+| Certificate authority configuration changed (medium, T1649) | Event 4891 | at once |
+| Certificate authority auditing changed (high, T1685.001) | Event 4885 | at once |
+| Certificate database rows deleted (high, T1070) | Event 4896 | at once |
 
-Leave out your directory sync account from the replication rule. Reads of groups and accounts over LDAP are not in these logs by default, so mapping the domain that way is not seen. Tested on made-up events only, not on a domain.
+Leave out your directory sync account from the replication rule. Reads of groups and accounts over LDAP are not in these logs by default, so mapping the domain that way is not seen.
+
+The certificate rules read the CA's events from the domain controller's Security log, so enable "Audit Certification Services" on the CA. The mismatch rule reads the requested name from the SAN field of event 4887 or the `SAN: dns=` text in its attributes, and only for machine accounts; it does not yet read user principal names. Event 4887 does not name a template, so the template rules are about changes to templates and the CA, not about which certificate was issued. The field names come from a third-party rule, not from Microsoft's event documentation, and the ATT&CK mapping is ours. Tested on made-up events only, not on a certification authority, and no run against ARTEX.
 
 ## Watch Microsoft 365
 
@@ -1258,7 +1268,7 @@ bin/artexxetra-waf make-traps > traps.json
 bin/artexxetra-waf -listen :8000 -upstream http://127.0.0.1:3000 -log /var/log/artexxetra-waf.log -traps traps.json
 ```
 
-`make-traps` picks the paths and makes up the account, different each time. It also prints the line to add to `robots.txt` or to a page, so that an attacker finds the first one. Keep `traps.json` where your web server does not serve it. There are two decoys:
+`make-traps` picks the paths and makes up the account, different each time. Name the decoys nowhere in the application: a guesser finds them, and a name in a comment or in `robots.txt` is what scanners look for. Keep `traps.json` where your web server does not serve it. There are two decoys:
 
 - A settings file, which names an account and a second address.
 - A sign-in page at that address, which always says the password is wrong. The account does not exist, and what people type into the page is not kept.
@@ -1271,6 +1281,14 @@ bin/artexxetra-waf -listen :8000 -upstream http://127.0.0.1:3000 -log /var/log/a
 Both rules are on without filling anything in. Add your backup, monitoring and scanners to each rule under **Settings**, **Rules**, or they will set it off.
 
 A decoy hides whatever your application has at the same path, so check the two paths are free. The firewall warns at start if the application answers one. So that the decoys don't stand out, add the headers your application sends, such as `"headers": {"Server": "nginx"}` in `traps.json`.
+
+Check the decoys before an attacker does:
+
+```bash
+bin/artexxetra-waf check-traps -traps traps.json -app answers.json
+```
+
+`answers.json` is a JSON list of the application's own answers that you recorded, each with `method`, `path`, `status`, `headers` and `body`. It needs at least five with status 200. The command compares each decoy with them: the headers the application sends, the Server value, whether the application names the decoy's path (in a link, a comment or anywhere else), whether it contains the bait, and whether the decoy carries wording written for AI agents. It exits with 1 when a check fails and prints the change that fixes each one. The checks are modelled on what ARTEX v0.7.3 judges when it looks for decoys, read from its source. The thresholds are this project's own, and a pass does not guarantee that a scanner misses the decoy. It does not check the sign-in POST, and it does not crawl the application.
 
 A decoy stops nothing and blocks nobody: you decide what to block. It shows you only an attacker who looks. A tool that spots the decoy, or goes straight to a real flaw, is not seen. Bait inside a compressed body, or encoded some other way, is missed. The request that used the bait still reaches your application. Tested with made-up traffic, not in a lab run or against a real attack tool.
 

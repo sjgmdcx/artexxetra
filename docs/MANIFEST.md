@@ -58,3 +58,5 @@ Every persistent file the project creates, moves or deletes is listed here, with
 | `src/shell/Gate.tsx` | Shows the sign-in or waiting page until someone holds a role |
 | `src/shell/session.ts` | Who the console is talking to, and its permissions |
 | `src/areas/Access.tsx` | Your account, Users, Roles, Groups and Policies screens |
+| `defensive/internal/waf/trap_check.go` | The decoy self-test: compares the decoys with the application's own answers |
+| `defensive/internal/waf/trap_check_test.go` | Tests the decoy self-test on made-up answers |

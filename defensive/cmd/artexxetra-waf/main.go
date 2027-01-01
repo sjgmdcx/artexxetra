@@ -25,7 +25,7 @@ import (
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
-		slog.Error("the web firewall stopped", "error", err)
+		slog.Error("artexxetra-waf stopped", "error", err)
 		os.Exit(1)
 	}
 }
@@ -41,10 +41,54 @@ func makeTraps(out, help io.Writer) error {
 		return err
 	}
 	_, err = fmt.Fprintf(help, "Save this to a file that your web server does not serve, and give it with -traps.\n"+
-		"So that an attacker finds it, add either of these to your application:\n"+
-		"  to robots.txt:  Disallow: %s\n"+
-		"  to a page:      <!-- old settings: %s -->\n", traps.SettingsFile, traps.SettingsFile)
+		"Name the decoys nowhere in the application: a guesser finds them, and a name in a comment or robots.txt is what scanners look for.\n"+
+		"Then check them against your application's own answers with: artexxetra-waf check-traps -traps FILE -app ANSWERS.json\n")
 	return err
+}
+
+// checkTraps runs the decoy self-test and prints each check. It fails when any check fails.
+func checkTraps(args []string, out io.Writer) error {
+	flags := flag.NewFlagSet("check-traps", flag.ContinueOnError)
+	trapFile := flags.String("traps", "", "file of decoys, made with: artexxetra-waf make-traps")
+	appFile := flags.String("app", "", "JSON file of the application's answers, one object for each: method, path, status, headers, body")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	if *trapFile == "" || *appFile == "" {
+		return errors.New("give -traps and -app")
+	}
+	data, err := os.ReadFile(*trapFile)
+	if err != nil {
+		return err
+	}
+	traps, err := waf.ReadTraps(data)
+	if err != nil {
+		return err
+	}
+	answers, err := os.ReadFile(*appFile)
+	if err != nil {
+		return err
+	}
+	samples, err := waf.ReadSamples(answers)
+	if err != nil {
+		return err
+	}
+	results, err := waf.CheckTraps(traps, samples)
+	if err != nil {
+		return err
+	}
+	for _, r := range results {
+		if r.Passed {
+			fmt.Fprintf(out, "pass  %s: %s\n", r.Decoy, r.Check)
+			continue
+		}
+		fmt.Fprintf(out, "FAIL  %s: %s. %s. Fix: %s\n", r.Decoy, r.Check, r.Detail, r.Fix)
+	}
+	if n := waf.Failed(results); n > 0 {
+		return fmt.Errorf("%d of %d checks failed", n, len(results))
+	}
+	fmt.Fprintf(out, "all %d checks passed\n", len(results))
+	return nil
 }
 
 // loadTraps reads the decoys, and warns where one hides a page of the application.
@@ -74,6 +118,9 @@ func loadTraps(file string, application *url.URL) (*waf.Traps, error) {
 func run(args []string) error {
 	if len(args) == 1 && args[0] == "make-traps" {
 		return makeTraps(os.Stdout, os.Stderr)
+	}
+	if len(args) > 0 && args[0] == "check-traps" {
+		return checkTraps(args[1:], os.Stdout)
 	}
 	flags := flag.NewFlagSet("artexxetra-waf", flag.ContinueOnError)
 	listen := flags.String("listen", ":8000", "address visitors connect to")
