@@ -1230,7 +1230,7 @@ bin/artexxetra-waf make-traps > traps.json
 bin/artexxetra-waf -listen :8000 -upstream http://127.0.0.1:3000 -log /var/log/artexxetra-waf.log -traps traps.json
 ```
 
-`make-traps` picks the paths and makes up the account, different each time. It also prints the line to add to `robots.txt` or to a page, so that an attacker finds the first one. Keep `traps.json` where your web server does not serve it. There are two decoys:
+`make-traps` picks the paths and makes up the account, different each time. Name the decoys nowhere in the application: a guesser finds them, and a name in a comment or in `robots.txt` is what scanners look for. Keep `traps.json` where your web server does not serve it. There are two decoys:
 
 - A settings file, which names an account and a second address.
 - A sign-in page at that address, which always says the password is wrong. The account does not exist, and what people type into the page is not kept.
@@ -1243,6 +1243,14 @@ bin/artexxetra-waf -listen :8000 -upstream http://127.0.0.1:3000 -log /var/log/a
 Both rules are on without filling anything in. Add your backup, monitoring and scanners to each rule under **Settings**, **Rules**, or they will set it off.
 
 A decoy hides whatever your application has at the same path, so check the two paths are free. The firewall warns at start if the application answers one. So that the decoys don't stand out, add the headers your application sends, such as `"headers": {"Server": "nginx"}` in `traps.json`.
+
+Check the decoys before an attacker does:
+
+```bash
+bin/artexxetra-waf check-traps -traps traps.json -app answers.json
+```
+
+`answers.json` is a JSON list of the application's own answers that you recorded, each with `method`, `path`, `status`, `headers` and `body`. It needs at least five with status 200. The command compares each decoy with them: the headers the application sends, the Server value, whether the application names the decoy's path (in a link, a comment or anywhere else), whether it contains the bait, and whether the decoy carries wording written for AI agents. It exits with 1 when a check fails and prints the change that fixes each one. The checks are modelled on what ARTEX v0.7.3 judges when it looks for decoys, read from its source. The thresholds are this project's own, and a pass does not guarantee that a scanner misses the decoy. It does not check the sign-in POST, and it does not crawl the application.
 
 A decoy stops nothing and blocks nobody: you decide what to block. It shows you only an attacker who looks. A tool that spots the decoy, or goes straight to a real flaw, is not seen. Bait inside a compressed body, or encoded some other way, is missed. The request that used the bait still reaches your application. Tested with made-up traffic, not in a lab run or against a real attack tool.
 
