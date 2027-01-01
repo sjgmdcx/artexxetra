@@ -658,6 +658,9 @@ func insert(ctx context.Context, tx *sql.Tx, events []event.Event) error {
 		if e.DB != nil {
 			details = e.DB
 		}
+		if e.Device != nil {
+			details = e.Device
+		}
 		raw, err := json.Marshal(details)
 		if err != nil {
 			return err
@@ -785,6 +788,8 @@ func scanEvents(rows *sql.Rows) ([]event.Event, error) {
 			err = json.Unmarshal(details, &e.Cloud)
 		case event.KindDB:
 			err = json.Unmarshal(details, &e.DB)
+		case event.KindDevice:
+			err = json.Unmarshal(details, &e.Device)
 		}
 		if err != nil {
 			return nil, err

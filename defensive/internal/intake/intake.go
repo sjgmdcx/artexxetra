@@ -19,6 +19,7 @@ import (
 	"github.com/sjgmdcx/artexxetra/defensive/internal/block"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/cloudlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/dblog"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/devicelog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/dnslog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/entralog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/event"
@@ -81,6 +82,9 @@ func New(cfg Config) http.Handler {
 	}))
 	mux.HandleFunc("POST /intake/db", cfg.as(func(w http.ResponseWriter, r *http.Request, sender string) {
 		cfg.receive(w, r, sender+" (db)", sender, dblog.Parse)
+	}))
+	mux.HandleFunc("POST /intake/device", cfg.as(func(w http.ResponseWriter, r *http.Request, sender string) {
+		cfg.receive(w, r, sender+" (device)", sender, devicelog.Parse)
 	}))
 	// A firewall's log covers connections to many places, so it is filed under
 	// the network, with no site to check.

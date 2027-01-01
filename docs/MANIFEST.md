@@ -30,6 +30,10 @@ Every persistent file the project creates, moves or deletes is listed here, with
 | `defensive/internal/detect/callback.go` | Rule for a name a web request carried, looked up or connected to afterwards (T1190) |
 | `defensive/internal/detect/callback_test.go` | Made-up attack and ordinary traffic for the callback rule |
 | `defensive/internal/store/naming_test.go` | Tests for whole-name matching in web requests |
+| `defensive/internal/devicelog/parse.go` | Reads ADB commands sent to Android devices, one JSON line each, and sorts them by what they asked for |
+| `defensive/internal/devicelog/parse_test.go` | Tests the ADB command sorting, masking and refusals on made-up lines |
+| `defensive/internal/detect/device.go` | Seven rules for a phone taken over through ADB (T1516, T1513, T1404, T1636, T1476, T1453) |
+| `defensive/internal/detect/device_test.go` | Made-up takeover and developer traffic for the phone rules |
 | `defensive/internal/runner/` | Starts, watches and imports ARTEX runs from the console, used only with `-artex-runs` |
 | `defensive/internal/scorecard/testdata/` | Recorded cases and made-up ordinary traffic for the scorecard |
 | `ARTEX_RELEASE` | The approved ARTEX release, read by the build and the pin check |

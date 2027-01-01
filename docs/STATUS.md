@@ -23,6 +23,14 @@
 
 ## Changelog
 
+### 2027-01-01, Android device watch
+
+- Added the device log (`-device-log`, and `/intake/device`): one JSON line per ADB command, with the client's address, the device's serial and the service asked for. Typed text and file names are not kept.
+- Added seven rules for a phone taken over through ADB: driving the screen at machine speed, repeated screen reads, root or protections off, messages and contacts read, installs, security settings changed, and ADB moved onto the network. Built-in rules are now 106.
+- Count rules may now watch device events as well as web and application events.
+- Tested on made-up commands only. Not built: a recorder that puts ADB commands into this format, and any response to a phone. No lab run yet, and the rules have not been checked against what a real takeover sends.
+- ATT&CK Mobile IDs (T1516, T1513, T1636, T1476, T1453, T1404) were checked against MITRE technique pages found by web search, not in a lab.
+
 ### 2026-12-30, sign-in and roles (issue 134)
 
 - Added OpenID Connect sign-in with PKCE, checked against a fake provider. Google works with its own issuer. Organisation providers are set the same way.

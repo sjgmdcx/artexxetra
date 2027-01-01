@@ -23,6 +23,7 @@ import (
 	"github.com/sjgmdcx/artexxetra/defensive/internal/cloudlog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/dblog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/detect"
+	"github.com/sjgmdcx/artexxetra/defensive/internal/devicelog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/dnslog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/entralog"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/event"
@@ -121,6 +122,7 @@ func serve() error {
 	logFlag(logs, "m365-log", "Microsoft 365 sign-in and audit records in JSON lines, as tenant=file. Repeat it for more logs", entralog.Parse)
 	logFlag(logs, "k8s-log", "Kubernetes audit log, as cluster=file. Repeat it for more logs", cloudlog.ParseKubernetes)
 	logFlag(logs, "db-log", "PostgreSQL JSON log with pgAudit entries, as server=file. Repeat it for more logs", dblog.Parse)
+	logFlag(logs, "device-log", "ADB commands sent to Android devices in JSON lines, as device=file. Repeat it for more logs", devicelog.Parse)
 	flag.Func("net-log", "firewall or network flow log to collect. Repeat it for more logs", func(value string) error {
 		file, err := filepath.Abs(value)
 		logs[file] = collected{netlog.Network, netlog.Parse}

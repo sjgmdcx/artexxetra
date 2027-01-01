@@ -102,6 +102,7 @@ const pages = {
     zone("What it reads", stack(
       row(box("Web and apps", "NGINX, Apache, app events, sign-ins", "blue"), box("Machines", "Programs, files, connections, DNS lookups, SSH, firewall", "blue")),
       row(box("Cloud and identity", "AWS CloudTrail, Kubernetes, Active Directory, Microsoft 365", "blue"), box("Data and AI", "PostgreSQL with pgAudit, AI apps, MCP servers", "blue")),
+      box("Android phones over ADB", "Commands a client sent to a phone, such as taps, screenshots, messages and installs, one JSON line each, from a recorder run separately. Typed text and file names are not kept.", "blue"),
       box("Network sensors and honeypots", "Zeek, Suricata, Cowrie and OpenCanary, run separately. Only their JSON output is read.", "blue"),
       box("Threat intelligence", "Indicators from STIX 2.1 files, a TAXII 2.1 server such as OpenCTI read every hour, or a threat report a person pastes and picks from. They expire.", "blue"),
       box("Agent tool calls", "agentgateway asks the gate about each call by your own agents. It is allowed, held for approval or refused.", "blue"),
@@ -112,11 +113,12 @@ const pages = {
       box("Parse and mask secrets", "Bad lines are counted and skipped", "blue") + arrow() +
       box("SQLite", "Events, runs, rules, alerts, blocks, test results", "blue") +
       arrow("new events, checked as they arrive") +
-      zone("Rule engine: 99 built-in rules, and Sigma rules you import", stack(
+      zone("Rule engine: 106 built-in rules, and Sigma rules you import", stack(
         box("Web and sign-ins: 27", "Chains of rules, guessing, mapping, injection, access, passwords, attacks from many addresses, attack tool names, firewall bypass, what our web firewall flags, refuses or slows", "blue"),
         box("Traps, tokens, timing and threat lists: 17", "Decoys, firewall bait logins, honeypots, scans, forged tokens, races, request smuggling, stolen credentials, listed addresses and domains, including past activity", "blue"),
         box("Machines and network: 17", "Outbound connections, server takeover, activity after a break-in on Linux and Windows, tampering with Windows protection, attack agents starting, DNS tunnels, beacons, sensor signatures", "blue"),
         box("Cloud, identity, data and AI: 31", "Cloud keys 4, Kubernetes 5, Active Directory 6, Microsoft 365 4, database 2, AI apps 6, tool servers 3, agent gate 1 (Kubernetes also uses the cloud rules)", "blue"),
+        box("Android phones over ADB: 7", "Driving or reading the screen, root, messages and contacts, installs, security settings and ADB moved onto the network", "blue"),
         box("Our own health: 4", "A log that has stopped, a log that cannot be read, a failing rule, an altered record of actions. One failing rule does not stop the others.", "blue"),
       ), "blue") +
       arrow("detections") +

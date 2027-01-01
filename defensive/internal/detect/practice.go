@@ -5,6 +5,7 @@ import (
 	"net/netip"
 	"time"
 
+	"github.com/sjgmdcx/artexxetra/defensive/internal/event"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/store"
 )
 
@@ -138,4 +139,8 @@ func init() {
 			p.app(false, time.Duration(v)*30*time.Second+10*time.Second, source, user, "sign-in", "", "success")
 		}
 	}
+}
+
+func (p *practiceSet) device(hostile bool, at time.Duration, source, action string) {
+	p.add(hostile, at, source, store.Record{Kind: string(event.KindDevice), Action: action})
 }

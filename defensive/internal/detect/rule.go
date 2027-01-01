@@ -95,7 +95,7 @@ func (r Rule) stage() int {
 
 // builtins are the rules that exist before anyone saves one, in the order shown.
 func builtins() []Rule {
-	return slices.Concat([]Rule{PathGuessing()}, mappingRules(), bodyRules(), injectionRules(), quoteRules(), batchRules(), delayRules(), accessRules(), replayRules(), passwordRules(), spreadRules(), outboundRules(), callbackRules(), takeoverRules(), decoyRules(), scanRules(), sensorRules(), tokenRules(), raceRules(), stolenRules(), rewriteRules(), markRules(), firewallRules(), trapRules(), intrusionRules(), windowsRules(), toolRules(), cloudRules(), dbRules(), aiRules(), kubeRules(), adRules(), entraRules(), intelRules(), mcpRules(), gateRules(), chainRules(), healthRules())
+	return slices.Concat([]Rule{PathGuessing()}, mappingRules(), bodyRules(), injectionRules(), quoteRules(), batchRules(), delayRules(), accessRules(), replayRules(), passwordRules(), spreadRules(), outboundRules(), callbackRules(), takeoverRules(), decoyRules(), scanRules(), sensorRules(), tokenRules(), raceRules(), stolenRules(), rewriteRules(), markRules(), firewallRules(), trapRules(), intrusionRules(), windowsRules(), toolRules(), cloudRules(), dbRules(), deviceRules(), aiRules(), kubeRules(), adRules(), entraRules(), intelRules(), mcpRules(), gateRules(), chainRules(), healthRules())
 }
 
 // Builtins returns the rules that come with the program, as they came.
@@ -154,8 +154,8 @@ func (r Rule) Validate() error {
 		return errors.New("this rule has no cooldown")
 	case r.Kind == KindChain:
 		return r.validateChain()
-	case r.Match.Log != string(event.KindWeb) && r.Match.Log != string(event.KindApp) && !(custom && built.Match.Log == r.Match.Log):
-		return errors.New("choose web or application events")
+	case r.Match.Log != string(event.KindWeb) && r.Match.Log != string(event.KindApp) && r.Match.Log != string(event.KindDevice) && !(custom && built.Match.Log == r.Match.Log):
+		return errors.New("choose web, application or device events")
 	case custom && (r.Per != built.Per || r.Match.Log != built.Match.Log):
 		return errors.New("that cannot be changed for this rule")
 	case !custom && r.Per != "source" && r.Per != "account":
