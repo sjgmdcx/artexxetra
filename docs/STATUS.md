@@ -72,3 +72,8 @@
 - `make-traps` no longer suggests naming the decoys in `robots.txt` or an HTML comment, which the self-test flags.
 - F23 (deception kit) now has canary cloud keys and decoy MCP tools, in one PR. **Decoy key used** (critical) watches cloud audit logs for a key ID the operator planted. **Decoy tool called** (high) watches application logs for a tool name the operator planted, which the server logs as `action: tool`. Both reuse the decoy rule code. Tested on made-up events only. Lab proof is #202.
 - Not done: the sign-in POST answer is not checked, and the self-test does not crawl the application.
+
+### 2027-01-02
+
+- Issue 141 (F18, linked attacks): alerts now link where one step gives a host something the next step needs. A secret read, a file a server wrote, and a name or new address a server reached can each be passed to a later forged token, stolen-credential alert, shell, or metadata lookup on the same site, within 24 hours and in that order. Each link says why. The pairs are a fixed table in `defensive/internal/story`. Tested on made-up alerts only.
+- Not covered: XSS then CSRF, and open redirect then SSRF. No rule reports the first step of either yet.

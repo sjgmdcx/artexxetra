@@ -928,6 +928,8 @@ New intelligence also searches the past by itself. Events are judged against ind
 
 **Investigations**, in the Defensive area, lists alerts from within a day of each other that share an account, a session, a machine or an address, and says which. An address that four or more accounts sign in from is taken to be shared, and links nothing. Split off an alert that doesn't belong. Alerts from one address within an hour are still one alert.
 
+Alerts can also link where one step hands the next what it needs on the same site, even from another address. A secret read from a site can be the one a later forged token needs, a file a server wrote can be the one it then runs, and a name a server looked up or a new address it reached can be the request a later metadata lookup makes. Each link says why it was made, for example "secret on shop passed to the next step". Other pairs, such as XSS then CSRF, or open redirect then SSRF, are not linked, because no rule yet reports the first step. Tested on made-up alerts only, not in a lab run.
+
 ### Write and tune rules
 
 **Rules**, in Settings, tries a rule before you save it. It shows how many attackers it catches and how many others it flags by mistake, at your limit and at others.
