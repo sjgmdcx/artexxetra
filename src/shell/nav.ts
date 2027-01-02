@@ -85,7 +85,7 @@ export const access: Screen[] = [
   set("groups", "Groups", "users", "A group gives its roles to everyone in it.", 134, "live"),
   set("roles", "Roles", "key", "A role is a set of policies. A person assumes one role at a time.", 134, "live"),
   set("policies", "Policies", "doc", "A policy lists what is allowed. Anything not allowed is refused.", 134, "live"),
-  set("sign-in", "Sign-in", "lock", "Google and your organisation's own sign-in, with a second factor. Apple later.", 134),
+  set("sign-in", "Sign-in", "lock", "How people sign in: the provider, and who may sign in at all. Set with flags when the service starts.", 134, "live"),
 ];
 
 export type Config = { id: string; name: string; icon: IconName; sides: Record<Side, Screen> };

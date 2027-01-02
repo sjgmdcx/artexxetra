@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/sjgmdcx/artexxetra/defensive/internal/access"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/store"
@@ -39,6 +40,33 @@ func (cfg Config) accessList(w http.ResponseWriter, r *http.Request) {
 		"users": users, "roles": roles, "groups": groups,
 		"policies": policies, "permissions": access.Permissions,
 	})
+}
+
+// signInSettings shows how sign-in is set up. The client secret is never shown.
+func (cfg Config) signInSettings(w http.ResponseWriter, r *http.Request) {
+	type settings struct {
+		Enabled      bool     `json:"enabled"`
+		Issuer       string   `json:"issuer,omitempty"`
+		ClientID     string   `json:"clientID,omitempty"`
+		RedirectURL  string   `json:"redirectURL,omitempty"`
+		ClientSecret bool     `json:"clientSecret"`
+		FirstAdmin   bool     `json:"firstAdmin"`
+		HostNames    []string `json:"hostNames"`
+		SessionHours int      `json:"sessionHours"`
+	}
+	out := settings{HostNames: cfg.HostNames, SessionHours: int(sessionLength / time.Hour)}
+	if out.HostNames == nil {
+		out.HostNames = []string{}
+	}
+	if a := cfg.Auth; a != nil {
+		out.Enabled = true
+		out.Issuer = a.issuer
+		out.ClientID = a.oauth.ClientID
+		out.RedirectURL = a.oauth.RedirectURL
+		out.ClientSecret = a.oauth.ClientSecret != ""
+		out.FirstAdmin = a.firstAdmin != ""
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 // storeError says what went wrong with a change to people, roles or groups.
