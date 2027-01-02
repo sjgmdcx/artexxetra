@@ -45,14 +45,15 @@ func (cfg Config) accessList(w http.ResponseWriter, r *http.Request) {
 // signInSettings shows how sign-in is set up. The client secret is never shown.
 func (cfg Config) signInSettings(w http.ResponseWriter, r *http.Request) {
 	type settings struct {
-		Enabled      bool     `json:"enabled"`
-		Issuer       string   `json:"issuer,omitempty"`
-		ClientID     string   `json:"clientID,omitempty"`
-		RedirectURL  string   `json:"redirectURL,omitempty"`
-		ClientSecret bool     `json:"clientSecret"`
-		FirstAdmin   bool     `json:"firstAdmin"`
-		HostNames    []string `json:"hostNames"`
-		SessionHours int      `json:"sessionHours"`
+		Enabled       bool     `json:"enabled"`
+		Issuer        string   `json:"issuer,omitempty"`
+		ClientID      string   `json:"clientID,omitempty"`
+		RedirectURL   string   `json:"redirectURL,omitempty"`
+		ClientSecret  bool     `json:"clientSecret"`
+		FirstAdmin    bool     `json:"firstAdmin"`
+		RequireFactor bool     `json:"requireFactor"`
+		HostNames     []string `json:"hostNames"`
+		SessionHours  int      `json:"sessionHours"`
 	}
 	out := settings{HostNames: cfg.HostNames, SessionHours: int(sessionLength / time.Hour)}
 	if out.HostNames == nil {
@@ -65,6 +66,7 @@ func (cfg Config) signInSettings(w http.ResponseWriter, r *http.Request) {
 		out.RedirectURL = a.oauth.RedirectURL
 		out.ClientSecret = a.oauth.ClientSecret != ""
 		out.FirstAdmin = a.firstAdmin != ""
+		out.RequireFactor = a.requireFactor
 	}
 	writeJSON(w, http.StatusOK, out)
 }

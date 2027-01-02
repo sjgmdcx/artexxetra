@@ -76,7 +76,7 @@ const pages = {
         box("React console", "Offensive, Defensive and Settings. Screens say what is connected.", "blue"),
         box("Collect, detect, alert, respond", "<code>defensive/</code>", "blue"),
         box("SQLite database", "In <code>data/</code>. Events kept 30 days.", "blue"),
-        box("Sign-in, users and roles", "OpenID Connect. Roles and groups in the database. Machine tokens for firewalls.", "blue"),
+        box("Sign-in, users and roles", "OpenID Connect, then a passkey or app code. Roles and groups in the database. Machine tokens for firewalls.", "blue"),
         box("EXXE, log import and team chat", "", "plan"),
       ), "blue") +
       row(arrow("logs in, blocks out", "both"), arrow("reads runs and retests", "up")) +

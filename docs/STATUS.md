@@ -21,9 +21,16 @@
 - A person runs the lab tests. Each one is tracked as a `lab-run` issue, parked with the `backlog` label.
 - The 73 parked issues (48 lab runs, 25 features) carry the `backlog` label. Closing them waits until the project board has been checked.
 - Sign-in and roles (issue 134) are merged, with a read-only Sign-in settings screen added after. Next: try Google sign-in on a real account.
+- Second factors (issue 148) are built: passkeys and app codes, optional or required. Next: a real passkey on a phone or key (lab run).
 
 ## Changelog
 
+### 2027-01-02, passkeys and second factor (issue 148)
+
+- Added passkeys (WebAuthn, via go-webauthn) and one authenticator app per person (RFC 6238). Both are asked for after the provider signs someone in, and `-require-second-factor` makes everyone add one first.
+- Sealed app secrets in a new `factors` table, checked by tests against the RFC vectors and the sign-in flow with a fake provider. Five wrong codes end the sign-in, and each code works once.
+- Administrators can reset a person's factors. Every change is recorded in the trail.
+- Not tried: a real passkey on a device, and Google sign-in with a second factor on a real account. See the lab-run issue.
 ### 2027-01-02, One-command HTTPS (F06, issue 143)
 
 - Added `scripts/serve.sh`. It builds if needed, starts Caddy in Docker on ports 443 and 80 from `deploy/Caddyfile`, and runs the service on `127.0.0.1:8080`. Settings come from `deploy/serve.env`, which is git-ignored, with a template in `deploy/serve.env.example`.

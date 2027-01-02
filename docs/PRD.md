@@ -49,5 +49,6 @@ These are the measures the project reports today. They are small, and they are n
 ## Open questions
 
 - Sign-in model and roles (issue 134). Built: OpenID Connect sign-in, users, roles, groups and fixed policies.
+- Second factors (issue 148). Built: passkeys and authenticator app codes, with an option to require one for everyone.
 - How ARTEX runs are started and reported from the console.
 - Hosting and deployment target.
