@@ -21,6 +21,7 @@ This is the index of everything the project produces. The registry of persistent
 | This index | [docs/REFERENCE.md](REFERENCE.md) |
 | Persistent file registry | [docs/MANIFEST.md](MANIFEST.md) |
 | Status and changelog | [docs/STATUS.md](STATUS.md) |
+| Definition of done, checked before the next feature | [docs/CHECKLIST.md](CHECKLIST.md) |
 
 ## Diagrams
 
@@ -73,6 +74,13 @@ Under [docs/console/](console/). Each screen has a light and a dark version, for
 | Threat intelligence notes | [defensive/intel/README.md](../defensive/intel/README.md) |
 | Actor-added features in ARTEX forks | [defensive/intel/actor-features.md](../defensive/intel/actor-features.md) |
 | ARTEX variants | [defensive/intel/variants.md](../defensive/intel/variants.md) |
+| Decoy self-test (`artexxetra-waf check-traps`) | [defensive/internal/waf/trap_check.go](../defensive/internal/waf/trap_check.go) |
+| Decoy rules (deception kit) | [defensive/internal/detect/decoy.go](../defensive/internal/detect/decoy.go) |
+| Active Directory certificate abuse | [defensive/internal/detect/ad.go](../defensive/internal/detect/ad.go) |
+| Android device watch rules | [defensive/internal/detect/device.go](../defensive/internal/detect/device.go) |
+| ADB command reader | [defensive/internal/devicelog/parse.go](../defensive/internal/devicelog/parse.go) |
+| ADB command recorder | [defensive/cmd/artexxetra-adb/main.go](../defensive/cmd/artexxetra-adb/main.go) |
+| Azure and Google Cloud activity readers | [defensive/internal/cloudlog/](../defensive/internal/cloudlog/) |
 | Public fork watch | [defensive/cmd/fork-watch](../defensive/cmd/fork-watch/), [scripts/watch-forks.sh](../scripts/watch-forks.sh), [fork-watch.yml](../.github/workflows/fork-watch.yml) |
 
 ## Offensive side
@@ -93,6 +101,8 @@ Under [docs/console/](console/). Each screen has a light and a dark version, for
 | Internal packages | [defensive/internal/](../defensive/internal/) |
 | Console | [src/](../src/) |
 | Build | [scripts/build.sh](../scripts/build.sh) |
+| Definition-of-done check | [scripts/check-done.sh](../scripts/check-done.sh) |
+| Pull request template | [.github/PULL_REQUEST_TEMPLATE.md](../.github/PULL_REQUEST_TEMPLATE.md) |
 | HTTPS start | [scripts/serve.sh](../scripts/serve.sh) |
 | HTTPS proxy config | [deploy/Caddyfile](../deploy/Caddyfile) |
 | HTTPS settings template | [deploy/serve.env.example](../deploy/serve.env.example) |

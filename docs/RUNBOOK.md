@@ -73,6 +73,7 @@ Run these before opening a pull request, as [AGENTS.md](../AGENTS.md) requires:
 
 ```bash
 scripts/check-pin.sh                       # offensive/ is the approved ARTEX release, no imports of ARTEX
+scripts/check-done.sh origin/main HEAD     # manifest, changelog and diagrams for this branch (docs/CHECKLIST.md)
 scripts/build.sh                           # the console and every binary build
 cd defensive
 test -z "$(gofmt -l .)"                    # formatting
@@ -82,7 +83,7 @@ go test -race -timeout 20m ./...
 
 The check-pin script needs network access to github.com, because it compares the pin with the upstream tag.
 
-CI runs the same checks on every pull request, and also draws the diagrams with `node docs/architecture/render.cjs`.
+CI runs the same checks on every pull request, and also draws the diagrams with `node docs/architecture/render.cjs`. The definition-of-done job runs `scripts/check-done.sh` with the pull request body, so the seven items must be ticked or marked not needed there. The PR body check is skipped when run locally, because it needs the body in `PR_BODY`.
 
 ## Check the decoys
 

@@ -17,4 +17,5 @@
       Co-authored-by: Simon <60239548+sjgmdcx@users.noreply.github.com>
       Co-authored-by: Claude <noreply@anthropic.com>
 
+- Before starting the next feature, check every item in [docs/CHECKLIST.md](docs/CHECKLIST.md). Tick each one in the pull request body, or mark it `Not needed for <n>: <reason>`. CI checks the manifest, the changelog, the diagrams and those marks.
 - A person reviews and merges every pull request.

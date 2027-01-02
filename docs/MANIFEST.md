@@ -20,6 +20,7 @@ Every persistent file the project creates, moves or deletes is listed here, with
 | `docs/REFERENCE.md` | Index of every artifact |
 | `docs/MANIFEST.md` | This registry |
 | `docs/STATUS.md` | Session changelog and next steps |
+| `docs/CHECKLIST.md` | Definition of done: the seven items checked before the next feature, and what CI checks |
 | `docs/architecture/render.cjs` | Source for the architecture diagrams |
 | `docs/architecture/*.png` | Architecture diagrams, redrawn by a workflow on `main` |
 | `docs/console/*.webp` | Console screenshots, light and dark |
@@ -55,6 +56,8 @@ Every persistent file the project creates, moves or deletes is listed here, with
 | `deploy/Caddyfile` | Caddy config: HTTPS on the site name, forwarding to the service on 127.0.0.1:8080 |
 | `deploy/serve.env.example` | Template for the settings `scripts/serve.sh` reads |
 | `scripts/check-pin.sh` | Checks the ARTEX pin and the import ban |
+| `scripts/check-done.sh` | Checks the manifest, changelog, diagram and pull request checklist against the definition of done |
+| `.github/PULL_REQUEST_TEMPLATE.md` | Pull request template with the seven definition-of-done items |
 | `scripts/lab.sh` | Runs and checks disposable lab targets |
 | `.github/workflows/ci.yml` | CI checks on pull requests and `main` |
 | `.github/workflows/artex-release.yml` | Proposes newer ARTEX releases |
