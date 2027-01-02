@@ -81,7 +81,7 @@ const pages = {
       ), "blue") +
       row(arrow("logs in, blocks out", "both"), arrow("reads runs and retests", "up")) +
       row(
-        box("Protected systems", "Web and app servers, Linux machines, firewalls, network sensors, honeypots, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL, AI apps and MCP servers"),
+        box("Protected systems", "Web and app servers, Linux machines, firewalls, network sensors, honeypots, AWS, Azure, Google Cloud, Kubernetes, Active Directory, Microsoft 365, PostgreSQL, AI apps and MCP servers"),
         zone("OFFENSIVE", stack(
           box("ARTEX v0.7.2", "Separate service with its own database and AI key", "red"),
           box("Our own ARTEX screens", "Status, runs started here (with -artex-runs) and imported runs. The rest say not connected.", "red"),
@@ -101,7 +101,7 @@ const pages = {
     "From a log line to an alert, a response and a test",
     zone("What it reads", stack(
       row(box("Web and apps", "NGINX, Apache, app events, sign-ins", "blue"), box("Machines", "Programs, files, connections, DNS lookups, SSH, firewall", "blue")),
-      row(box("Cloud and identity", "AWS CloudTrail, Kubernetes, Active Directory, Microsoft 365", "blue"), box("Data and AI", "PostgreSQL with pgAudit, AI apps, MCP servers", "blue")),
+      row(box("Cloud and identity", "AWS CloudTrail, Azure Activity, Google Cloud audit, Kubernetes, Active Directory, Microsoft 365", "blue"), box("Data and AI", "PostgreSQL with pgAudit, AI apps, MCP servers", "blue")),
       box("Android phones over ADB", "Commands a client sent to a phone, such as taps, screenshots, messages and installs, one JSON line each, written by the ADB recorder in front of the ADB server. Typed text and file names are not kept.", "blue"),
       box("Network sensors and honeypots", "Zeek, Suricata, Cowrie and OpenCanary, run separately. Only their JSON output is read.", "blue"),
       box("Threat intelligence", "Indicators from STIX 2.1 files, a TAXII 2.1 server such as OpenCTI read every hour, or a threat report a person pastes and picks from. They expire.", "blue"),
