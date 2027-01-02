@@ -20,7 +20,7 @@
 - Work the `defensive-backlog` issues in title order, one per pull request, as [AGENTS.md](../AGENTS.md) describes.
 - A person runs the lab tests. Each one is tracked as a `lab-run` issue, parked with the `backlog` label.
 - The 73 parked issues (48 lab runs, 25 features) carry the `backlog` label. Closing them waits until the project board has been checked.
-- Sign-in and roles (issue 134) are built and await review. Next: try Google sign-in on a real account, and the Sign-in settings screen.
+- Sign-in and roles (issue 134) are merged, with a read-only Sign-in settings screen added after. Next: try Google sign-in on a real account.
 
 ## Changelog
 
@@ -30,6 +30,12 @@
 - Added the weekly **Fork watch** workflow (Monday 07:23 UTC). It files a `Check ARTEX forks:` issue only when something is new or changed, and keeps its record at the end of that issue. On pull requests that change the watcher it previews the report without filing.
 - Completes the watch half of feature F15. The signature pack itself is still the hand-kept list in `defensive/internal/detect/marks.go`, updated by a person from the report.
 - Not built: adding fork names to the signature pack automatically. Limits: newest 500 forks by creation, at most 60 changes per report, private forks invisible. Not yet run against the live fork network.
+
+### 2027-01-02, ADB command recorder
+
+- Added `artexxetra-adb`. It stands where ADB clients connect, writes each device command as a device-log line, and passes the traffic on to the real ADB server unchanged. Text from a direct `input text` command is not written. Requests for a transport by id are refused, so they cannot bypass the log.
+- Tested against a fake ADB server on made-up traffic, and the lines read back through the device log parser. The ADB wire handling follows the protocol as this session understands it. It has not been checked against the ADB source or a real `adb` client.
+- Not run against a real phone or the real ADB server. No lab run yet.
 
 ### 2027-01-01, Android device watch
 
@@ -44,6 +50,10 @@
 - The mismatch rule flags a machine account that was issued a certificate naming another DNS name. It reads only the SAN of event 4887 and does not yet read user principal names. The other seven rules fire on one event each.
 - Event field names for 4887 come from a third-party rule, not from Microsoft's documentation. The ATT&CK mapping is ours. The ATT&CK names file was refreshed for T1649, T1685.001 and T1070.
 - Tested on constructed events only. No certification authority and no ARTEX run. A lab run on a real CA is still needed.
+
+### 2027-01-02, sign-in settings screen (issue 134)
+
+- Added a read-only Sign-in screen under Settings, and `GET /api/access/sign-in` for users with the user-management permission. It never shows the client secret.
 
 ### 2026-12-30, sign-in and roles (issue 134)
 
@@ -67,4 +77,10 @@
 
 - Added the decoy self-test, `artexxetra-waf check-traps`. It answers the decoys as the firewall does, then compares them with the application's own answers, recorded by the operator: the headers the application sends, the Server value, paths named in its answers, bait in its answers, and wording for AI agents. The checks were read from ARTEX v0.7.3 (pin 13afe83) decoy detection and rewritten here. The thresholds are ours. Tested on made-up answers only. No lab run against ARTEX.
 - `make-traps` no longer suggests naming the decoys in `robots.txt` or an HTML comment, which the self-test flags.
+- F23 (deception kit) now has canary cloud keys and decoy MCP tools, in one PR. **Decoy key used** (critical) watches cloud audit logs for a key ID the operator planted. **Decoy tool called** (high) watches application logs for a tool name the operator planted, which the server logs as `action: tool`. Both reuse the decoy rule code. Tested on made-up events only. Lab proof is #202.
 - Not done: the sign-in POST answer is not checked, and the self-test does not crawl the application.
+
+### 2027-01-02
+
+- Issue 141 (F18, linked attacks): alerts now link where one step gives a host something the next step needs. A secret read, a file a server wrote, and a name or new address a server reached can each be passed to a later forged token, stolen-credential alert, shell, or metadata lookup on the same site, within 24 hours and in that order. Each link says why. The pairs are a fixed table in `defensive/internal/story`. Tested on made-up alerts only.
+- Not covered: XSS then CSRF, and open redirect then SSRF. No rule reports the first step of either yet.

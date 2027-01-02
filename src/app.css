@@ -255,3 +255,7 @@ ul.panel { max-height: none; list-style: none; }
 .picks legend { font-weight: 600; margin-bottom: 0.25rem; }
 .pick { display: inline-flex; align-items: center; gap: 0.25rem; }
 .mono { font-family: var(--font-mono, monospace); font-size: 0.9em; }
+
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.4rem 1.2rem; }
+.facts dt { color: var(--muted, #6b6878); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }

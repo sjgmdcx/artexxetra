@@ -88,7 +88,7 @@ Code agents work in title order, one issue per pull request, and take report che
 
 ## The console
 
-Two areas, **Offensive** and **Defensive**, have matching screens, and **Matched view** shows the pairs. **Settings** holds configuration, your account (where you switch roles), and the Users, Roles, Groups and Policies sections. Every screen says how much of it works today: a screen marked not connected shows no data and has no controls. Sign-in is built. Approving ARTEX targets in the console, the EXXE assistant, and log import with team chat are not built yet. Starting a run from the Tasks page is built behind `-artex-runs`.
+Two areas, **Offensive** and **Defensive**, have matching screens, and **Matched view** shows the pairs. **Settings** holds configuration, your account (where you switch roles), the Users, Roles, Groups and Policies sections, and a read-only Sign-in page. Every screen says how much of it works today: a screen marked not connected shows no data and has no controls. Sign-in is built. Approving ARTEX targets in the console, the EXXE assistant, and log import with team chat are not built yet. Starting a run from the Tasks page is built behind `-artex-runs`.
 
 These are screenshots of the console as built on 27 December 2026, in your GitHub theme. ARTEX was not connected. The alerts come from the [recorded ARTEX traffic](defensive/internal/scorecard/testdata/splunk/NOTICE.md) published by Splunk, loaded as the logs of a placeholder site, `demo.example`. It is not a live system.
 
@@ -558,7 +558,16 @@ A phone taken over through ADB (Android Debug Bridge) is a client sending comman
 bin/artexxetra -device-log kiosk-3=/var/log/artexxetra/adb.jsonl
 ```
 
-Another machine can post lines to `/intake/device`, where they are filed under the sender's name. ADB does not write this log itself. Something between the client and the phone has to record each command, and that recorder is not built (see Not built in [How to use it](docs/HOWTO.md)). Text typed with `input` is not kept, only the kind of input. File names from `sync` are not kept. Other shell commands are kept up to 200 characters, masked.
+Another machine can post lines to `/intake/device`, where they are filed under the sender's name. ADB does not write this log itself, so `artexxetra-adb` writes it. It stands where ADB clients connect, records each device command, and passes the traffic on to the real ADB server unchanged. Run the real server on another port and the recorder on ADB's default port, so clients need no change:
+
+```bash
+ANDROID_ADB_SERVER_PORT=5038 adb start-server
+bin/artexxetra-adb -upstream 127.0.0.1:5038 -log /var/log/artexxetra/adb.jsonl
+```
+
+The recorder listens on loopback. To record clients on other machines, use `-listen 0.0.0.0:5037` and firewall that port, because anyone who reaches it reaches the phones. A command the recorder cannot tie to one phone gets the serial `unknown`: that happens when several phones are attached and the client did not name one. Requests for a transport by id are refused, so a client cannot get past the log. Text typed with a direct `input text` command is written as `input text` only. Text sent another way, such as through `sh -c`, is written as sent. The log file holds commands as sent, so keep it private. File names from `sync` are not kept. The service keeps other shell commands up to 200 characters, masked when it reads them.
+
+The recorder is tested against a fake ADB server on made-up traffic. It has not run against a real phone or the real ADB server.
 
 | Rule | Fires on | Within |
 | --- | --- | --- |
@@ -838,6 +847,8 @@ bin/artexxetra make-decoy > settings.old
 
 That writes a made-up settings file with an account that doesn't exist. Serve it from your site under a path you don't link to. Then, under **Settings**, **Rules**, add the path to **Decoy file requested** and the account name to **Decoy password used**. For **Decoy record opened**, pick a record number that belongs to nobody. Sign-ins and record use come from your [application log](#collect-application-and-sign-in-logs), so the first rule alone works with web logs only.
 
+**Decoy key used** watches cloud logs. Create a real key in your cloud account, give it no permissions, and add its key ID (not the secret) to that rule. Any call that names the key then raises a critical alert. The key ID has to appear in the provider's audit log for this to work, so test it once with your provider before you rely on it. **Decoy tool called** works the same way for MCP. List a tool name your server does not really offer, such as `export_all_secrets`, and have the server write each call to its application log as `"action":"tool"` with the name in `"object"`. Any call to that name raises a high alert.
+
 List the addresses or accounts of your backups, crawlers and scanners on each rule, so that they stay quiet. They are matched by address, never by User-Agent. Paths and records must match exactly.
 
 ## Detections
@@ -917,6 +928,8 @@ New intelligence also searches the past by itself. Events are judged against ind
 ### Linked attacks
 
 **Investigations**, in the Defensive area, lists alerts from within a day of each other that share an account, a session, a machine or an address, and says which. An address that four or more accounts sign in from is taken to be shared, and links nothing. Split off an alert that doesn't belong. Alerts from one address within an hour are still one alert.
+
+Alerts can also link where one step hands the next what it needs on the same site, even from another address. A secret read from a site can be the one a later forged token needs, a file a server wrote can be the one it then runs, and a name a server looked up or a new address it reached can be the request a later metadata lookup makes. Each link says why it was made, for example "secret on shop passed to the next step". Other pairs, such as XSS then CSRF, or open redirect then SSRF, are not linked, because no rule yet reports the first step. Tested on made-up alerts only, not in a lab run.
 
 ### Write and tune rules
 

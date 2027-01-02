@@ -42,10 +42,12 @@ Status: **Built**, each source tested by its parser tests. Live use against your
 | Active Directory | Built | [Watch Active Directory](../README.md#watch-active-directory) |
 | Microsoft 365 | Built | [Watch Microsoft 365](../README.md#watch-microsoft-365) |
 | Database logs (PostgreSQL) | Built | [Collect database logs](../README.md#collect-database-logs) |
-| Android device logs (ADB commands) | Built, needs a recorder in front of the phone | [Collect Android device logs](../README.md#collect-android-device-logs) |
+| Android device logs (ADB commands) | Built, with the `artexxetra-adb` recorder. Tested on made-up traffic only | [Collect Android device logs](../README.md#collect-android-device-logs) |
 | Firewall logs | Built | [Collect firewall logs](../README.md#collect-firewall-logs) |
 | Network sensor logs (Zeek, Suricata) | Built | [Collect network sensor logs](../README.md#collect-network-sensor-logs) |
 | Honeypots and decoys | Built | [Honeypots](../README.md#honeypots), [Decoys](../README.md#decoys) |
+| Canary cloud keys (rule **Decoy key used**, watches cloud logs for a key ID you planted) | Built, not lab-tested against a real provider | [Decoys](../README.md#decoys) |
+| Decoy MCP tools (rule **Decoy tool called**, watches application logs for a tool name you planted) | Built, not lab-tested against a real client | [Decoys](../README.md#decoys) |
 | Decoy self-test (`artexxetra-waf check-traps`) | Built | [Decoys and bait logins](../README.md#decoys-and-bait-logins), [Check the decoys](RUNBOOK.md#check-the-decoys) |
 | Search events | Built | [Search the events](../README.md#search-the-events) |
 
@@ -146,6 +148,7 @@ Status: **Built**, tested with a fake provider. Not yet tried against a real Goo
 - Policies are fixed in the service. Each one lists what it allows: viewer, analyst, responder, operator and administrator. Anything not allowed is refused. Users, Roles, Groups and Policies are in Settings.
 - Disabling a person, or removing a role, takes effect on their next request. The last enabled administrator cannot be removed or disabled.
 - Each action is recorded with the person's name, issuer, subject and role.
+- Settings, Sign-in shows the provider, client ID, redirect address, host names and session length. It never shows the client secret.
 - A firewall polls the block list with its own token, made with `artexxetra machine-token`. That token can read the block list and nothing else.
 - Without `-oidc-issuer` there is no sign-in, and the service must listen on this machine only, as before.
 
@@ -157,7 +160,7 @@ Do not rely on these yet.
 - Sign in with Apple (issue 147), and multi-factor sign-in and passkeys (issue 148).
 - Organisation single sign-on by SAML. An organisation that offers only SAML would need a bridge.
 - Custom policies, and roles given from a provider's group claim. Policies are fixed and groups are set by hand.
-- The Sign-in settings screen. Provider settings are set with flags for now.
+- Changing sign-in settings in the console. The Sign-in screen in Settings shows them read only; they are set with flags when the service starts.
 - Approving ARTEX targets in the console. Approval requests are answered in ARTEX.
 - A live view of a run while it goes. Runs appear once they stop, or when a person imports them.
 - Keeping runs across a restart of the service.
@@ -165,5 +168,5 @@ Do not rely on these yet.
 - Defence agents that act on their own without a person's decision.
 - Importing logs from a team chat.
 - Deployment to a shared host.
-- Recording ADB commands on the way to a phone. The device log needs a recorder that writes the JSON lines described in [Collect Android device logs](../README.md#collect-android-device-logs). None is built, and no lab run has tested the device rules on a real takeover.
+- Recording ADB commands against a real phone. `artexxetra-adb` is tested with a fake ADB server on made-up traffic. Nothing has run against a real phone or the real ADB server, and no lab run has tested the device rules on a real takeover.
 - Blocking or isolating a phone. The device rules only alert.

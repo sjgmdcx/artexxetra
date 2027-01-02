@@ -26,6 +26,7 @@ The diagrams are in [architecture/](architecture/) and in the README's Architect
 | --- | --- | --- |
 | `artexxetra` | `defensive/cmd/artexxetra` | The service. Serves the API and the console, reads logs, runs detection and response. Also holds the subcommands for imports, scorecard, hunting and blockers. |
 | `artexxetra-collect` | `defensive/cmd/artexxetra-collect` | Host collector. Reads logs on a machine and sends them to the service. |
+| `artexxetra-adb` | `defensive/cmd/artexxetra-adb` | Records ADB commands sent to Android phones, in front of the ADB server, and writes the device log. |
 | `artexxetra-waf` | `defensive/cmd/artexxetra-waf` | Web firewall in front of an application. Flags or refuses attacks. |
 | `artexxetra-enforce` | `defensive/cmd/artexxetra-enforce` | Enforcement agent. Applies blocks and containment on a machine. |
 | `artexxetra-identity` | `defensive/cmd/artexxetra-identity` | Identity connector. Revokes identities when a person asks. |

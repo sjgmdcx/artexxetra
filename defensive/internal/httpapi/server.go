@@ -164,6 +164,7 @@ func routeTable(cfg Config) []route {
 		{"GET /api/policy", access.PolicyRead, cfg.policy},
 		{"POST /api/policy", access.PolicyWrite, cfg.setPolicy},
 		{"GET /api/access", access.UsersManage, cfg.accessList},
+		{"GET /api/access/sign-in", access.UsersManage, cfg.signInSettings},
 		{"POST /api/access/users/{id}/roles", access.UsersManage, cfg.setUserRoles},
 		{"POST /api/access/users/{id}/groups", access.UsersManage, cfg.setUserGroups},
 		{"POST /api/access/users/{id}/disabled", access.UsersManage, cfg.setUserDisabled},

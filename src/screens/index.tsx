@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { Account, Groups, Policies, Roles, Users } from "../areas/Access";
+import { Account, Groups, Policies, Roles, SignInSettingsScreen, Users } from "../areas/Access";
 import { Alerts } from "../areas/Alerts";
 import { Attacks } from "../areas/Attacks";
 import { Blocks } from "../areas/Blocks";
@@ -48,6 +48,7 @@ const pages: Record<string, ComponentType> = {
   "/settings/groups": Groups,
   "/settings/roles": Roles,
   "/settings/policies": Policies,
+  "/settings/sign-in": SignInSettingsScreen,
 };
 
 export function Page({ screen }: { screen: Screen }) {
