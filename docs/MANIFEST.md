@@ -55,6 +55,13 @@ Every persistent file the project creates, moves or deletes is listed here, with
 | `defensive/internal/store/access.go` | Identities, roles, groups and machine tokens, and the last-administrator guard |
 | `defensive/internal/store/access_test.go` | Tests for sign-in identities, group roles, disabling and the last administrator |
 | `defensive/internal/httpapi/auth.go` | OpenID Connect sign-in, sessions, role switching and the permission guard |
+| `defensive/internal/httpapi/factors.go` | Second factors: passkey and app sign-in, and the account routes to add, remove and reset them |
+| `defensive/internal/httpapi/factors_test.go` | Tests app codes at sign-in and set-up, the wrong-code limit, required factors and the admin reset |
+| `defensive/internal/store/factors.go` | Stores passkeys and sealed app secrets, and records factor changes in the trail |
+| `defensive/internal/factor/totp.go` | RFC 6238 codes for authenticator apps |
+| `defensive/internal/factor/totp_test.go` | Tests app codes against the RFC 6238 vectors |
+| `src/shell/Factors.tsx` | Console screens: second factor at sign-in, enrolment when required, and Your account factors |
+| `src/shell/passkeys.ts` | Browser side of passkeys: converts WebAuthn options and answers |
 | `defensive/internal/httpapi/auth_test.go` | Tests sign-in against a fake provider and refused tokens, and each route's permission |
 | `defensive/internal/httpapi/access.go` | API for the Users, Roles and Groups sections |
 | `defensive/cmd/artexxetra/machines.go` | The `machine-token` command that gives a firewall its token |

@@ -99,6 +99,7 @@ func serve() error {
 	oidcClient := flag.String("oidc-client-id", "", "client ID registered with the sign-in provider")
 	oidcRedirect := flag.String("oidc-redirect-url", "", "this service's /auth/callback address as the provider sees it, such as https://console.example/auth/callback")
 	firstAdmin := flag.String("first-admin", "", "email address made administrator the first time it signs in, while nobody is one")
+	requireFactor := flag.Bool("require-second-factor", false, "everyone must add a passkey or authenticator app before using the console")
 	var hostNames []string
 	flag.Func("host-name", "a name this service may be reached by, besides localhost. Repeat it for more", func(value string) error {
 		if value == "" || strings.ContainsAny(value, " /") {
@@ -192,7 +193,7 @@ func serve() error {
 		discovery, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 		cfg.Auth, err = httpapi.NewAuth(discovery, httpapi.SignIn{Issuer: *oidcIssuer, ClientID: *oidcClient,
-			ClientSecret: os.Getenv("ARTEXXETRA_OIDC_CLIENT_SECRET"), RedirectURL: *oidcRedirect, FirstAdmin: *firstAdmin})
+			ClientSecret: os.Getenv("ARTEXXETRA_OIDC_CLIENT_SECRET"), RedirectURL: *oidcRedirect, FirstAdmin: *firstAdmin, RequireFactor: *requireFactor})
 		if err != nil {
 			return err
 		}

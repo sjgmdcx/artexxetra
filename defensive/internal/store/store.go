@@ -475,6 +475,20 @@ var migrations = []string{
 		hash    BLOB NOT NULL,
 		created INTEGER NOT NULL
 	) WITHOUT ROWID;`,
+	// Second factors: passkeys (data is the credential as JSON) and one authenticator
+	// app per person (data is the secret, sealed with the trail key). used is the
+	// last time step an app code was accepted, so a code works once.
+	`CREATE TABLE factors (
+		id       INTEGER PRIMARY KEY AUTOINCREMENT,
+		identity INTEGER NOT NULL REFERENCES identities ON DELETE CASCADE,
+		kind     TEXT NOT NULL CHECK (kind IN ('passkey', 'totp')),
+		label    TEXT NOT NULL,
+		data     BLOB NOT NULL,
+		used     INTEGER NOT NULL DEFAULT 0,
+		created  INTEGER NOT NULL,
+		last     INTEGER NOT NULL DEFAULT 0,
+		UNIQUE (identity, kind, label)
+	);`,
 }
 
 // Store is safe for use by several goroutines, and by several processes.
