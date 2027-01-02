@@ -61,3 +61,8 @@
 - Added the decoy self-test, `artexxetra-waf check-traps`. It answers the decoys as the firewall does, then compares them with the application's own answers, recorded by the operator: the headers the application sends, the Server value, paths named in its answers, bait in its answers, and wording for AI agents. The checks were read from ARTEX v0.7.3 (pin 13afe83) decoy detection and rewritten here. The thresholds are ours. Tested on made-up answers only. No lab run against ARTEX.
 - `make-traps` no longer suggests naming the decoys in `robots.txt` or an HTML comment, which the self-test flags.
 - Not done: the sign-in POST answer is not checked, and the self-test does not crawl the application.
+
+### 2027-01-02
+
+- Issue 141 (F18, linked attacks): alerts now link where one step gives a host something the next step needs. A secret read, a file a server wrote, and a name or new address a server reached can each be passed to a later forged token, stolen-credential alert, shell, or metadata lookup on the same site, within 24 hours and in that order. Each link says why. The pairs are a fixed table in `defensive/internal/story`. Tested on made-up alerts only.
+- Not covered: XSS then CSRF, and open redirect then SSRF. No rule reports the first step of either yet.

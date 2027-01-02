@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sjgmdcx/artexxetra/defensive/internal/detect"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/event"
 	"github.com/sjgmdcx/artexxetra/defensive/internal/store"
 )
@@ -68,5 +69,53 @@ func TestPeopleSharingAnAddressAreNotMerged(t *testing.T) {
 	stories, err := Link(t.Context(), s, []store.Alert{alert(1, 0, "192.0.2.9", ""), alert(2, 3*time.Hour, "192.0.2.9", "")})
 	if err != nil || len(stories) != 0 {
 		t.Fatalf("got %+v %v", stories, err)
+	}
+}
+
+// ruled is an alert whose one detection came from a rule, on a host.
+func ruled(id int64, at time.Duration, source, host, rule string) store.Alert {
+	d := store.Detection{Rule: rule, Source: source, Host: host, First: start.Add(at), Last: start.Add(at + time.Minute)}
+	return store.Alert{ID: id, Source: source, First: d.First, Last: d.Last, Evidence: []store.Detection{d}}
+}
+
+func TestOneStepUnlocksTheNext(t *testing.T) {
+	s := setUp(t)
+	// A secret read on shop from one address is used to forge a token from another.
+	alerts := []store.Alert{ruled(1, 0, "192.0.2.1", "shop", "secret-read"), ruled(2, time.Hour, "192.0.2.7", "shop", "forged-token")}
+	stories, err := Link(t.Context(), s, alerts)
+	if err != nil || len(stories) != 1 || len(stories[0].Steps) != 2 {
+		t.Fatalf("got %+v %v", stories, err)
+	}
+	if why := stories[0].Steps[0].Why; len(why) != 1 || why[0] != "secret on shop passed to the next step" {
+		t.Errorf("why: %v", why)
+	}
+}
+
+func TestUnlockNeedsTheSameHostAndTheRightOrder(t *testing.T) {
+	s := setUp(t)
+	cases := map[string][]store.Alert{
+		"other host":  {ruled(1, 0, "192.0.2.1", "shop", "secret-read"), ruled(2, time.Hour, "192.0.2.7", "blog", "forged-token")},
+		"wrong order": {ruled(1, 0, "192.0.2.1", "shop", "forged-token"), ruled(2, time.Hour, "192.0.2.7", "shop", "secret-read")},
+		"wrong kind":  {ruled(1, 0, "192.0.2.1", "shop", "path-guessing"), ruled(2, time.Hour, "192.0.2.7", "shop", "forged-token")},
+	}
+	for name, alerts := range cases {
+		stories, err := Link(t.Context(), s, alerts)
+		if err != nil || len(stories) != 0 {
+			t.Errorf("%s: got %+v %v", name, stories, err)
+		}
+	}
+}
+
+func TestUnlockRulesExist(t *testing.T) {
+	known := map[string]bool{}
+	for _, r := range detect.Builtins() {
+		known[r.ID] = true
+	}
+	for _, table := range []map[string][]string{gives, needs} {
+		for id := range table {
+			if !known[id] {
+				t.Errorf("no built-in rule %q", id)
+			}
+		}
 	}
 }

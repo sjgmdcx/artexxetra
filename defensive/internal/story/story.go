@@ -7,7 +7,9 @@
 package story
 
 import (
+	"cmp"
 	"context"
+	"fmt"
 	"net/netip"
 	"slices"
 	"strings"
@@ -35,14 +37,37 @@ type Story struct {
 	Steps []Step `json:"steps"`
 }
 
+// The rule IDs below are those in internal/detect. A step gives something to a
+// host when its rule shows the attacker has it, and a later step needs it when
+// its rule can only have happened with it. Such a pair is linked even when the
+// source changes, because the attacker carried the thing over.
+var gives = map[string][]string{
+	"secret-read":         {"secret"},
+	"server-wrote-script": {"written file"},
+	"callback":            {"server request"},
+	"new-destination":     {"server request"},
+}
+
+var needs = map[string][]string{
+	"forged-token":      {"secret"},
+	"stolen-credential": {"secret"},
+	"server-shell":      {"written file"},
+	"metadata-access":   {"server request"},
+}
+
+// unlock is something given to, or needed on, one host.
+type unlock struct{ what, host string }
+
 // clues are what an alert can be linked by.
 type clues struct {
 	address                      string // empty when it is shared, or not one address
 	accounts, sessions, machines map[string]bool
+	gives, needs                 map[unlock]bool
 }
 
 func cluesOf(ctx context.Context, s *store.Store, a store.Alert) (clues, error) {
-	c := clues{accounts: map[string]bool{}, sessions: map[string]bool{}, machines: map[string]bool{}}
+	c := clues{accounts: map[string]bool{}, sessions: map[string]bool{}, machines: map[string]bool{},
+		gives: map[unlock]bool{}, needs: map[unlock]bool{}}
 	if name, ok := strings.CutPrefix(a.Source, "account "); ok {
 		c.accounts[name] = true
 	}
@@ -58,6 +83,14 @@ func cluesOf(ctx context.Context, s *store.Store, a store.Alert) (clues, error) 
 	for _, d := range a.Evidence {
 		if d.Machine != "" {
 			c.machines[d.Machine] = true
+		}
+		if d.Host != "" {
+			for _, what := range gives[d.Rule] {
+				c.gives[unlock{what, d.Host}] = true
+			}
+			for _, what := range needs[d.Rule] {
+				c.needs[unlock{what, d.Host}] = true
+			}
 		}
 		if d.FoundAs == "Signed in" {
 			for _, account := range d.Found {
@@ -117,6 +150,20 @@ func reasons(a, b clues) []string {
 			}
 			why = append(why, shared.words+key)
 		}
+	}
+	// Only a step that comes first can give what a later one needs. Link passes
+	// them in time order.
+	var passed []unlock
+	for u := range a.gives {
+		if b.needs[u] {
+			passed = append(passed, u)
+		}
+	}
+	slices.SortFunc(passed, func(x, y unlock) int {
+		return cmp.Or(strings.Compare(x.host, y.host), strings.Compare(x.what, y.what))
+	})
+	for _, u := range passed {
+		why = append(why, fmt.Sprintf("%s on %s passed to the next step", u.what, u.host))
 	}
 	return why
 }
