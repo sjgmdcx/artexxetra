@@ -38,7 +38,7 @@ It needs Docker with Compose, git, jq and openssl, and downloads the target's im
 
 ## Architecture
 
-One Go service with a React console. Without sign-in the console listens on the local machine only. With sign-in, people sign in through one OpenID Connect provider and are given roles in the Users section, and other machines send logs to a separate address over TLS. It reads logs from web servers and applications, machines, firewalls, network sensors, honeypots, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL and AI applications, finds attacks, links alerts into attacks, collects evidence from a machine an alert is about and, when a person says so, blocks an address, cuts off a machine or account, or has an identity revoked. A rule a person has let can also block an address. Its blocks are applied by our enforcement agent, our firewall script or CrowdSec blockers. A separate web firewall can stand in front of an application and flag or refuse attacks. It matches logs against shared threat intelligence. It also replays ARTEX runs against what we saw, and looks for attack agents running on your own machines. ARTEX is a separate service: its code is linked at an approved release and never imported.
+One Go service with a React console. Without sign-in the console listens on the local machine only. With sign-in, people sign in through one OpenID Connect provider, add a passkey or authenticator app as a second factor, and are given roles in the Users section, and other machines send logs to a separate address over TLS. It reads logs from web servers and applications, machines, firewalls, network sensors, honeypots, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL and AI applications, finds attacks, links alerts into attacks, collects evidence from a machine an alert is about and, when a person says so, blocks an address, cuts off a machine or account, or has an identity revoked. A rule a person has let can also block an address. Its blocks are applied by our enforcement agent, our firewall script or CrowdSec blockers. A separate web firewall can stand in front of an application and flag or refuse attacks. It matches logs against shared threat intelligence. It also replays ARTEX runs against what we saw, and looks for attack agents running on your own machines. ARTEX is a separate service: its code is linked at an approved release and never imported.
 
 Each diagram says when it was drawn. Solid boxes are built and dashed ones are planned. Nothing is deployed yet. Their source is [docs/architecture/render.cjs](docs/architecture/render.cjs), and a [workflow](.github/workflows/diagrams.yml) redraws them when it changes.
 
@@ -88,7 +88,7 @@ Code agents work in title order, one issue per pull request, and take report che
 
 ## The console
 
-Two areas, **Offensive** and **Defensive**, have matching screens, and **Matched view** shows the pairs. **Settings** holds configuration, your account (where you switch roles), the Users, Roles, Groups and Policies sections, and a read-only Sign-in page. Every screen says how much of it works today: a screen marked not connected shows no data and has no controls. Sign-in is built. Approving ARTEX targets in the console, the EXXE assistant, and log import with team chat are not built yet. Starting a run from the Tasks page is built behind `-artex-runs`.
+Two areas, **Offensive** and **Defensive**, have matching screens, and **Matched view** shows the pairs. **Settings** holds configuration, your account (where you switch roles), the Users, Roles, Groups and Policies sections, and a read-only Sign-in page. Every screen says how much of it works today: a screen marked not connected shows no data and has no controls. Sign-in and second factors (passkeys and authenticator app codes) are built. Approving ARTEX targets in the console, the EXXE assistant, and log import with team chat are not built yet. Starting a run from the Tasks page is built behind `-artex-runs`.
 
 These are screenshots of the console as built on 27 December 2026, in your GitHub theme. ARTEX was not connected. The alerts come from the [recorded ARTEX traffic](defensive/internal/scorecard/testdata/splunk/NOTICE.md) published by Splunk, loaded as the logs of a placeholder site, `demo.example`. It is not a live system.
 
@@ -149,7 +149,9 @@ scripts/build.sh
 bin/artexxetra
 ```
 
-Open http://127.0.0.1:8080. Without sign-in the service must stay on this address. To sign people in, give it an OpenID Connect provider with `-oidc-issuer`, `-oidc-client-id` and `-oidc-redirect-url`, and name the first administrator with `-first-admin`. The client secret, if the provider uses one, is read from `ARTEXXETRA_OIDC_CLIENT_SECRET`. Serve it over HTTPS except on localhost, and list its host names with `-host-name`. A firewall that polls the block list needs its own token from `artexxetra machine-token`.
+To serve it over HTTPS with one command, copy `deploy/serve.env.example` to `deploy/serve.env`, set `SITE_ADDRESS`, and run `scripts/serve.sh`. Caddy in Docker takes ports 80 and 443 and forwards to the service on `127.0.0.1:8080`. Details: [RUNBOOK, Serve over HTTPS](docs/RUNBOOK.md#serve-over-https).
+
+Open http://127.0.0.1:8080. Without sign-in the service must stay on this address. To sign people in, give it an OpenID Connect provider with `-oidc-issuer`, `-oidc-client-id` and `-oidc-redirect-url`, and name the first administrator with `-first-admin`. The client secret, if the provider uses one, is read from `ARTEXXETRA_OIDC_CLIENT_SECRET`. Add `-require-second-factor` to make everyone add a passkey or authenticator app before the console opens. Serve it over HTTPS except on localhost, and list its host names with `-host-name`. A firewall that polls the block list needs its own token from `artexxetra machine-token`.
 
 To work on the console, leave `bin/artexxetra` running, run `npm run dev` in a second terminal and open the address it prints.
 
@@ -421,7 +423,21 @@ find trail -name '*.json.gz' -newer last-run -exec zcat {} + | jq -c '.Records[]
 bin/artexxetra -cloud-log prod=/var/log/aws-prod.jsonl
 ```
 
-Run the middle line on a schedule, with `last-run` touched after each one, or use any shipper that writes one record per line. Another machine can post them to `/intake/cloud`, where they are filed under the sender's name. A call's parameters and answer are never read, so secrets in them are not stored. Lines over 64 KiB are skipped. Other clouds are not read yet.
+Run the middle line on a schedule, with `last-run` touched after each one, or use any shipper that writes one record per line. Another machine can post them to `/intake/cloud`, where they are filed under the sender's name. A call's parameters and answer are never read, so secrets in them are not stored. Lines over 64 KiB are skipped.
+
+Azure and Google Cloud are read the same way. Export the Azure Activity log through a diagnostic setting to a storage account, then give one JSON record per line, with a name for the subscription:
+
+```bash
+bin/artexxetra -azure-log prod-sub=/var/log/azure-activity.jsonl
+```
+
+For Google Cloud, export the audit logs to a file with one JSON entry per line, with a name for the project:
+
+```bash
+bin/artexxetra -gcp-log prod-project=/var/log/gcp-audit.jsonl
+```
+
+These are posted to `/intake/azure` and `/intake/gcp`. Azure records that start an operation are left out, and the end of that operation is kept. Google Cloud calls refused with status 7 or 16 count as denied. The same four rules below judge each Azure or Google Cloud identity. A role granted in Azure and a service account key made in Google Cloud count as credential changes. The rules were tested on made-up records only. Real Azure and Google Cloud logs have not been checked, and that is a lab run still to do.
 
 Four rules watch each identity, which is a user, or a role whatever its session:
 

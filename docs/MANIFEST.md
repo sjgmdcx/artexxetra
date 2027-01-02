@@ -30,6 +30,10 @@ Every persistent file the project creates, moves or deletes is listed here, with
 | `defensive/cmd/fork-watch/main.go` | Lists active public forks of ARTEX that are new or changed, from the GitHub API only (names, commits and file names) |
 | `defensive/cmd/fork-watch/main_test.go` | Tests the fork watch on made-up forks, with no network |
 | `scripts/watch-forks.sh` | Files the weekly `Check ARTEX forks:` issue, or previews it with `DRY_RUN` |
+| `defensive/internal/cloudlog/azure.go` | Reads one Azure Activity log record (`-azure-log`, `/intake/azure`) |
+| `defensive/internal/cloudlog/azure_test.go` | Tests for the Azure Activity log reader, on made-up records |
+| `defensive/internal/cloudlog/gcp.go` | Reads one Google Cloud audit log entry (`-gcp-log`, `/intake/gcp`) |
+| `defensive/internal/cloudlog/gcp_test.go` | Tests for the Google Cloud audit log reader, on made-up entries |
 | `defensive/internal/detect/callback.go` | Rule for a name a web request carried, looked up or connected to afterwards (T1190) |
 | `defensive/internal/detect/callback_test.go` | Made-up attack and ordinary traffic for the callback rule |
 | `defensive/internal/store/naming_test.go` | Tests for whole-name matching in web requests |
@@ -45,6 +49,9 @@ Every persistent file the project creates, moves or deletes is listed here, with
 | `ARTEX_RELEASE` | The approved ARTEX release, read by the build and the pin check |
 | `offensive/` | Submodule: our fork of ARTEX, pinned, never edited |
 | `scripts/build.sh` | Builds the console and all binaries |
+| `scripts/serve.sh` | Starts the service behind Caddy over HTTPS with one command |
+| `deploy/Caddyfile` | Caddy config: HTTPS on the site name, forwarding to the service on 127.0.0.1:8080 |
+| `deploy/serve.env.example` | Template for the settings `scripts/serve.sh` reads |
 | `scripts/check-pin.sh` | Checks the ARTEX pin and the import ban |
 | `scripts/lab.sh` | Runs and checks disposable lab targets |
 | `.github/workflows/ci.yml` | CI checks on pull requests and `main` |
@@ -59,6 +66,13 @@ Every persistent file the project creates, moves or deletes is listed here, with
 | `defensive/internal/store/access.go` | Identities, roles, groups and machine tokens, and the last-administrator guard |
 | `defensive/internal/store/access_test.go` | Tests for sign-in identities, group roles, disabling and the last administrator |
 | `defensive/internal/httpapi/auth.go` | OpenID Connect sign-in, sessions, role switching and the permission guard |
+| `defensive/internal/httpapi/factors.go` | Second factors: passkey and app sign-in, and the account routes to add, remove and reset them |
+| `defensive/internal/httpapi/factors_test.go` | Tests app codes at sign-in and set-up, the wrong-code limit, required factors and the admin reset |
+| `defensive/internal/store/factors.go` | Stores passkeys and sealed app secrets, and records factor changes in the trail |
+| `defensive/internal/factor/totp.go` | RFC 6238 codes for authenticator apps |
+| `defensive/internal/factor/totp_test.go` | Tests app codes against the RFC 6238 vectors |
+| `src/shell/Factors.tsx` | Console screens: second factor at sign-in, enrolment when required, and Your account factors |
+| `src/shell/passkeys.ts` | Browser side of passkeys: converts WebAuthn options and answers |
 | `defensive/internal/httpapi/auth_test.go` | Tests sign-in against a fake provider and refused tokens, and each route's permission |
 | `defensive/internal/httpapi/access.go` | API for the Users, Roles and Groups sections |
 | `defensive/cmd/artexxetra/machines.go` | The `machine-token` command that gives a firewall its token |

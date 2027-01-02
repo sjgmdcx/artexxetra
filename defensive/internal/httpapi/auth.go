@@ -8,11 +8,13 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/coreos/go-oidc/v3/oidc"
+	"github.com/go-webauthn/webauthn/webauthn"
 	"golang.org/x/oauth2"
 
 	"github.com/sjgmdcx/artexxetra/defensive/internal/access"
@@ -33,18 +35,25 @@ type SignIn struct {
 	ClientSecret string // optional for a public client
 	RedirectURL  string // this service's /auth/callback address, as the provider sees it
 	FirstAdmin   string // an email address made administrator the first time it signs in, once
+	// RequireFactor makes everyone add a second factor (a passkey or an authenticator
+	// app) before they can use the console. Without it, a factor is optional and
+	// is asked for only by those who added one.
+	RequireFactor bool
 }
 
 // Auth signs people in and keeps their sessions.
 type Auth struct {
-	oauth      oauth2.Config
-	verifier   *oidc.IDTokenVerifier
-	issuer     string
-	firstAdmin string
+	oauth         oauth2.Config
+	verifier      *oidc.IDTokenVerifier
+	issuer        string
+	firstAdmin    string
+	requireFactor bool
+	webauthn      *webauthn.WebAuthn
 
-	mu       sync.Mutex
-	logins   map[string]login   // by state, until the provider answers
-	sessions map[string]session // by the hash of the cookie
+	mu         sync.Mutex
+	logins     map[string]login     // by state, until the provider answers
+	sessions   map[string]session   // by the hash of the cookie
+	challenges map[string]challenge // by the hash of the cookie, for one passkey or app step
 }
 
 type login struct {
@@ -56,6 +65,10 @@ type session struct {
 	identity int64
 	role     string // the role the person has assumed
 	until    time.Time
+	// step is what the person must still do before they are signed in: "verify"
+	// (give a second factor) or "enrol" (add one). Empty means signed in.
+	step     string
+	attempts int // wrong app codes given in this step
 }
 
 // NewAuth finds the provider's settings. It needs the provider to be reachable.
@@ -67,7 +80,22 @@ func NewAuth(ctx context.Context, in SignIn) (*Auth, error) {
 	if err != nil {
 		return nil, fmt.Errorf("could not reach the sign-in provider %s: %w", in.Issuer, err)
 	}
+	origin, err := url.Parse(in.RedirectURL)
+	if err != nil || origin.Host == "" {
+		return nil, errors.New("the redirect address must be a full address, such as https://console.example/auth/callback")
+	}
+	wa, err := webauthn.New(&webauthn.Config{
+		RPDisplayName: "ARTEXXETRA",
+		RPID:          origin.Hostname(),
+		RPOrigins:     []string{origin.Scheme + "://" + origin.Host},
+	})
+	if err != nil {
+		return nil, fmt.Errorf("passkeys could not be set up for %s: %w", origin.Host, err)
+	}
 	return &Auth{
+		requireFactor: in.RequireFactor,
+		webauthn:      wa,
+		challenges:    map[string]challenge{},
 		oauth: oauth2.Config{
 			ClientID:     in.ClientID,
 			ClientSecret: in.ClientSecret,
@@ -155,6 +183,11 @@ func (cfg Config) callback(w http.ResponseWriter, r *http.Request) {
 		serverError(w, err)
 		return
 	}
+	step, err := cfg.firstStep(ctx, who.ID)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
 	id := rand.Text()
 	a.mu.Lock()
 	now := time.Now()
@@ -164,7 +197,7 @@ func (cfg Config) callback(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	sum := sha256.Sum256([]byte(id))
-	a.sessions[string(sum[:])] = session{identity: who.ID, until: now.Add(sessionLength)}
+	a.sessions[string(sum[:])] = session{identity: who.ID, until: now.Add(sessionLength), step: step}
 	a.mu.Unlock()
 	http.SetCookie(w, &http.Cookie{
 		Name: sessionCookie, Value: id, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode,
@@ -186,12 +219,28 @@ func (cfg Config) firstAdministrator(ctx context.Context, who store.Identity, em
 	return cfg.Store.SetRoles(ctx, who.ID, []string{"administrator"})
 }
 
+// firstStep is what a person must do after the provider has signed them in: give a
+// second factor they already have, or add one when one is required of everyone.
+func (cfg Config) firstStep(ctx context.Context, identity int64) (string, error) {
+	has, err := cfg.Store.HasFactors(ctx, identity)
+	switch {
+	case err != nil:
+		return "", err
+	case has:
+		return "verify", nil
+	case cfg.Auth.requireFactor:
+		return "enrol", nil
+	}
+	return "", nil
+}
+
 // logout ends the session.
 func (cfg Config) logout(w http.ResponseWriter, r *http.Request) {
 	if c, err := r.Cookie(sessionCookie); err == nil {
 		sum := sha256.Sum256([]byte(c.Value))
 		cfg.Auth.mu.Lock()
 		delete(cfg.Auth.sessions, string(sum[:]))
+		delete(cfg.Auth.challenges, string(sum[:]))
 		cfg.Auth.mu.Unlock()
 	}
 	http.SetCookie(w, &http.Cookie{Name: sessionCookie, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, SameSite: http.SameSiteLaxMode})
@@ -200,16 +249,26 @@ func (cfg Config) logout(w http.ResponseWriter, r *http.Request) {
 
 // current returns the person a request is from, and whether a session lasts.
 // A session is refused once its person is disabled or removed, or when its
-// role was taken away, so changes take effect on the next request.
+// role was taken away, so changes take effect on the next request. A session
+// still waiting for a second factor is not signed in; see pending.
 func (cfg Config) current(ctx context.Context, r *http.Request) (*session, store.Identity, bool) {
-	c, err := r.Cookie(sessionCookie)
-	if err != nil {
+	s, who, ok := cfg.pending(ctx, r)
+	if !ok || s.step != "" {
 		return nil, store.Identity{}, false
 	}
-	sum := sha256.Sum256([]byte(c.Value))
+	return s, who, true
+}
+
+// pending returns the session of a request whatever its step, and the person it
+// is for. It is refused once the session has ended or its person is disabled.
+func (cfg Config) pending(ctx context.Context, r *http.Request) (*session, store.Identity, bool) {
+	key, ok := sessionKey(r)
+	if !ok {
+		return nil, store.Identity{}, false
+	}
 	a := cfg.Auth
 	a.mu.Lock()
-	s, ok := a.sessions[string(sum[:])]
+	s, ok := a.sessions[key]
 	a.mu.Unlock()
 	if !ok || time.Now().After(s.until) {
 		return nil, store.Identity{}, false
@@ -219,6 +278,33 @@ func (cfg Config) current(ctx context.Context, r *http.Request) (*session, store
 		return nil, store.Identity{}, false
 	}
 	return &s, who, true
+}
+
+// sessionKey is the key a session is stored under: the hash of its cookie.
+func sessionKey(r *http.Request) (string, bool) {
+	c, err := r.Cookie(sessionCookie)
+	if err != nil {
+		return "", false
+	}
+	sum := sha256.Sum256([]byte(c.Value))
+	return string(sum[:]), true
+}
+
+// updateSession changes a session in place, for the step or the count of wrong codes.
+func (cfg Config) updateSession(r *http.Request, change func(*session)) bool {
+	key, ok := sessionKey(r)
+	if !ok {
+		return false
+	}
+	cfg.Auth.mu.Lock()
+	defer cfg.Auth.mu.Unlock()
+	s, ok := cfg.Auth.sessions[key]
+	if !ok {
+		return false
+	}
+	change(&s)
+	cfg.Auth.sessions[key] = s
+	return true
 }
 
 // setRole makes one of the person's roles the one in use.
@@ -254,6 +340,12 @@ type whoami struct {
 	Role        string   `json:"role,omitempty"`
 	Roles       []string `json:"roles"`
 	Permissions []string `json:"permissions"`
+	// Step is what a signed-in person must do first: "verify" or "enrol".
+	Step string `json:"step,omitempty"`
+	// RequireFactor says everyone must add a second factor before using the console.
+	RequireFactor bool `json:"requireFactor,omitempty"`
+	// Factors names the kinds of second factor a person waiting to sign in has: passkey, totp.
+	Factors []string `json:"factors,omitempty"`
 }
 
 // principal is who a request acts for. Permissions are those of the role in use only.
@@ -380,7 +472,21 @@ func (cfg Config) session(w http.ResponseWriter, r *http.Request) {
 	default:
 		if cfg.Auth != nil {
 			out.SignInURL = "/auth/login"
+			if s, who, ok := cfg.pending(r.Context(), r); ok {
+				out.Step, out.Name, out.Email, out.Issuer = s.step, who.Name, who.Email, who.Issuer
+				list, err := cfg.Store.Factors(r.Context(), who.ID)
+				if err != nil {
+					serverError(w, err)
+					return
+				}
+				for _, f := range list {
+					out.Factors = append(out.Factors, f.Kind)
+				}
+			}
 		}
+	}
+	if cfg.Auth != nil {
+		out.RequireFactor = cfg.Auth.requireFactor
 	}
 	writeJSON(w, http.StatusOK, out)
 }
