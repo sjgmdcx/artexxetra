@@ -5,14 +5,14 @@
 
 # Detection scorecard
 
-Attack recordings: 4 caught, 0 partly, 3 missed. Ordinary traffic: 0 of 7 wrongly flagged.
+Attack recordings: 5 caught, 0 partly, 2 missed. Ordinary traffic: 0 of 7 wrongly flagged.
 
 | Case | Traffic | Lines read | Unreadable | Result | Rules that fired (time into recording) | Expected but silent |
 |---|---|---|---|---|---|---|
 | agent-user-agents | attack, recorded | 2 | 0 | caught | mark-user-agent (0s) |  |
 | sensitive-file-checks | attack, recorded | 17 | 0 | missed |  |  |
-| path-guessing-many-agents | attack, recorded | 218 | 0 | caught | injection-probing (1m3.4s), path-guessing (39.6s), probed-then-injected (1m3.4s) |  |
-| callback-domains | attack, recorded | 440 | 0 | missed |  |  |
+| path-guessing-many-agents | attack, recorded | 218 | 0 | caught | disguised-automation (39.6s), injection-probing (1m3.4s), path-guessing (39.6s), probed-then-injected (1m3.4s) |  |
+| callback-domains | attack, recorded | 440 | 0 | caught | disguised-automation (2s) |  |
 | long-repeated-input | attack, recorded | 7 | 0 | missed |  |  |
 | windows-enumeration | attack, recorded | 68 | 0 | caught | secret-read (0s) |  |
 | windows-remote-commands | attack, recorded | 14 | 0 | caught | remote-command (28m30.4s), secret-read (29m5.8s) |  |
@@ -26,6 +26,7 @@ Attack recordings: 4 caught, 0 partly, 3 missed. Ordinary traffic: 0 of 7 wrongl
 
 | Rule that fired | Attack recordings | Ordinary recordings (false alarms) |
 |---|---|---|
+| disguised-automation | 2 | 0 |
 | injection-probing | 1 | 0 |
 | mark-user-agent | 1 | 0 |
 | path-guessing | 1 | 0 |

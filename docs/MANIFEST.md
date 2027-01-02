@@ -33,6 +33,8 @@ Every persistent file the project creates, moves or deletes is listed here, with
 | `defensive/internal/cloudlog/gcp_test.go` | Tests for the Google Cloud audit log reader, on made-up entries |
 | `defensive/internal/detect/callback.go` | Rule for a name a web request carried, looked up or connected to afterwards (T1190) |
 | `defensive/internal/detect/callback_test.go` | Made-up attack and ordinary traffic for the callback rule |
+| `defensive/internal/detect/disguise.go` | Rule for automation posing as a browser: rotating User-Agents with no page files or even pacing (T1595), and its practice traffic |
+| `defensive/internal/detect/disguise_test.go` | Made-up scripts and browsers, API clients and health checks for the disguise rule |
 | `defensive/internal/store/naming_test.go` | Tests for whole-name matching in web requests |
 | `defensive/internal/devicelog/parse.go` | Reads ADB commands sent to Android devices, one JSON line each, and sorts them by what they asked for |
 | `defensive/internal/devicelog/parse_test.go` | Tests the ADB command sorting, masking and refusals on made-up lines |
