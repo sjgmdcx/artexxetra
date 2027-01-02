@@ -557,7 +557,16 @@ A phone taken over through ADB (Android Debug Bridge) is a client sending comman
 bin/artexxetra -device-log kiosk-3=/var/log/artexxetra/adb.jsonl
 ```
 
-Another machine can post lines to `/intake/device`, where they are filed under the sender's name. ADB does not write this log itself. Something between the client and the phone has to record each command, and that recorder is not built (see Not built in [How to use it](docs/HOWTO.md)). Text typed with `input` is not kept, only the kind of input. File names from `sync` are not kept. Other shell commands are kept up to 200 characters, masked.
+Another machine can post lines to `/intake/device`, where they are filed under the sender's name. ADB does not write this log itself, so `artexxetra-adb` writes it. It stands where ADB clients connect, records each device command, and passes the traffic on to the real ADB server unchanged. Run the real server on another port and the recorder on ADB's default port, so clients need no change:
+
+```bash
+ANDROID_ADB_SERVER_PORT=5038 adb start-server
+bin/artexxetra-adb -upstream 127.0.0.1:5038 -log /var/log/artexxetra/adb.jsonl
+```
+
+The recorder listens on loopback. To record clients on other machines, use `-listen 0.0.0.0:5037` and firewall that port, because anyone who reaches it reaches the phones. A command the recorder cannot tie to one phone gets the serial `unknown`: that happens when several phones are attached and the client did not name one. Requests for a transport by id are refused, so a client cannot get past the log. Text typed with a direct `input text` command is written as `input text` only. Text sent another way, such as through `sh -c`, is written as sent. The log file holds commands as sent, so keep it private. File names from `sync` are not kept. The service keeps other shell commands up to 200 characters, masked when it reads them.
+
+The recorder is tested against a fake ADB server on made-up traffic. It has not run against a real phone or the real ADB server.
 
 | Rule | Fires on | Within |
 | --- | --- | --- |

@@ -42,7 +42,7 @@ Status: **Built**, each source tested by its parser tests. Live use against your
 | Active Directory | Built | [Watch Active Directory](../README.md#watch-active-directory) |
 | Microsoft 365 | Built | [Watch Microsoft 365](../README.md#watch-microsoft-365) |
 | Database logs (PostgreSQL) | Built | [Collect database logs](../README.md#collect-database-logs) |
-| Android device logs (ADB commands) | Built, needs a recorder in front of the phone | [Collect Android device logs](../README.md#collect-android-device-logs) |
+| Android device logs (ADB commands) | Built, with the `artexxetra-adb` recorder. Tested on made-up traffic only | [Collect Android device logs](../README.md#collect-android-device-logs) |
 | Firewall logs | Built | [Collect firewall logs](../README.md#collect-firewall-logs) |
 | Network sensor logs (Zeek, Suricata) | Built | [Collect network sensor logs](../README.md#collect-network-sensor-logs) |
 | Honeypots and decoys | Built | [Honeypots](../README.md#honeypots), [Decoys](../README.md#decoys) |
@@ -163,5 +163,5 @@ Do not rely on these yet.
 - Defence agents that act on their own without a person's decision.
 - Importing logs from a team chat.
 - Deployment to a shared host.
-- Recording ADB commands on the way to a phone. The device log needs a recorder that writes the JSON lines described in [Collect Android device logs](../README.md#collect-android-device-logs). None is built, and no lab run has tested the device rules on a real takeover.
+- Recording ADB commands against a real phone. `artexxetra-adb` is tested with a fake ADB server on made-up traffic. Nothing has run against a real phone or the real ADB server, and no lab run has tested the device rules on a real takeover.
 - Blocking or isolating a phone. The device rules only alert.
