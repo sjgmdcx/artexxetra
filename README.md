@@ -846,6 +846,8 @@ bin/artexxetra make-decoy > settings.old
 
 That writes a made-up settings file with an account that doesn't exist. Serve it from your site under a path you don't link to. Then, under **Settings**, **Rules**, add the path to **Decoy file requested** and the account name to **Decoy password used**. For **Decoy record opened**, pick a record number that belongs to nobody. Sign-ins and record use come from your [application log](#collect-application-and-sign-in-logs), so the first rule alone works with web logs only.
 
+**Decoy key used** watches cloud logs. Create a real key in your cloud account, give it no permissions, and add its key ID (not the secret) to that rule. Any call that names the key then raises a critical alert. The key ID has to appear in the provider's audit log for this to work, so test it once with your provider before you rely on it. **Decoy tool called** works the same way for MCP. List a tool name your server does not really offer, such as `export_all_secrets`, and have the server write each call to its application log as `"action":"tool"` with the name in `"object"`. Any call to that name raises a high alert.
+
 List the addresses or accounts of your backups, crawlers and scanners on each rule, so that they stay quiet. They are matched by address, never by User-Agent. Paths and records must match exactly.
 
 ## Detections
