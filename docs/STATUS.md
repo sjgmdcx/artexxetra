@@ -24,6 +24,12 @@
 
 ## Changelog
 
+### 2027-01-02, One-command HTTPS (F06, issue 143)
+
+- Added `scripts/serve.sh`. It builds if needed, starts Caddy in Docker on ports 443 and 80 from `deploy/Caddyfile`, and runs the service on `127.0.0.1:8080`. Settings come from `deploy/serve.env`, which is git-ignored, with a template in `deploy/serve.env.example`.
+- Tested on this machine: the Caddy config validates with the pinned image, and `scripts/serve.sh` starts. HTTPS on `localhost` returns the console and `/api/status`, port 80 redirects to HTTPS, and Ctrl+C stops the service and removes the proxy.
+- Not proven: a real domain with Let's Encrypt, sign-in through HTTPS with a real provider, and Docker Desktop. These need a lab run.
+
 ### 2027-01-02, ADB command recorder
 
 - Added `artexxetra-adb`. It stands where ADB clients connect, writes each device command as a device-log line, and passes the traffic on to the real ADB server unchanged. Text from a direct `input text` command is not written. Requests for a transport by id are refused, so they cannot bypass the log.
