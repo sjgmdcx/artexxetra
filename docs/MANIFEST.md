@@ -27,6 +27,10 @@ Every persistent file the project creates, moves or deletes is listed here, with
 | `defensive/intel/README.md` | Notes on threat intelligence |
 | `defensive/intel/actor-features.md` | Features that threat actors added to ARTEX forks |
 | `defensive/intel/variants.md` | Known ARTEX variants |
+| `defensive/internal/cloudlog/azure.go` | Reads one Azure Activity log record (`-azure-log`, `/intake/azure`) |
+| `defensive/internal/cloudlog/azure_test.go` | Tests for the Azure Activity log reader, on made-up records |
+| `defensive/internal/cloudlog/gcp.go` | Reads one Google Cloud audit log entry (`-gcp-log`, `/intake/gcp`) |
+| `defensive/internal/cloudlog/gcp_test.go` | Tests for the Google Cloud audit log reader, on made-up entries |
 | `defensive/internal/detect/callback.go` | Rule for a name a web request carried, looked up or connected to afterwards (T1190) |
 | `defensive/internal/detect/callback_test.go` | Made-up attack and ordinary traffic for the callback rule |
 | `defensive/internal/store/naming_test.go` | Tests for whole-name matching in web requests |

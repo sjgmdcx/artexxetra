@@ -422,7 +422,21 @@ find trail -name '*.json.gz' -newer last-run -exec zcat {} + | jq -c '.Records[]
 bin/artexxetra -cloud-log prod=/var/log/aws-prod.jsonl
 ```
 
-Run the middle line on a schedule, with `last-run` touched after each one, or use any shipper that writes one record per line. Another machine can post them to `/intake/cloud`, where they are filed under the sender's name. A call's parameters and answer are never read, so secrets in them are not stored. Lines over 64 KiB are skipped. Other clouds are not read yet.
+Run the middle line on a schedule, with `last-run` touched after each one, or use any shipper that writes one record per line. Another machine can post them to `/intake/cloud`, where they are filed under the sender's name. A call's parameters and answer are never read, so secrets in them are not stored. Lines over 64 KiB are skipped.
+
+Azure and Google Cloud are read the same way. Export the Azure Activity log through a diagnostic setting to a storage account, then give one JSON record per line, with a name for the subscription:
+
+```bash
+bin/artexxetra -azure-log prod-sub=/var/log/azure-activity.jsonl
+```
+
+For Google Cloud, export the audit logs to a file with one JSON entry per line, with a name for the project:
+
+```bash
+bin/artexxetra -gcp-log prod-project=/var/log/gcp-audit.jsonl
+```
+
+These are posted to `/intake/azure` and `/intake/gcp`. Azure records that start an operation are left out, and the end of that operation is kept. Google Cloud calls refused with status 7 or 16 count as denied. The same four rules below judge each Azure or Google Cloud identity. A role granted in Azure and a service account key made in Google Cloud count as credential changes. The rules were tested on made-up records only. Real Azure and Google Cloud logs have not been checked, and that is a lab run still to do.
 
 Four rules watch each identity, which is a user, or a role whatever its session:
 

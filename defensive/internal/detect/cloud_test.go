@@ -120,3 +120,26 @@ func TestCloudRulesLearnFirst(t *testing.T) {
 		t.Fatalf("got %+v", got)
 	}
 }
+
+// An Azure or Google Cloud identity that has used one place for ten days, and
+// is then granted rights or given a key from another, is judged as AWS is.
+func TestAzureAndGoogleCloudCredentialsFromANewPlaceAreDetected(t *testing.T) {
+	for _, c := range []struct{ user, usual, change string }{
+		{"sam@example.com", "azure:Microsoft.Compute/virtualMachines/read", "azure:Microsoft.Authorization/roleAssignments/write"},
+		{"deploy@shop-prod.iam.gserviceaccount.com", "gcp:compute:GetInstance", "gcp:iam:CreateServiceAccountKey"},
+	} {
+		var tr traffic
+		for d := range 10 {
+			at := time.Duration(d) * day
+			for i := range 3 {
+				tr.cloud(at+time.Duration(i)*time.Minute, "192.0.2.1", c.user, c.usual, event.Success)
+			}
+		}
+		at := 10*day + 3*time.Hour
+		tr.cloud(at, "203.0.113.9", c.user, c.change, event.Success)
+		got := cloudFound(t, &tr)
+		if d := got[cloudNewCredential]; d.Source != "account "+c.user || len(d.Addresses) != 1 || d.Addresses[0] != "203.0.113.9" {
+			t.Errorf("%s: %+v", c.change, d)
+		}
+	}
+}

@@ -83,3 +83,4 @@
 
 - Issue 141 (F18, linked attacks): alerts now link where one step gives a host something the next step needs. A secret read, a file a server wrote, and a name or new address a server reached can each be passed to a later forged token, stolen-credential alert, shell, or metadata lookup on the same site, within 24 hours and in that order. Each link says why. The pairs are a fixed table in `defensive/internal/story`. Tested on made-up alerts only.
 - Not covered: XSS then CSRF, and open redirect then SSRF. No rule reports the first step of either yet.
+- Azure and Google Cloud activity (issue 145, F28): `-azure-log` and `-gcp-log` read Azure Activity and Google Cloud audit records, also posted to `/intake/azure` and `/intake/gcp`. They feed the existing cloud rules, with the role grant and service-account key actions added to the credential list. No rule added, so the rule count is unchanged. Tested on made-up records only. Real-cloud proof is a lab run.
