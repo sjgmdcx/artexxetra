@@ -24,6 +24,12 @@
 
 ## Changelog
 
+### 2027-01-02, ADB command recorder
+
+- Added `artexxetra-adb`. It stands where ADB clients connect, writes each device command as a device-log line, and passes the traffic on to the real ADB server unchanged. Text from a direct `input text` command is not written. Requests for a transport by id are refused, so they cannot bypass the log.
+- Tested against a fake ADB server on made-up traffic, and the lines read back through the device log parser. The ADB wire handling follows the protocol as this session understands it. It has not been checked against the ADB source or a real `adb` client.
+- Not run against a real phone or the real ADB server. No lab run yet.
+
 ### 2027-01-01, Android device watch
 
 - Added the device log (`-device-log`, and `/intake/device`): one JSON line per ADB command, with the client's address, the device's serial and the service asked for. Typed text and file names are not kept.

@@ -34,6 +34,9 @@ Every persistent file the project creates, moves or deletes is listed here, with
 | `defensive/internal/devicelog/parse_test.go` | Tests the ADB command sorting, masking and refusals on made-up lines |
 | `defensive/internal/detect/device.go` | Seven rules for a phone taken over through ADB (T1516, T1513, T1404, T1636, T1476, T1453) |
 | `defensive/internal/detect/device_test.go` | Made-up takeover and developer traffic for the phone rules |
+| `defensive/internal/adbrec/recorder.go` | Stands in front of the ADB server, writes each device command as a device-log line and passes the traffic on |
+| `defensive/internal/adbrec/recorder_test.go` | Tests the recorder against a fake ADB server on made-up traffic |
+| `defensive/cmd/artexxetra-adb/main.go` | Command that runs the ADB recorder (`-listen`, `-upstream`, `-log`) |
 | `defensive/internal/runner/` | Starts, watches and imports ARTEX runs from the console, used only with `-artex-runs` |
 | `defensive/internal/scorecard/testdata/` | Recorded cases and made-up ordinary traffic for the scorecard |
 | `ARTEX_RELEASE` | The approved ARTEX release, read by the build and the pin check |
