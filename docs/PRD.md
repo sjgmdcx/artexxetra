@@ -43,7 +43,7 @@ Out of scope for now:
 
 These are the measures the project reports today. They are small, and they are not a detection rate.
 
-- Detection scorecard: 4 of 7 recorded attack cases caught, and 0 of 7 made-up ordinary cases wrongly flagged. Source: [intel/scorecard.md](../defensive/intel/scorecard.md).
+- Detection scorecard: 5 of 7 recorded attack cases caught, and 0 of 7 made-up ordinary cases wrongly flagged. Source: [intel/scorecard.md](../defensive/intel/scorecard.md).
 - No feature has yet been proven in a lab run with ARTEX. That is the next gate.
 
 ## Open questions

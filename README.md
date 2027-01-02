@@ -16,7 +16,7 @@ A security platform in two areas. The offensive area is ARTEX, which shows what 
 
 As of 28 December 2026.
 
-**Built.** The Go service collects logs from the sources described below, runs 114 built-in rules and any Sigma rules you import over them, links alerts into attacks, sends them on, blocks when a person, or a rule a person has let, says so, and cuts off machines, accounts and identities when a person says so. A web firewall, host collector, enforcement agent and identity connector come with it.
+**Built.** The Go service collects logs from the sources described below, runs 117 built-in rules and any Sigma rules you import over them, links alerts into attacks, sends them on, blocks when a person, or a rule a person has let, says so, and cuts off machines, accounts and identities when a person says so. A web firewall, host collector, enforcement agent and identity connector come with it.
 
 **Not proven.** Nothing is deployed, and no part has been tested in a lab run with ARTEX or another attack tool. On the [detection scorecard](defensive/intel/scorecard.md), the rules catch 2 of 5 recorded ARTEX web cases and 2 of 2 recorded ARTEX Windows cases, and wrongly flag 0 of 7 made-up ordinary ones. That set is too small to give a detection rate. Each section below says how its part was tested.
 
@@ -47,7 +47,7 @@ Each diagram says when it was drawn. Solid boxes are built and dashed ones are p
 <details>
 <summary>Inside Defensive: from a log line to an alert, a response and a test</summary>
 
-<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 114 built-in rules. Alerts are linked into attacks and a person, or a rule let by one, can block or contain. Hunting, replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
+<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 117 built-in rules. Alerts are linked into attacks and a person, or a rule let by one, can block or contain. Hunting, replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
 
 </details>
 
@@ -1069,6 +1069,10 @@ An attacker with rotating proxies can give each address too little to do for any
 | Sign-in spray from many addresses (T1110.003) | 30 accounts failing to sign in, from 10 or more addresses that never got in, when they are at least a fifth of all accounts trying | 1 hour |
 
 Bots that all ask for the same few paths don't count. Neither does a missing path that named a referring page, so an attacker who forges one gets past the path rule, though not past path guessing if one address asks for enough. A broken sign-in system, where everyone fails, will set off the second rule. Both need your web server or application to record the visitor's real address.
+
+### Automation posing as a browser
+
+A script can send a browser's User-Agent, but it rarely loads what a browser loads after the page. The rule `disguised-automation` (ATT&CK T1595) fires on one address that asks for 10 or more pages, at 5 or more different paths, within an hour, when it has used at least three different User-Agents and one more of these holds: it asked for no page files (styles, scripts, images, fonts or icons), or the gaps between its page requests are even, varying by no more than a fifth of their average. Requests to `/api/` paths are not pages, so API clients stay quiet. A script that keeps one User-Agent is not judged here. TLS fingerprints are not checked, because the logs do not carry them. A site that serves its files from another host will show no page files for every visitor, which is why rotating User-Agents is always needed too. Tested on made-up traffic only. No lab run yet.
 
 ### Names from ARTEX attacks
 
