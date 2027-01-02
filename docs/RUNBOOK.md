@@ -111,6 +111,12 @@ go test ./internal/scorecard -update
 
 Then commit `defensive/intel/scorecard.md` with the change.
 
+## Watch public ARTEX forks
+
+- Test the watch on made-up forks, with no network: `cd defensive && go test -race ./cmd/fork-watch`.
+- Preview the report the weekly run would file, without filing it: `DRY_RUN=1 GH_TOKEN=<token> scripts/watch-forks.sh`. With no prior report, every active fork shows as new, so the preview is larger than a normal week.
+- The weekly run files a `Check ARTEX forks:` issue only when something is new or changed. Its last state is read from the newest such issue, so a person should read and close each one.
+
 ## Lab runs
 
 `scripts/lab.sh` starts a disposable vulnerable target from CVE-Bench. A person runs the attacker.

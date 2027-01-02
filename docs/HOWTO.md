@@ -128,6 +128,8 @@ Status: **Built**.
 - Match logs against shared threat indicators, optionally from a TAXII 2.1 collection with `-taxii`: [Threat intelligence](../README.md#threat-intelligence).
 - Read a threat report you paste: [Threat reports you paste](../README.md#threat-reports-you-paste), with `bin/artexxetra read-report`.
 - Import indicator files: `bin/artexxetra import-intel`.
+- Watch public ARTEX forks weekly, and list the ones that are new or have changed, with their changed file names, in a `Check ARTEX forks:` issue. Built, but only the GitHub API is read: no fork's code is read, run or downloaded. It covers the newest 500 forks and cannot see private forks: [Public ARTEX forks](../README.md#public-artex-forks).
+- Not built: automatically adding the names from a fork to the signature pack. A person does this by hand.
 
 ## Find work for code agents
 

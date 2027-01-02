@@ -73,6 +73,7 @@ Under [docs/console/](console/). Each screen has a light and a dark version, for
 | Threat intelligence notes | [defensive/intel/README.md](../defensive/intel/README.md) |
 | Actor-added features in ARTEX forks | [defensive/intel/actor-features.md](../defensive/intel/actor-features.md) |
 | ARTEX variants | [defensive/intel/variants.md](../defensive/intel/variants.md) |
+| Public fork watch | [defensive/cmd/fork-watch](../defensive/cmd/fork-watch/), [scripts/watch-forks.sh](../scripts/watch-forks.sh), [fork-watch.yml](../.github/workflows/fork-watch.yml) |
 
 ## Offensive side
 

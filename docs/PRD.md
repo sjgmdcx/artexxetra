@@ -21,7 +21,7 @@ In scope:
 - Find attacks with built-in rules and imported Sigma rules, link alerts into attacks and send them on.
 - Block an address, cut off a machine or account, or revoke an identity, only when a person says so, or when a rule a person has allowed does it.
 - Measure the rules against labelled recordings (the detection scorecard).
-- Track ARTEX releases, its new attack features and published threat reports, as work items for code agents.
+- Track ARTEX releases, its new attack features, published threat reports and public ARTEX forks, as work items for code agents. Forks are read through names, commits and file names only.
 - Show both areas in one console.
 
 Out of scope for now:
