@@ -51,7 +51,8 @@ The lab script (`scripts/lab.sh`) runs a disposable vulnerable target from CVE-B
 
 ## Network and access
 
-- The console and API listen on `127.0.0.1:8080` by default. Without `-oidc-issuer` there is no sign-in, so they stay on this machine. With it, people sign in with OpenID Connect and hold roles from the database.
+- `scripts/serve.sh` runs Caddy in Docker (`deploy/Caddyfile`) for HTTPS on ports 443 and 80. Caddy forwards to the service on `127.0.0.1:8080`, so the plain port is never exposed beyond the machine.
+- The console and API listen on `127.0.0.1:8080` by default. Without `-oidc-issuer` there is no sign-in, so they stay on this machine. With it, people sign in with OpenID Connect and hold roles from the database. A second factor (a passkey, or an authenticator app) is asked for after the provider signs the person in. Factors are kept in the `factors` table; an app secret is sealed with a key derived from the trail key. Passkeys use the `go-webauthn` library, with the relying party ID taken from the redirect address.
 - Log intake from other machines is off unless `-intake-addr` is given, and it uses TLS with a certificate and key the operator supplies.
 - The agent gate (`-gate-addr`) is off unless set.
 

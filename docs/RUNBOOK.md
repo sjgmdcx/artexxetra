@@ -33,6 +33,17 @@ bin/artexxetra
 
 Open http://127.0.0.1:8080. The service reads its console from `dist/` and keeps data in `data/`. Both are git-ignored.
 
+### Serve over HTTPS
+
+```bash
+cp deploy/serve.env.example deploy/serve.env   # first time only, then edit it
+scripts/serve.sh
+```
+
+`scripts/serve.sh` builds if `bin/` or `dist/` is missing, starts Caddy in Docker on ports 80 and 443, and runs the service on `127.0.0.1:8080` in the same terminal. Ctrl+C stops both. Open https://localhost, or the name set as `SITE_ADDRESS`. Caddy's config is `deploy/Caddyfile`. Settings, including the sign-in client secret, come from `deploy/serve.env`, which is git-ignored. Needs Docker on Linux, with ports 80 and 443 free. Docker Desktop on macOS or Windows is untested.
+
+For `localhost`, Caddy issues a certificate from its own local authority, so the browser warns until you trust it. A real domain gets a Let's Encrypt certificate, which needs DNS pointing at the machine and ports 80 and 443 reachable from the internet. The domain path is not yet proven (see the lab-run issue for it).
+
 Useful flags for the service (run `bin/artexxetra -h` for the full list):
 
 | Flag | Default | Purpose |
@@ -42,6 +53,7 @@ Useful flags for the service (run `bin/artexxetra -h` for the full list):
 | `-oidc-client-id` | off | Client ID registered with the provider |
 | `-oidc-redirect-url` | off | This service's `/auth/callback` address as the provider sees it |
 | `-first-admin` | off | Email address made administrator the first time it signs in |
+| `-require-second-factor` | off | Everyone must add a passkey or authenticator app before the console opens |
 | `-host-name` | localhost only | A host name the service may be reached by. Repeat it for more |
 | `ARTEXXETRA_OIDC_CLIENT_SECRET` | unset | Client secret, if the provider uses one. Read from the environment, never a flag |
 | `-data` | `data` | Directory for collected data |
@@ -123,4 +135,6 @@ The ARTEX pin moves only through the release workflow, which opens a pull reques
 | `check-pin.sh` says the release was not found | Network access to github.com is blocked, or the tag is missing upstream. |
 | Sign-in says the provider cannot be reached | Check `-oidc-issuer` and that the service can reach it over HTTPS. |
 | Signed in but "Waiting for access" | An administrator must give the person a role on the Users page. |
+| "Check it is you" and the codes are refused | The phone clock may be wrong by more than a minute. Set it to automatic. Each code works once. |
+| Locked out after losing the phone or key | An administrator resets the person's second factors on the Users page, then they add one again. |
 | Port 8080 in use | Start with `-addr 127.0.0.1:8081`. |

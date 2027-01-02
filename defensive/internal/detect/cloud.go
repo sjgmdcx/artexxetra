@@ -30,7 +30,11 @@ const (
 
 // Calls that leave the caller, or someone else, with another way in.
 var makesCredential = []string{"iam:CreateAccessKey", "iam:CreateLoginProfile", "iam:UpdateLoginProfile", "iam:CreateUser",
-	"iam:CreateServiceSpecificCredential", "iam:AttachUserPolicy", "iam:PutUserPolicy", "sts:GetFederationToken"}
+	"iam:CreateServiceSpecificCredential", "iam:AttachUserPolicy", "iam:PutUserPolicy", "sts:GetFederationToken",
+	// Azure: a role granted to someone. Google Cloud: a service account key, a
+	// new service account, or a project's policy changed.
+	"azure:Microsoft.Authorization/roleAssignments/write",
+	"gcp:iam:CreateServiceAccountKey", "gcp:iam:CreateServiceAccount", "gcp:cloudresourcemanager:SetIamPolicy"}
 
 func cloudRules() []Rule {
 	rule := func(id, name, severity, technique, next string, window, threshold, learn int) Rule {

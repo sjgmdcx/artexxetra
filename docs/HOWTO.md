@@ -26,6 +26,8 @@ bin/artexxetra
 
 Open http://127.0.0.1:8080. Without sign-in, keep it on this address. To sign people in, see [Sign in and roles](#sign-in-and-roles). Full steps: [README, Run it](../README.md#run-it) and [RUNBOOK.md](RUNBOOK.md).
 
+To serve the console over HTTPS with one command, run `scripts/serve.sh`. It needs Docker on Linux. It works on `localhost` with a local certificate. A real domain is built but not yet proven. See [RUNBOOK, Serve over HTTPS](RUNBOOK.md#serve-over-https).
+
 ## Collect logs
 
 Status: **Built**, each source tested by its parser tests. Live use against your own systems is not proven.
@@ -37,7 +39,7 @@ Status: **Built**, each source tested by its parser tests. Live use against your
 | Windows machines | Built | [Windows machines](../README.md#windows-machines) |
 | Logs from other machines over TLS | Built | [Send logs from other machines](../README.md#send-logs-from-other-machines) |
 | DNS lookups | Built | [DNS lookups](../README.md#dns-lookups) |
-| Cloud audit logs | Built | [Collect cloud audit logs](../README.md#collect-cloud-audit-logs) |
+| Cloud audit logs: AWS CloudTrail, Azure Activity, Google Cloud audit | Built. Azure and Google Cloud tested on made-up records only, real logs not yet checked | [Collect cloud audit logs](../README.md#collect-cloud-audit-logs) |
 | Kubernetes audit logs | Built | [Collect Kubernetes audit logs](../README.md#collect-kubernetes-audit-logs) |
 | Active Directory | Built | [Watch Active Directory](../README.md#watch-active-directory) |
 | Microsoft 365 | Built | [Watch Microsoft 365](../README.md#watch-microsoft-365) |
@@ -137,7 +139,7 @@ Status: **Built**. The release check proposes a newer approved release as a pull
 
 ## Sign in and roles
 
-Status: **Built**, tested with a fake provider. Not yet tried against a real Google account. Setup: [README, Run it](../README.md#run-it).
+Status: **Built**, tested with a fake provider. Not yet tried against a real Google account. Second factors are tested with app codes; passkeys need a real device. Setup: [README, Run it](../README.md#run-it).
 
 - Sign in with one OpenID Connect provider, set by `-oidc-issuer` and `-oidc-client-id`. Google works with its own issuer. An organisation or a fork points the same settings at its own provider.
 - The flow is the authorisation code with PKCE. The state, nonce and token are checked, and a token for another client, an expired token or a forged one is refused.
@@ -146,6 +148,9 @@ Status: **Built**, tested with a fake provider. Not yet tried against a real Goo
 - Roles are named sets of policies. Groups give roles to their members. A person uses one role at a time, switched under Settings, Your account.
 - Policies are fixed in the service. Each one lists what it allows: viewer, analyst, responder, operator and administrator. Anything not allowed is refused. Users, Roles, Groups and Policies are in Settings.
 - Disabling a person, or removing a role, takes effect on their next request. The last enabled administrator cannot be removed or disabled.
+- Second factors. A person can add a passkey (WebAuthn) or one authenticator app (six-digit codes, RFC 6238) under Your account. After the provider signs them in, a person with a second factor must give it before the console opens. Each app code works once. Five wrong codes end the sign-in.
+- `-require-second-factor` makes everyone add a passkey or app before the console opens. The last factor of a person cannot be removed while it is on.
+- An administrator can remove all of a person's second factors from the Users page, for someone who has lost their devices. The reset is recorded.
 - Each action is recorded with the person's name, issuer, subject and role.
 - Settings, Sign-in shows the provider, client ID, redirect address, host names and session length. It never shows the client secret.
 - A firewall polls the block list with its own token, made with `artexxetra machine-token`. That token can read the block list and nothing else.
@@ -156,7 +161,10 @@ Status: **Built**, tested with a fake provider. Not yet tried against a real Goo
 
 Do not rely on these yet.
 
-- Sign in with Apple (issue 147), and multi-factor sign-in and passkeys (issue 148).
+- Sign in with Apple (issue 147).
+- Passkeys and app codes are built and tested in code, but a real passkey on a phone or security key has not been tried yet. That is a lab run.
+- The app secret is sealed with a key derived from the trail key, which is stored beside the database. Keep both together and protect the directory.
+- Recovery codes. A person who loses every factor depends on an administrator to reset them.
 - Organisation single sign-on by SAML. An organisation that offers only SAML would need a bridge.
 - Custom policies, and roles given from a provider's group claim. Policies are fixed and groups are set by hand.
 - Changing sign-in settings in the console. The Sign-in screen in Settings shows them read only; they are set with flags when the service starts.

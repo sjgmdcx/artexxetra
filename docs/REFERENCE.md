@@ -41,6 +41,9 @@ The diagrams are redrawn by [diagrams.yml](../.github/workflows/diagrams.yml) on
 | Permissions, fixed policies and the role rules | [defensive/internal/access/access.go](../defensive/internal/access/access.go) |
 | Identities, roles, groups and machine tokens in the database | [defensive/internal/store/access.go](../defensive/internal/store/access.go) |
 | OpenID Connect sign-in, sessions and the permission guard | [defensive/internal/httpapi/auth.go](../defensive/internal/httpapi/auth.go) |
+| Second factors: passkeys, app codes and their routes | [defensive/internal/httpapi/factors.go](../defensive/internal/httpapi/factors.go) |
+| Second factor storage (passkeys, sealed app secrets) | [defensive/internal/store/factors.go](../defensive/internal/store/factors.go) |
+| Authenticator app codes (RFC 6238) | [defensive/internal/factor/totp.go](../defensive/internal/factor/totp.go) |
 | Users, roles and groups API | [defensive/internal/httpapi/access.go](../defensive/internal/httpapi/access.go) |
 | Route permissions | [defensive/internal/httpapi/server.go](../defensive/internal/httpapi/server.go) |
 | Machine token command | [defensive/cmd/artexxetra/machines.go](../defensive/cmd/artexxetra/machines.go) |
@@ -89,6 +92,9 @@ Under [docs/console/](console/). Each screen has a light and a dark version, for
 | Internal packages | [defensive/internal/](../defensive/internal/) |
 | Console | [src/](../src/) |
 | Build | [scripts/build.sh](../scripts/build.sh) |
+| HTTPS start | [scripts/serve.sh](../scripts/serve.sh) |
+| HTTPS proxy config | [deploy/Caddyfile](../deploy/Caddyfile) |
+| HTTPS settings template | [deploy/serve.env.example](../deploy/serve.env.example) |
 | Collector and service files | [scripts/collector/](../scripts/collector/) |
 | Tetragon policies | [scripts/tetragon/](../scripts/tetragon/) |
 
