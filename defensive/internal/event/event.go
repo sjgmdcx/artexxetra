@@ -23,6 +23,8 @@ const (
 	// KindSensor is one thing a network sensor saw: a connection, a DNS lookup,
 	// a TLS handshake or a signature that matched.
 	KindSensor Kind = "sensor"
+	// KindDevice is one ADB command that a client sent to an Android device.
+	KindDevice Kind = "device"
 )
 
 // Event is one thing that happened, whichever log recorded it. The top fields
@@ -43,6 +45,7 @@ type Event struct {
 	Flow     *Flow      `json:"flow,omitempty"`     // of a net or sensor event
 	Cloud    *Cloud     `json:"cloud,omitempty"`
 	DB       *DB        `json:"db,omitempty"`
+	Device   *Device    `json:"device,omitempty"`
 	// Request is the logged web request that an application event came from,
 	// when one matches. It is found when searching, not stored.
 	Request *Request `json:"request,omitempty"`
@@ -103,6 +106,16 @@ type DB struct {
 	Rows     int64  `json:"rows,omitempty"` // read or changed
 	// Note is the start of a text that reads like a ransom demand.
 	Note string `json:"note,omitempty"`
+}
+
+// Device is one ADB command sent to an Android device. The client is the event's
+// Source, and Host is the name given to the device. Serial is the device's ADB
+// serial. Command is the shell text, with any typed text left out, or the
+// service name for other services.
+type Device struct {
+	Action  string `json:"action"` // input, screen, root, personal, install, setting, network, sync, shell or other
+	Serial  string `json:"serial,omitempty"`
+	Command string `json:"command,omitempty"`
 }
 
 // What a network sensor saw.

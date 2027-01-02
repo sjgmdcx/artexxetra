@@ -16,7 +16,7 @@ A security platform in two areas. The offensive area is ARTEX, which shows what 
 
 As of 28 December 2026.
 
-**Built.** The Go service collects logs from the sources described below, runs 107 built-in rules and any Sigma rules you import over them, links alerts into attacks, sends them on, blocks when a person, or a rule a person has let, says so, and cuts off machines, accounts and identities when a person says so. A web firewall, host collector, enforcement agent and identity connector come with it.
+**Built.** The Go service collects logs from the sources described below, runs 114 built-in rules and any Sigma rules you import over them, links alerts into attacks, sends them on, blocks when a person, or a rule a person has let, says so, and cuts off machines, accounts and identities when a person says so. A web firewall, host collector, enforcement agent and identity connector come with it.
 
 **Not proven.** Nothing is deployed, and no part has been tested in a lab run with ARTEX or another attack tool. On the [detection scorecard](defensive/intel/scorecard.md), the rules catch 2 of 5 recorded ARTEX web cases and 2 of 2 recorded ARTEX Windows cases, and wrongly flag 0 of 7 made-up ordinary ones. That set is too small to give a detection rate. Each section below says how its part was tested.
 
@@ -47,7 +47,7 @@ Each diagram says when it was drawn. Solid boxes are built and dashed ones are p
 <details>
 <summary>Inside Defensive: from a log line to an alert, a response and a test</summary>
 
-<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 107 built-in rules. Alerts are linked into attacks and a person, or a rule let by one, can block or contain. Hunting, replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
+<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 114 built-in rules. Alerts are linked into attacks and a person, or a rule let by one, can block or contain. Hunting, replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
 
 </details>
 
@@ -542,6 +542,34 @@ Rotate it with logrotate, so that the name stays the same. Another machine can p
 The first rule waits 7 days from a server's first record. What an account usually reads is taken from records older than a day, back as far as events are kept, so a backup or report that runs less often than that may need leaving out, under **Rules**.
 
 A thief who reads no more than twice the usual, with the usual account from the usual place, is missed, as is one who spreads the reading over hours. A ransom note sent as a query parameter is only seen with `pgaudit.log_parameter = on`, which also logs every other parameter. Keep `pgaudit.log_relation` off, or joins are counted more than once. Tested on made-up records only.
+
+## Collect Android device logs
+
+A phone taken over through ADB (Android Debug Bridge) is a client sending commands to a device: taps, screenshots, messages, installs. The service reads those commands from a file with one JSON object per line:
+
+```json
+{"time":"2026-12-25T10:00:00Z","source":"203.0.113.50","serial":"192.0.2.20:5555","service":"shell:input tap 540 1200"}
+```
+
+`time` is UTC and ends in `Z`. `source` is the client's address. `serial` is the device's ADB serial. `service` is the ADB service asked for, such as `shell:`, `root:`, `tcp:5555` or `sync:`. Give the service the file, with a name for the phone:
+
+```bash
+bin/artexxetra -device-log kiosk-3=/var/log/artexxetra/adb.jsonl
+```
+
+Another machine can post lines to `/intake/device`, where they are filed under the sender's name. ADB does not write this log itself. Something between the client and the phone has to record each command, and that recorder is not built (see Not built in [How to use it](docs/HOWTO.md)). Text typed with `input` is not kept, only the kind of input. File names from `sync` are not kept. Other shell commands are kept up to 200 characters, masked.
+
+| Rule | Fires on | Within |
+| --- | --- | --- |
+| Phone driven over ADB at machine speed (high, ATT&CK T1516) | 30 input commands from one address | 1 minute |
+| Phone screen read over ADB again and again (high, T1513) | 5 screenshot or screen recording commands from one address | 5 minutes |
+| Phone given root or its protections switched off (critical, T1404) | `root:`, `unroot:`, `remount:`, `su`, or `setenforce 0` | at once |
+| Messages or contacts read from a phone over ADB (high, T1636) | A `content` query on SMS, MMS, call log or contacts, or `service call isms` | at once |
+| App installed on a phone over ADB (high, T1476) | `pm install`, `cmd package install`, or an `abb_exec` install | at once |
+| Phone security setting changed over ADB (high, ATT&CK T1453) | `settings put` or `delete` on accessibility, non-market installs, ADB or package verification | at once |
+| ADB moved onto the network (high, no ATT&CK technique fits) | `tcp:`, `tcpip:` or `reverse:` | at once |
+
+The thresholds come from reasoning, not from measurement. A developer's own tools send some of these commands, so the at-once rules fire on any such command from anyone. A phone on USB has no address, so the two counting rules cannot group its commands. The log shows what was asked of a phone, not what the phone did. Tested on made-up commands only, and not yet against a real ARTEX takeover.
 
 ## Collect firewall logs
 

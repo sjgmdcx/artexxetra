@@ -21,7 +21,7 @@ func shows(e event.Event) []string {
 	switch e.Kind {
 	case event.KindWeb:
 		return []string{inbound, web}
-	case event.KindApp, event.KindCloud, event.KindDB:
+	case event.KindApp, event.KindCloud, event.KindDB, event.KindDevice:
 		return []string{inbound}
 	case event.KindNet:
 		return []string{inbound, outbound}

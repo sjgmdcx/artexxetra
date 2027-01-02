@@ -36,7 +36,7 @@ The diagrams are in [architecture/](architecture/) and in the README's Architect
 1. Sources send or are read: web and application logs, host and Windows logs, firewall and network sensor logs, cloud, directory, database and AI application logs, honeypots.
 2. Each source has a parser package in `defensive/internal/` (for example `weblog`, `hostlog`, `netlog`, `cloudlog`). Parsers mask sensitive text with `mask` where they read it.
 3. Events are stored in a local SQLite database under `data/` (`store`).
-4. `detect` runs 107 built-in rules and any imported Sigma rules (`sigma`) over the events. Alerts are linked into attacks (`attack`, `story`, `triage`).
+4. `detect` runs 114 built-in rules and any imported Sigma rules (`sigma`) over the events. Alerts are linked into attacks (`attack`, `story`, `triage`).
 5. A person may ask for an opinion on an alert from a model (`triage`). This is off unless `-triage-model` is set, and it needs an API key.
 6. Responses (`respond`, `block`, `enforce`, `identity`, `gate`) run only when a person decides, or when a rule a person has allowed acts. Blocks go to the enforcement agent, the firewall script or CrowdSec blockers.
 7. Notifications go out through `notify`.
