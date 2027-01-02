@@ -37,7 +37,7 @@ Status: **Built**, each source tested by its parser tests. Live use against your
 | Windows machines | Built | [Windows machines](../README.md#windows-machines) |
 | Logs from other machines over TLS | Built | [Send logs from other machines](../README.md#send-logs-from-other-machines) |
 | DNS lookups | Built | [DNS lookups](../README.md#dns-lookups) |
-| Cloud audit logs | Built | [Collect cloud audit logs](../README.md#collect-cloud-audit-logs) |
+| Cloud audit logs: AWS CloudTrail, Azure Activity, Google Cloud audit | Built. Azure and Google Cloud tested on made-up records only, real logs not yet checked | [Collect cloud audit logs](../README.md#collect-cloud-audit-logs) |
 | Kubernetes audit logs | Built | [Collect Kubernetes audit logs](../README.md#collect-kubernetes-audit-logs) |
 | Active Directory | Built | [Watch Active Directory](../README.md#watch-active-directory) |
 | Microsoft 365 | Built | [Watch Microsoft 365](../README.md#watch-microsoft-365) |
