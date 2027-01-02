@@ -46,6 +46,8 @@ Status: **Built**, each source tested by its parser tests. Live use against your
 | Firewall logs | Built | [Collect firewall logs](../README.md#collect-firewall-logs) |
 | Network sensor logs (Zeek, Suricata) | Built | [Collect network sensor logs](../README.md#collect-network-sensor-logs) |
 | Honeypots and decoys | Built | [Honeypots](../README.md#honeypots), [Decoys](../README.md#decoys) |
+| Canary cloud keys (rule **Decoy key used**, watches cloud logs for a key ID you planted) | Built, not lab-tested against a real provider | [Decoys](../README.md#decoys) |
+| Decoy MCP tools | Not built | - |
 | Decoy self-test (`artexxetra-waf check-traps`) | Built | [Decoys and bait logins](../README.md#decoys-and-bait-logins), [Check the decoys](RUNBOOK.md#check-the-decoys) |
 | Search events | Built | [Search the events](../README.md#search-the-events) |
 

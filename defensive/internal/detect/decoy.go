@@ -21,6 +21,7 @@ const (
 	decoyFile    = "decoy-file"
 	decoyAccount = "decoy-account"
 	decoyRecord  = "decoy-record"
+	decoyKey     = "decoy-key"
 )
 
 func decoyRules() []Rule {
@@ -35,12 +36,14 @@ func decoyRules() []Rule {
 			"Someone read the file that holds the decoy password. Find out how, and change every real secret stored near it."),
 		rule(decoyRecord, "Decoy record opened", "high", "T1213", string(event.KindApp),
 			"Check how this account came to know the record, and what else it opened."),
+		rule(decoyKey, "Decoy key used", "critical", "T1552.001", string(event.KindCloud),
+			"Someone used a key you planted. Deactivate it, then find out where the key was read and what the caller did with the account."),
 	}
 }
 
 // isDecoy reports whether a rule judges by the names of the person's decoys.
 func (r Rule) isDecoy() bool {
-	return r.Kind == decoyFile || r.Kind == decoyAccount || r.Kind == decoyRecord
+	return r.Kind == decoyFile || r.Kind == decoyAccount || r.Kind == decoyRecord || r.Kind == decoyKey
 }
 
 // touched returns the decoy an event used, if any.
@@ -53,6 +56,8 @@ func (r Rule) touched(e store.Record) (string, bool) {
 		used = e.User
 	case decoyRecord:
 		used = e.Object
+	case decoyKey:
+		used = e.KeyID
 	}
 	if used == "" || r.leftOut(e.Source) {
 		return "", false
@@ -102,7 +107,7 @@ func decoyEpisodes(r Rule, events []store.Record) ([]episode, int) {
 }
 
 func init() {
-	for id, counted := range map[string]string{decoyFile: "decoy files", decoyAccount: "decoy accounts", decoyRecord: "decoy records"} {
+	for id, counted := range map[string]string{decoyFile: "decoy files", decoyAccount: "decoy accounts", decoyRecord: "decoy records", decoyKey: "decoy keys"} {
 		kinds[id] = kind{
 			episodes: decoyEpisodes, counted: counted,
 			relevantTo: func(r Rule, e store.Record) bool { _, ok := r.touched(e); return ok },
