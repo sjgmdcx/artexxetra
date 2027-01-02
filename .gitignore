@@ -8,3 +8,6 @@ bin/
 /data/
 /var/
 /tmp/
+
+# Local settings for scripts/serve.sh, including the sign-in client secret
+deploy/serve.env

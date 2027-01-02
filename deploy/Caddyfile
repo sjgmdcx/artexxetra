@@ -1,0 +1,13 @@
+# HTTPS front door for ARTEXXETRA. Caddy takes port 443 (and 80, redirected to 443)
+# and forwards to the service, which listens on 127.0.0.1:8080 and is never exposed.
+# SITE_ADDRESS is the name people type, such as console.example.com. Set by scripts/serve.sh.
+# localhost gets a certificate from Caddy's own local authority, so it works offline.
+# A real domain gets a certificate from Let's Encrypt, which needs DNS and ports 80 and 443.
+{
+	admin off
+}
+
+{$SITE_ADDRESS:localhost} {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8080
+}

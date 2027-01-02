@@ -148,6 +148,8 @@ scripts/build.sh
 bin/artexxetra
 ```
 
+To serve it over HTTPS with one command, copy `deploy/serve.env.example` to `deploy/serve.env`, set `SITE_ADDRESS`, and run `scripts/serve.sh`. Caddy in Docker takes ports 80 and 443 and forwards to the service on `127.0.0.1:8080`. Details: [RUNBOOK, Serve over HTTPS](docs/RUNBOOK.md#serve-over-https).
+
 Open http://127.0.0.1:8080. Without sign-in the service must stay on this address. To sign people in, give it an OpenID Connect provider with `-oidc-issuer`, `-oidc-client-id` and `-oidc-redirect-url`, and name the first administrator with `-first-admin`. The client secret, if the provider uses one, is read from `ARTEXXETRA_OIDC_CLIENT_SECRET`. Serve it over HTTPS except on localhost, and list its host names with `-host-name`. A firewall that polls the block list needs its own token from `artexxetra machine-token`.
 
 To work on the console, leave `bin/artexxetra` running, run `npm run dev` in a second terminal and open the address it prints.

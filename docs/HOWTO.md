@@ -26,6 +26,8 @@ bin/artexxetra
 
 Open http://127.0.0.1:8080. Without sign-in, keep it on this address. To sign people in, see [Sign in and roles](#sign-in-and-roles). Full steps: [README, Run it](../README.md#run-it) and [RUNBOOK.md](RUNBOOK.md).
 
+To serve the console over HTTPS with one command, run `scripts/serve.sh`. It needs Docker on Linux. It works on `localhost` with a local certificate. A real domain is built but not yet proven. See [RUNBOOK, Serve over HTTPS](RUNBOOK.md#serve-over-https).
+
 ## Collect logs
 
 Status: **Built**, each source tested by its parser tests. Live use against your own systems is not proven.
