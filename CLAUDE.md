@@ -34,5 +34,6 @@ The docs live in `docs/`:
 | [REFERENCE.md](docs/REFERENCE.md) | Where every artifact lives |
 | [MANIFEST.md](docs/MANIFEST.md) | Registry of persistent files |
 | [STATUS.md](docs/STATUS.md) | Session changelog and next steps |
+| [CHECKLIST.md](docs/CHECKLIST.md) | Definition of done: check all seven items before the next feature |
 
 Keep HOWTO accurate. Describe only what works today, and mark everything else as not built.

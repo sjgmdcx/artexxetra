@@ -24,6 +24,13 @@
 
 ## Changelog
 
+### 2027-01-02, definition of done
+
+- Added `docs/CHECKLIST.md`, the seven items every piece of work is checked against before the next feature: readme, architecture diagrams, docs, issue log, project backlog, child repos and clean-up. Referenced from `CLAUDE.md`, `AGENTS.md`, `README.md` and `docs/RUNBOOK.md`.
+- Added `.github/PULL_REQUEST_TEMPLATE.md` with the seven items, and `scripts/check-done.sh`, run by a new `Definition of done` job in `ci.yml`. It fails when a new or removed file is missing from `docs/MANIFEST.md`, when production code changes without a `docs/STATUS.md` entry, when a component changes without a diagram or docs update, or when the pull request body neither ticks nor marks not needed each item. Tested on made-up changes in a scratch worktree. It does not check that the updates are right.
+- Added the missing artifacts for the features merged today to `docs/REFERENCE.md`: the decoy self-test, decoy rules, Active Directory certificate abuse, the Android device watch and ADB recorder, and the Azure and Google Cloud readers.
+- Sessions cannot edit the GitHub project board. Its Projects API is GraphQL only, and GraphQL is refused from this session.
+
 ### 2027-01-02, One-command HTTPS (F06, issue 143)
 
 - Added `scripts/serve.sh`. It builds if needed, starts Caddy in Docker on ports 443 and 80 from `deploy/Caddyfile`, and runs the service on `127.0.0.1:8080`. Settings come from `deploy/serve.env`, which is git-ignored, with a template in `deploy/serve.env.example`.

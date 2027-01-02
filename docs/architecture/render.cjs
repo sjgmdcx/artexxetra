@@ -161,7 +161,7 @@ const pages = {
         box("Issues", "Our features, ARTEX changes, threat gaps and report checks") + arrow("added automatically") +
         box("Project board", "GitHub Projects, with issues added by label") + arrow("work taken in title order") +
         box("Code agent", "Follows AGENTS.md. One issue per pull request, diagrams updated with it.") + arrow("pull request") +
-        box("CI workflow", "ARTEX pin, format, vet, race tests, full build, diagrams draw") + arrow() +
+        box("CI workflow", "ARTEX pin, format, vet, race tests, full build, diagrams draw, definition of done") + arrow() +
         box("A person reviews and merges", "Lab tests are also for a person, tracked as <code>Lab run:</code> issues") + arrow("if the diagram source changed") +
         box("Redraw diagrams workflow", "Commits the pictures, or opens an issue if it cannot")) +
       gap +

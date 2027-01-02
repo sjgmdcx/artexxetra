@@ -10,7 +10,7 @@ A security platform in two areas. The offensive area is ARTEX, which shows what 
 | `offensive/` | [ARTEX](https://github.com/BaaRai/ARTEX), pinned to an approved release through [our fork](https://github.com/sjgmdcx/artex) |
 | `defensive/` | The Go backend: API, ARTEX client and all defensive work |
 | Root | The React console, build scripts and checks |
-| `docs/` | [How to use it](docs/HOWTO.md), [runbook](docs/RUNBOOK.md), [architecture](docs/ARCHITECTURE.md) and [index of every artifact](docs/REFERENCE.md) |
+| `docs/` | [How to use it](docs/HOWTO.md), [runbook](docs/RUNBOOK.md), [architecture](docs/ARCHITECTURE.md) , [index of every artifact](docs/REFERENCE.md) and the [definition of done](docs/CHECKLIST.md) |
 
 ## Where it stands
 
