@@ -1,0 +1,54 @@
+name: Fork watch
+
+on:
+  schedule:
+    - cron: "23 7 * * 1"
+  workflow_dispatch:
+  # A change to the watcher prints what it would file, without filing it.
+  pull_request:
+    paths:
+      - .github/workflows/fork-watch.yml
+      - scripts/watch-forks.sh
+      - defensive/cmd/fork-watch/**
+
+concurrency: fork-watch-${{ github.ref }}
+
+jobs:
+  preview:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: defensive/go.mod
+          cache: false
+      - run: scripts/watch-forks.sh
+        env:
+          DRY_RUN: "1"
+          GH_TOKEN: ${{ github.token }}
+
+  file:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: defensive/go.mod
+          cache: false
+      - run: scripts/watch-forks.sh
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -154,11 +154,11 @@ const pages = {
     "GitHub workflows and board",
     "How change outside becomes work for us",
     zone("The backlog",
-      row(box("ARTEX <code>main</code>", "New features", "red"), box("Threat reports", "12 public feeds")) +
+      row(box("ARTEX <code>main</code>", "New features", "red"), box("Threat reports", "12 public feeds"), box("Public ARTEX forks", "Names and commits only")) +
         row(arrow(), arrow()) +
-        row(box("Backlog feed", "Mon, Wed, Fri 06:43"), box("Report watch", "Mon, Wed, Fri 06:53")) +
+        row(box("Backlog feed", "Mon, Wed, Fri 06:43"), box("Report watch", "Mon, Wed, Fri 06:53"), box("Fork watch", "Mon 07:23")) +
         arrow("open issues labelled <code>defensive-backlog</code>") +
-        box("Issues", "Our features, ARTEX changes, threat gaps and report checks") + arrow("added automatically") +
+        box("Issues", "Our features, ARTEX changes, threat gaps, report and fork checks") + arrow("added automatically") +
         box("Project board", "GitHub Projects, with issues added by label") + arrow("work taken in title order") +
         box("Code agent", "Follows AGENTS.md. One issue per pull request, diagrams updated with it.") + arrow("pull request") +
         box("CI workflow", "ARTEX pin, format, vet, race tests, full build, diagrams draw") + arrow() +

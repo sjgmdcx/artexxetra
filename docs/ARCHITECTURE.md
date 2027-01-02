@@ -30,6 +30,7 @@ The diagrams are in [architecture/](architecture/) and in the README's Architect
 | `artexxetra-enforce` | `defensive/cmd/artexxetra-enforce` | Enforcement agent. Applies blocks and containment on a machine. |
 | `artexxetra-identity` | `defensive/cmd/artexxetra-identity` | Identity connector. Revokes identities when a person asks. |
 | `report-watch` | `defensive/cmd/report-watch` | Reads threat report feeds for the watch workflow. |
+| `fork-watch` | `defensive/cmd/fork-watch` | Lists active public ARTEX forks that are new or changed, from the GitHub API only. |
 
 ## Data flow
 
@@ -62,6 +63,7 @@ The lab script (`scripts/lab.sh`) runs a disposable vulnerable target from CVE-B
 | ARTEX release check (`artex-release.yml`), daily 06:17 UTC | Branches, pull requests, issues |
 | ARTEX backlog feed (`artex-backlog.yml`), Monday, Wednesday, Friday 06:43 UTC | Issues |
 | Threat report watch (`threat-reports.yml`), Monday, Wednesday, Friday 06:53 UTC | Issues |
+| Fork watch (`fork-watch.yml`), Monday 07:23 UTC | Issues |
 | Redraw diagrams (`diagrams.yml`) | Pictures on `main` |
 
 None of them runs ARTEX.

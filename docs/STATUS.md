@@ -24,6 +24,13 @@
 
 ## Changelog
 
+### 2027-01-02, public ARTEX fork watch (issue 146)
+
+- Added `fork-watch` (`defensive/cmd/fork-watch`): lists public forks of ARTEX pushed to in the last 90 days that are new or have a new commit, with the changed file names. It reads the GitHub API only. No fork is cloned, downloaded, built or run, and no file's contents are read.
+- Added the weekly **Fork watch** workflow (Monday 07:23 UTC). It files a `Check ARTEX forks:` issue only when something is new or changed, and keeps its record at the end of that issue. On pull requests that change the watcher it previews the report without filing.
+- Completes the watch half of feature F15. The signature pack itself is still the hand-kept list in `defensive/internal/detect/marks.go`, updated by a person from the report.
+- Not built: adding fork names to the signature pack automatically. Limits: newest 500 forks by creation, at most 60 changes per report, private forks invisible. Not yet run against the live fork network.
+
 ### 2027-01-01, Android device watch
 
 - Added the device log (`-device-log`, and `/intake/device`): one JSON line per ADB command, with the client's address, the device's serial and the service asked for. Typed text and file names are not kept.

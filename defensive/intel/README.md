@@ -11,12 +11,14 @@ On Monday, Wednesday and Friday, the **Threat report watch** workflow reads the 
 
 The ARTEX backlog feed separately follows features added to ARTEX itself.
 
+On Monday, the **Fork watch** workflow lists public forks of ARTEX that are active and have changed since its last report, with their changed file names. Its report is a `Check ARTEX forks:` issue. It reads the GitHub API only.
+
 ## What this can't see
 
 - Criminals' own modified builds are mostly private. We only learn of them when someone investigates an intrusion and publishes it, which can be weeks later or never.
 - Vendors without a working feed are only picked up if the news sites in the list report them.
 - A post that describes an attack without naming ARTEX or a known build is missed.
-- Public GitHub forks are not watched. Most are copies, and a changed fork is not evidence that anyone attacks with it.
+- Public GitHub forks are watched only through their names, commits and changed file names (`fork-watch`). Most are copies, and a changed fork is not evidence that anyone attacks with it. Private forks are invisible, and only the newest 500 forks by creation date are read.
 
 ## Rules
 

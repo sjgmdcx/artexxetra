@@ -68,6 +68,7 @@ Each diagram says when it was drawn. Solid boxes are built and dashed ones are p
 | [ARTEX release check](.github/workflows/artex-release.yml) | Daily 06:17, or by hand | Proposes a newer ARTEX release. See [Upgrades](#upgrades) | Branches, pull requests, issues |
 | [ARTEX backlog feed](.github/workflows/artex-backlog.yml) | Monday, Wednesday and Friday 06:43, or by hand | Opens an issue for each new feature in ARTEX's attack code. See [Defensive backlog](#defensive-backlog) | Issues |
 | [Threat report watch](.github/workflows/threat-reports.yml) | Monday, Wednesday and Friday 06:53, or by hand. Preview only on pull requests that change the watcher | Lists new security reports about ARTEX from 12 feeds. See [Threat reports](#threat-reports) | Issues |
+| [Fork watch](.github/workflows/fork-watch.yml) | Monday 07:23, or by hand. Preview only on pull requests that change the watcher | Lists public forks of ARTEX that are active and have changed, with their changed file names, from the GitHub API. Nothing is downloaded. See [Public ARTEX forks](#public-artex-forks) | Issues |
 | [Redraw diagrams](.github/workflows/diagrams.yml) | A change to the diagram source on `main`, or by hand | Draws the architecture pictures and commits them | Pictures on `main`, and an issue if it fails |
 
 None of them runs ARTEX.
@@ -1385,6 +1386,10 @@ A code agent can work from these issues. Its rules are in [AGENTS.md](AGENTS.md)
 ### Threat reports
 
 Threat actors modify ARTEX, and most of their versions are private. A second check, also on Monday, Wednesday and Friday, reads published security reports and lists new ones in a `Check threat reports:` issue. What is known so far, and what this can't see, is in [defensive/intel](defensive/intel/README.md).
+
+### Public ARTEX forks
+
+On Monday at 07:23 UTC, a watch lists public forks of ARTEX that were pushed to in the last 90 days, and that are new or have a new commit since the last report. It names the changed files and links to the comparison on GitHub. The last report is stored at the end of the issue, so the next one compares against it. It reads names, commit IDs and file names through the GitHub API only. No fork is cloned, downloaded, built or run, and no file's contents are read. It covers the newest 500 forks by creation date, and lists at most 60 changes per report; the rest come up in the next report. A person reads the changes and, where a source says so, adds a name to the signature pack in `defensive/internal/detect/marks.go`.
 
 ## Licence
 

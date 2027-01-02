@@ -27,6 +27,9 @@ Every persistent file the project creates, moves or deletes is listed here, with
 | `defensive/intel/README.md` | Notes on threat intelligence |
 | `defensive/intel/actor-features.md` | Features that threat actors added to ARTEX forks |
 | `defensive/intel/variants.md` | Known ARTEX variants |
+| `defensive/cmd/fork-watch/main.go` | Lists active public forks of ARTEX that are new or changed, from the GitHub API only (names, commits and file names) |
+| `defensive/cmd/fork-watch/main_test.go` | Tests the fork watch on made-up forks, with no network |
+| `scripts/watch-forks.sh` | Files the weekly `Check ARTEX forks:` issue, or previews it with `DRY_RUN` |
 | `defensive/internal/detect/callback.go` | Rule for a name a web request carried, looked up or connected to afterwards (T1190) |
 | `defensive/internal/detect/callback_test.go` | Made-up attack and ordinary traffic for the callback rule |
 | `defensive/internal/store/naming_test.go` | Tests for whole-name matching in web requests |
@@ -45,6 +48,7 @@ Every persistent file the project creates, moves or deletes is listed here, with
 | `.github/workflows/artex-release.yml` | Proposes newer ARTEX releases |
 | `.github/workflows/artex-backlog.yml` | Opens issues for new ARTEX attack features |
 | `.github/workflows/threat-reports.yml` | Opens issues for new threat reports |
+| `.github/workflows/fork-watch.yml` | Opens issues for changed public ARTEX forks, weekly |
 | `.github/workflows/diagrams.yml` | Redraws the diagrams on `main` |
 | `src/brand/` | Banner, logo, EXXE mark, colour tokens and fonts |
 | `defensive/internal/access/access.go` | Permissions, the fixed policies, and the role and name rules |
