@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../src/brand/artexxetra-banner-on-dark.svg">
+  <img src="../../src/brand/artexxetra-banner-on-light.svg" alt="ARTEXXETRA" width="100%">
+</picture>
+
 # Threat intelligence
 
 What attackers and others have added to ARTEX, so the defensive side can keep up.
