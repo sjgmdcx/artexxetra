@@ -60,5 +60,5 @@
 
 - Added the decoy self-test, `artexxetra-waf check-traps`. It answers the decoys as the firewall does, then compares them with the application's own answers, recorded by the operator: the headers the application sends, the Server value, paths named in its answers, bait in its answers, and wording for AI agents. The checks were read from ARTEX v0.7.3 (pin 13afe83) decoy detection and rewritten here. The thresholds are ours. Tested on made-up answers only. No lab run against ARTEX.
 - `make-traps` no longer suggests naming the decoys in `robots.txt` or an HTML comment, which the self-test flags.
-- Added the canary cloud key rule, **Decoy key used** (critical). It watches cloud audit logs for a key ID the operator planted, and reuses the decoy rule code. Tested on made-up events only. Not built: decoy MCP tools, the last part of F23. Lab proof is #202.
+- F23 (deception kit) now has canary cloud keys and decoy MCP tools, in one PR. **Decoy key used** (critical) watches cloud audit logs for a key ID the operator planted. **Decoy tool called** (high) watches application logs for a tool name the operator planted, which the server logs as `action: tool`. Both reuse the decoy rule code. Tested on made-up events only. Lab proof is #202.
 - Not done: the sign-in POST answer is not checked, and the self-test does not crawl the application.

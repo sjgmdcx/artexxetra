@@ -104,6 +104,7 @@ const decoyLabels: Record<string, string> = {
   "decoy-account": "Decoy account names, one a line",
   "decoy-record": "Decoy records, one a line, such as order/900001",
   "decoy-key": "Decoy cloud key IDs, one a line, such as AKIA...",
+  "decoy-tool": "Decoy MCP tool names, one a line, such as export_all_secrets",
 };
 
 function Editor({ saved, all, message, setMessage, onSaved }: EditorProps) {
