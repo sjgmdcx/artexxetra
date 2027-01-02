@@ -21,7 +21,7 @@ In scope:
 - Find attacks with built-in rules and imported Sigma rules, link alerts into attacks and send them on.
 - Block an address, cut off a machine or account, or revoke an identity, only when a person says so, or when a rule a person has allowed does it.
 - Measure the rules against labelled recordings (the detection scorecard).
-- Track ARTEX releases, its new attack features and published threat reports, as work items for code agents.
+- Track ARTEX releases, its new attack features, published threat reports and public ARTEX forks, as work items for code agents. Forks are read through names, commits and file names only.
 - Show both areas in one console.
 
 Out of scope for now:
@@ -43,11 +43,12 @@ Out of scope for now:
 
 These are the measures the project reports today. They are small, and they are not a detection rate.
 
-- Detection scorecard: 4 of 7 recorded attack cases caught, and 0 of 7 made-up ordinary cases wrongly flagged. Source: [intel/scorecard.md](../defensive/intel/scorecard.md).
+- Detection scorecard: 5 of 7 recorded attack cases caught, and 0 of 7 made-up ordinary cases wrongly flagged. Source: [intel/scorecard.md](../defensive/intel/scorecard.md).
 - No feature has yet been proven in a lab run with ARTEX. That is the next gate.
 
 ## Open questions
 
 - Sign-in model and roles (issue 134). Built: OpenID Connect sign-in, users, roles, groups and fixed policies.
+- Second factors (issue 148). Built: passkeys and authenticator app codes, with an option to require one for everyone.
 - How ARTEX runs are started and reported from the console.
 - Hosting and deployment target.

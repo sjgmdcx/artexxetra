@@ -78,6 +78,9 @@ func New(cfg Config) http.Handler {
 		mux.HandleFunc("GET /auth/login", cfg.Auth.login)
 		mux.HandleFunc("GET /auth/callback", cfg.callback)
 		mux.HandleFunc("POST /auth/logout", cfg.logout)
+		mux.HandleFunc("POST /auth/factor/passkey/begin", cfg.passkeySignInBegin)
+		mux.HandleFunc("POST /auth/factor/passkey/finish", cfg.passkeySignInFinish)
+		mux.HandleFunc("POST /auth/factor/app", cfg.appSignIn)
 	}
 	mux.HandleFunc("GET /api/", http.NotFound)
 	mux.Handle("GET /", console(cfg.Console))
@@ -165,6 +168,15 @@ func routeTable(cfg Config) []route {
 		{"POST /api/policy", access.PolicyWrite, cfg.setPolicy},
 		{"GET /api/access", access.UsersManage, cfg.accessList},
 		{"GET /api/access/sign-in", access.UsersManage, cfg.signInSettings},
+		{"POST /api/access/users/{id}/factors/reset", access.UsersManage, cfg.resetFactors},
+		// Your own second factors. These check the session themselves, because a person
+		// who must still add or give one has no permission yet.
+		{"GET /api/account/factors", access.Open, cfg.withSignIn(cfg.accountFactors)},
+		{"POST /api/account/factors/passkey/begin", access.Open, cfg.withSignIn(cfg.passkeyEnrolBegin)},
+		{"POST /api/account/factors/passkey/finish", access.Open, cfg.withSignIn(cfg.passkeyEnrolFinish)},
+		{"POST /api/account/factors/totp/begin", access.Open, cfg.withSignIn(cfg.appEnrolBegin)},
+		{"POST /api/account/factors/totp/confirm", access.Open, cfg.withSignIn(cfg.appEnrolConfirm)},
+		{"POST /api/account/factors/{id}/remove", access.Open, cfg.withSignIn(cfg.removeFactor)},
 		{"POST /api/access/users/{id}/roles", access.UsersManage, cfg.setUserRoles},
 		{"POST /api/access/users/{id}/groups", access.UsersManage, cfg.setUserGroups},
 		{"POST /api/access/users/{id}/disabled", access.UsersManage, cfg.setUserDisabled},

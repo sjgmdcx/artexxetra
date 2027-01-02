@@ -28,12 +28,17 @@ Every persistent file the project creates, moves or deletes is listed here, with
 | `defensive/intel/README.md` | Notes on threat intelligence |
 | `defensive/intel/actor-features.md` | Features that threat actors added to ARTEX forks |
 | `defensive/intel/variants.md` | Known ARTEX variants |
+| `defensive/cmd/fork-watch/main.go` | Lists active public forks of ARTEX that are new or changed, from the GitHub API only (names, commits and file names) |
+| `defensive/cmd/fork-watch/main_test.go` | Tests the fork watch on made-up forks, with no network |
+| `scripts/watch-forks.sh` | Files the weekly `Check ARTEX forks:` issue, or previews it with `DRY_RUN` |
 | `defensive/internal/cloudlog/azure.go` | Reads one Azure Activity log record (`-azure-log`, `/intake/azure`) |
 | `defensive/internal/cloudlog/azure_test.go` | Tests for the Azure Activity log reader, on made-up records |
 | `defensive/internal/cloudlog/gcp.go` | Reads one Google Cloud audit log entry (`-gcp-log`, `/intake/gcp`) |
 | `defensive/internal/cloudlog/gcp_test.go` | Tests for the Google Cloud audit log reader, on made-up entries |
 | `defensive/internal/detect/callback.go` | Rule for a name a web request carried, looked up or connected to afterwards (T1190) |
 | `defensive/internal/detect/callback_test.go` | Made-up attack and ordinary traffic for the callback rule |
+| `defensive/internal/detect/disguise.go` | Rule for automation posing as a browser: rotating User-Agents with no page files or even pacing (T1595), and its practice traffic |
+| `defensive/internal/detect/disguise_test.go` | Made-up scripts and browsers, API clients and health checks for the disguise rule |
 | `defensive/internal/store/naming_test.go` | Tests for whole-name matching in web requests |
 | `defensive/internal/devicelog/parse.go` | Reads ADB commands sent to Android devices, one JSON line each, and sorts them by what they asked for |
 | `defensive/internal/devicelog/parse_test.go` | Tests the ADB command sorting, masking and refusals on made-up lines |
@@ -58,6 +63,7 @@ Every persistent file the project creates, moves or deletes is listed here, with
 | `.github/workflows/artex-release.yml` | Proposes newer ARTEX releases |
 | `.github/workflows/artex-backlog.yml` | Opens issues for new ARTEX attack features |
 | `.github/workflows/threat-reports.yml` | Opens issues for new threat reports |
+| `.github/workflows/fork-watch.yml` | Opens issues for changed public ARTEX forks, weekly |
 | `.github/workflows/diagrams.yml` | Redraws the diagrams on `main` |
 | `src/brand/` | Banner, logo, EXXE mark, colour tokens and fonts |
 | `defensive/internal/access/access.go` | Permissions, the fixed policies, and the role and name rules |
@@ -65,6 +71,13 @@ Every persistent file the project creates, moves or deletes is listed here, with
 | `defensive/internal/store/access.go` | Identities, roles, groups and machine tokens, and the last-administrator guard |
 | `defensive/internal/store/access_test.go` | Tests for sign-in identities, group roles, disabling and the last administrator |
 | `defensive/internal/httpapi/auth.go` | OpenID Connect sign-in, sessions, role switching and the permission guard |
+| `defensive/internal/httpapi/factors.go` | Second factors: passkey and app sign-in, and the account routes to add, remove and reset them |
+| `defensive/internal/httpapi/factors_test.go` | Tests app codes at sign-in and set-up, the wrong-code limit, required factors and the admin reset |
+| `defensive/internal/store/factors.go` | Stores passkeys and sealed app secrets, and records factor changes in the trail |
+| `defensive/internal/factor/totp.go` | RFC 6238 codes for authenticator apps |
+| `defensive/internal/factor/totp_test.go` | Tests app codes against the RFC 6238 vectors |
+| `src/shell/Factors.tsx` | Console screens: second factor at sign-in, enrolment when required, and Your account factors |
+| `src/shell/passkeys.ts` | Browser side of passkeys: converts WebAuthn options and answers |
 | `defensive/internal/httpapi/auth_test.go` | Tests sign-in against a fake provider and refused tokens, and each route's permission |
 | `defensive/internal/httpapi/access.go` | API for the Users, Roles and Groups sections |
 | `defensive/cmd/artexxetra/machines.go` | The `machine-token` command that gives a firewall its token |

@@ -42,6 +42,9 @@ The diagrams are redrawn by [diagrams.yml](../.github/workflows/diagrams.yml) on
 | Permissions, fixed policies and the role rules | [defensive/internal/access/access.go](../defensive/internal/access/access.go) |
 | Identities, roles, groups and machine tokens in the database | [defensive/internal/store/access.go](../defensive/internal/store/access.go) |
 | OpenID Connect sign-in, sessions and the permission guard | [defensive/internal/httpapi/auth.go](../defensive/internal/httpapi/auth.go) |
+| Second factors: passkeys, app codes and their routes | [defensive/internal/httpapi/factors.go](../defensive/internal/httpapi/factors.go) |
+| Second factor storage (passkeys, sealed app secrets) | [defensive/internal/store/factors.go](../defensive/internal/store/factors.go) |
+| Authenticator app codes (RFC 6238) | [defensive/internal/factor/totp.go](../defensive/internal/factor/totp.go) |
 | Users, roles and groups API | [defensive/internal/httpapi/access.go](../defensive/internal/httpapi/access.go) |
 | Route permissions | [defensive/internal/httpapi/server.go](../defensive/internal/httpapi/server.go) |
 | Machine token command | [defensive/cmd/artexxetra/machines.go](../defensive/cmd/artexxetra/machines.go) |
@@ -78,6 +81,7 @@ Under [docs/console/](console/). Each screen has a light and a dark version, for
 | ADB command reader | [defensive/internal/devicelog/parse.go](../defensive/internal/devicelog/parse.go) |
 | ADB command recorder | [defensive/cmd/artexxetra-adb/main.go](../defensive/cmd/artexxetra-adb/main.go) |
 | Azure and Google Cloud activity readers | [defensive/internal/cloudlog/](../defensive/internal/cloudlog/) |
+| Public fork watch | [defensive/cmd/fork-watch](../defensive/cmd/fork-watch/), [scripts/watch-forks.sh](../scripts/watch-forks.sh), [fork-watch.yml](../.github/workflows/fork-watch.yml) |
 
 ## Offensive side
 

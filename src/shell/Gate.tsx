@@ -1,12 +1,15 @@
 import type { ReactNode } from "react";
+import { EnrolStep, SecondFactorStep } from "./Factors";
 import { type Me, useSession } from "./session";
 
 /** Shows the console only to someone signed in and given a role. */
 export function Gate({ children }: { children: ReactNode }) {
-  const { data, failed } = useSession();
+  const { data, failed, reload } = useSession();
   if (!data) {
     return failed ? <p className="panel">The ARTEXXETRA service did not answer. Check that it is running.</p> : null;
   }
+  if (!data.signedIn && data.step === "verify") return <SecondFactorStep kinds={data.factors ?? []} onDone={reload} />;
+  if (!data.signedIn && data.step === "enrol") return <EnrolStep onDone={reload} />;
   if (!data.signedIn) return <SignIn url={data.signInURL} />;
   if (data.waiting) return <Waiting me={data} />;
   return <>{children}</>;

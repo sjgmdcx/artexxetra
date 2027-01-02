@@ -12,6 +12,11 @@ export type Me = {
   role?: string;
   roles: string[];
   permissions: string[];
+  /** What a person still has to do before they are signed in: "verify" or "enrol". */
+  step?: "verify" | "enrol";
+  /** The kinds of second factor a person waiting to sign in has: passkey, totp. */
+  factors?: string[];
+  requireFactor?: boolean;
 };
 
 export function useSession() {

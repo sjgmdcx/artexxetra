@@ -53,6 +53,7 @@ Useful flags for the service (run `bin/artexxetra -h` for the full list):
 | `-oidc-client-id` | off | Client ID registered with the provider |
 | `-oidc-redirect-url` | off | This service's `/auth/callback` address as the provider sees it |
 | `-first-admin` | off | Email address made administrator the first time it signs in |
+| `-require-second-factor` | off | Everyone must add a passkey or authenticator app before the console opens |
 | `-host-name` | localhost only | A host name the service may be reached by. Repeat it for more |
 | `ARTEXXETRA_OIDC_CLIENT_SECRET` | unset | Client secret, if the provider uses one. Read from the environment, never a flag |
 | `-data` | `data` | Directory for collected data |
@@ -111,6 +112,12 @@ go test ./internal/scorecard -update
 
 Then commit `defensive/intel/scorecard.md` with the change.
 
+## Watch public ARTEX forks
+
+- Test the watch on made-up forks, with no network: `cd defensive && go test -race ./cmd/fork-watch`.
+- Preview the report the weekly run would file, without filing it: `DRY_RUN=1 GH_TOKEN=<token> scripts/watch-forks.sh`. With no prior report, every active fork shows as new, so the preview is larger than a normal week.
+- The weekly run files a `Check ARTEX forks:` issue only when something is new or changed. Its last state is read from the newest such issue, so a person should read and close each one.
+
 ## Lab runs
 
 `scripts/lab.sh` starts a disposable vulnerable target from CVE-Bench. A person runs the attacker.
@@ -135,4 +142,6 @@ The ARTEX pin moves only through the release workflow, which opens a pull reques
 | `check-pin.sh` says the release was not found | Network access to github.com is blocked, or the tag is missing upstream. |
 | Sign-in says the provider cannot be reached | Check `-oidc-issuer` and that the service can reach it over HTTPS. |
 | Signed in but "Waiting for access" | An administrator must give the person a role on the Users page. |
+| "Check it is you" and the codes are refused | The phone clock may be wrong by more than a minute. Set it to automatic. Each code works once. |
+| Locked out after losing the phone or key | An administrator resets the person's second factors on the Users page, then they add one again. |
 | Port 8080 in use | Start with `-addr 127.0.0.1:8081`. |

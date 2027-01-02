@@ -55,9 +55,10 @@ Status: **Built**, each source tested by its parser tests. Live use against your
 
 ## Detect attacks
 
-Status: **Built**. The rules catch 4 of 7 recorded attack cases and flag 0 of 7 made-up ordinary cases (see [Measure the rules](#measure-the-rules)).
+Status: **Built**. The rules catch 5 of 7 recorded attack cases and flag 0 of 7 made-up ordinary cases (see [Measure the rules](#measure-the-rules)).
 
-- 114 built-in rules run over every event. Alerts appear in the Attacks screen with a next step and the evidence.
+- 117 built-in rules run over every event. Alerts appear in the Attacks screen with a next step and the evidence.
+- Automation posing as a browser (rule `disguised-automation`): **Built, not proven live**. Fires on rotating User-Agents with no page files or even pacing. Details: [Attacks from many addresses](../README.md#automation-posing-as-a-browser).
 - Import community Sigma rules with `bin/artexxetra import-sigma`. Details: [Community rules](../README.md#community-rules-sigma).
 - Tune or write rules from the console: [Write and tune rules](../README.md#write-and-tune-rules).
 - Alerts link into attacks: [Linked attacks](../README.md#linked-attacks).
@@ -127,6 +128,8 @@ Status: **Built**.
 - Match logs against shared threat indicators, optionally from a TAXII 2.1 collection with `-taxii`: [Threat intelligence](../README.md#threat-intelligence).
 - Read a threat report you paste: [Threat reports you paste](../README.md#threat-reports-you-paste), with `bin/artexxetra read-report`.
 - Import indicator files: `bin/artexxetra import-intel`.
+- Watch public ARTEX forks weekly, and list the ones that are new or have changed, with their changed file names, in a `Check ARTEX forks:` issue. Built, but only the GitHub API is read: no fork's code is read, run or downloaded. It covers the newest 500 forks and cannot see private forks: [Public ARTEX forks](../README.md#public-artex-forks).
+- Not built: automatically adding the names from a fork to the signature pack. A person does this by hand.
 
 ## Find work for code agents
 
@@ -138,7 +141,7 @@ Status: **Built**. The release check proposes a newer approved release as a pull
 
 ## Sign in and roles
 
-Status: **Built**, tested with a fake provider. Not yet tried against a real Google account. Setup: [README, Run it](../README.md#run-it).
+Status: **Built**, tested with a fake provider. Not yet tried against a real Google account. Second factors are tested with app codes; passkeys need a real device. Setup: [README, Run it](../README.md#run-it).
 
 - Sign in with one OpenID Connect provider, set by `-oidc-issuer` and `-oidc-client-id`. Google works with its own issuer. An organisation or a fork points the same settings at its own provider.
 - The flow is the authorisation code with PKCE. The state, nonce and token are checked, and a token for another client, an expired token or a forged one is refused.
@@ -147,6 +150,9 @@ Status: **Built**, tested with a fake provider. Not yet tried against a real Goo
 - Roles are named sets of policies. Groups give roles to their members. A person uses one role at a time, switched under Settings, Your account.
 - Policies are fixed in the service. Each one lists what it allows: viewer, analyst, responder, operator and administrator. Anything not allowed is refused. Users, Roles, Groups and Policies are in Settings.
 - Disabling a person, or removing a role, takes effect on their next request. The last enabled administrator cannot be removed or disabled.
+- Second factors. A person can add a passkey (WebAuthn) or one authenticator app (six-digit codes, RFC 6238) under Your account. After the provider signs them in, a person with a second factor must give it before the console opens. Each app code works once. Five wrong codes end the sign-in.
+- `-require-second-factor` makes everyone add a passkey or app before the console opens. The last factor of a person cannot be removed while it is on.
+- An administrator can remove all of a person's second factors from the Users page, for someone who has lost their devices. The reset is recorded.
 - Each action is recorded with the person's name, issuer, subject and role.
 - Settings, Sign-in shows the provider, client ID, redirect address, host names and session length. It never shows the client secret.
 - A firewall polls the block list with its own token, made with `artexxetra machine-token`. That token can read the block list and nothing else.
@@ -157,7 +163,10 @@ Status: **Built**, tested with a fake provider. Not yet tried against a real Goo
 
 Do not rely on these yet.
 
-- Sign in with Apple (issue 147), and multi-factor sign-in and passkeys (issue 148).
+- Sign in with Apple (issue 147).
+- Passkeys and app codes are built and tested in code, but a real passkey on a phone or security key has not been tried yet. That is a lab run.
+- The app secret is sealed with a key derived from the trail key, which is stored beside the database. Keep both together and protect the directory.
+- Recovery codes. A person who loses every factor depends on an administrator to reset them.
 - Organisation single sign-on by SAML. An organisation that offers only SAML would need a bridge.
 - Custom policies, and roles given from a provider's group claim. Policies are fixed and groups are set by hand.
 - Changing sign-in settings in the console. The Sign-in screen in Settings shows them read only; they are set with flags when the service starts.

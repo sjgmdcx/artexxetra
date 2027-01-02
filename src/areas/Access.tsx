@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { post } from "../api";
 import { type Me, useSession } from "../shell/session";
+import { FactorsPanel } from "../shell/Factors";
 import { useApi } from "../useApi";
 
 type User = {
@@ -105,6 +106,7 @@ export function Account() {
         )}
         <p role="status">{problem}</p>
       </section>
+      {!me.local && <FactorsPanel />}
       <PermissionList me={me} />
     </>
   );
@@ -287,6 +289,7 @@ type SignInSettings = {
   redirectURL?: string;
   clientSecret: boolean;
   firstAdmin: boolean;
+  requireFactor: boolean;
   hostNames: string[];
   sessionHours: number;
 };
@@ -315,6 +318,8 @@ export function SignInSettingsScreen() {
             <dd className="mono">{data.redirectURL}</dd>
             <dt>Client secret</dt>
             <dd>{data.clientSecret ? "Set in the environment" : "Not used (public client)"}</dd>
+            <dt>Second factor</dt>
+            <dd>{data.requireFactor ? "Required of everyone" : "Optional, asked for by those who add one"}</dd>
             <dt>First administrator</dt>
             <dd>{data.firstAdmin ? "Named at start-up" : "Not named"}</dd>
             <dt>Session length</dt>
@@ -322,7 +327,7 @@ export function SignInSettingsScreen() {
             <dt>Host names</dt>
             <dd className="mono">{data.hostNames.length ? data.hostNames.join(", ") : "Local names only"}</dd>
           </dl>
-          <p className="muted">Apple sign-in and multi-factor sign-in are not built yet.</p>
+          <p className="muted">Apple sign-in is not built yet. Second factors are added under Your account.</p>
         </section>
       )}
     </>

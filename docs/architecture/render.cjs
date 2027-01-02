@@ -76,7 +76,7 @@ const pages = {
         box("React console", "Offensive, Defensive and Settings. Screens say what is connected.", "blue"),
         box("Collect, detect, alert, respond", "<code>defensive/</code>", "blue"),
         box("SQLite database", "In <code>data/</code>. Events kept 30 days.", "blue"),
-        box("Sign-in, users and roles", "OpenID Connect. Roles and groups in the database. Machine tokens for firewalls.", "blue"),
+        box("Sign-in, users and roles", "OpenID Connect, then a passkey or app code. Roles and groups in the database. Machine tokens for firewalls.", "blue"),
         box("EXXE, log import and team chat", "", "plan"),
       ), "blue") +
       row(arrow("logs in, blocks out", "both"), arrow("reads runs and retests", "up")) +
@@ -113,7 +113,7 @@ const pages = {
       box("Parse and mask secrets", "Bad lines are counted and skipped", "blue") + arrow() +
       box("SQLite", "Events, runs, rules, alerts, blocks, test results", "blue") +
       arrow("new events, checked as they arrive") +
-      zone("Rule engine: 114 built-in rules, and Sigma rules you import", stack(
+      zone("Rule engine: 117 built-in rules, and Sigma rules you import", stack(
         box("Web and sign-ins: 27", "Chains of rules, guessing, mapping, injection, access, passwords, attacks from many addresses, attack tool names, firewall bypass, what our web firewall flags, refuses or slows", "blue"),
         box("Traps, tokens, timing and threat lists: 17", "Decoys, firewall bait logins, honeypots, scans, forged tokens, races, request smuggling, stolen credentials, listed addresses and domains, including past activity", "blue"),
         box("Machines and network: 17", "Outbound connections, server takeover, activity after a break-in on Linux and Windows, tampering with Windows protection, attack agents starting, DNS tunnels, beacons, sensor signatures", "blue"),
@@ -154,11 +154,11 @@ const pages = {
     "GitHub workflows and board",
     "How change outside becomes work for us",
     zone("The backlog",
-      row(box("ARTEX <code>main</code>", "New features", "red"), box("Threat reports", "12 public feeds")) +
+      row(box("ARTEX <code>main</code>", "New features", "red"), box("Threat reports", "12 public feeds"), box("Public ARTEX forks", "Names and commits only")) +
         row(arrow(), arrow()) +
-        row(box("Backlog feed", "Mon, Wed, Fri 06:43"), box("Report watch", "Mon, Wed, Fri 06:53")) +
+        row(box("Backlog feed", "Mon, Wed, Fri 06:43"), box("Report watch", "Mon, Wed, Fri 06:53"), box("Fork watch", "Mon 07:23")) +
         arrow("open issues labelled <code>defensive-backlog</code>") +
-        box("Issues", "Our features, ARTEX changes, threat gaps and report checks") + arrow("added automatically") +
+        box("Issues", "Our features, ARTEX changes, threat gaps, report and fork checks") + arrow("added automatically") +
         box("Project board", "GitHub Projects, with issues added by label") + arrow("work taken in title order") +
         box("Code agent", "Follows AGENTS.md. One issue per pull request, diagrams updated with it.") + arrow("pull request") +
         box("CI workflow", "ARTEX pin, format, vet, race tests, full build, diagrams draw, definition of done") + arrow() +

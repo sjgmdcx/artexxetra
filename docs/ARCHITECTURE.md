@@ -31,13 +31,14 @@ The diagrams are in [architecture/](architecture/) and in the README's Architect
 | `artexxetra-enforce` | `defensive/cmd/artexxetra-enforce` | Enforcement agent. Applies blocks and containment on a machine. |
 | `artexxetra-identity` | `defensive/cmd/artexxetra-identity` | Identity connector. Revokes identities when a person asks. |
 | `report-watch` | `defensive/cmd/report-watch` | Reads threat report feeds for the watch workflow. |
+| `fork-watch` | `defensive/cmd/fork-watch` | Lists active public ARTEX forks that are new or changed, from the GitHub API only. |
 
 ## Data flow
 
 1. Sources send or are read: web and application logs, host and Windows logs, firewall and network sensor logs, cloud, directory, database and AI application logs, honeypots.
 2. Each source has a parser package in `defensive/internal/` (for example `weblog`, `hostlog`, `netlog`, `cloudlog`). Parsers mask sensitive text with `mask` where they read it.
 3. Events are stored in a local SQLite database under `data/` (`store`).
-4. `detect` runs 114 built-in rules and any imported Sigma rules (`sigma`) over the events. Alerts are linked into attacks (`attack`, `story`, `triage`).
+4. `detect` runs 117 built-in rules and any imported Sigma rules (`sigma`) over the events. Alerts are linked into attacks (`attack`, `story`, `triage`).
 5. A person may ask for an opinion on an alert from a model (`triage`). This is off unless `-triage-model` is set, and it needs an API key.
 6. Responses (`respond`, `block`, `enforce`, `identity`, `gate`) run only when a person decides, or when a rule a person has allowed acts. Blocks go to the enforcement agent, the firewall script or CrowdSec blockers.
 7. Notifications go out through `notify`.
@@ -52,7 +53,7 @@ The lab script (`scripts/lab.sh`) runs a disposable vulnerable target from CVE-B
 ## Network and access
 
 - `scripts/serve.sh` runs Caddy in Docker (`deploy/Caddyfile`) for HTTPS on ports 443 and 80. Caddy forwards to the service on `127.0.0.1:8080`, so the plain port is never exposed beyond the machine.
-- The console and API listen on `127.0.0.1:8080` by default. Without `-oidc-issuer` there is no sign-in, so they stay on this machine. With it, people sign in with OpenID Connect and hold roles from the database.
+- The console and API listen on `127.0.0.1:8080` by default. Without `-oidc-issuer` there is no sign-in, so they stay on this machine. With it, people sign in with OpenID Connect and hold roles from the database. A second factor (a passkey, or an authenticator app) is asked for after the provider signs the person in. Factors are kept in the `factors` table; an app secret is sealed with a key derived from the trail key. Passkeys use the `go-webauthn` library, with the relying party ID taken from the redirect address.
 - Log intake from other machines is off unless `-intake-addr` is given, and it uses TLS with a certificate and key the operator supplies.
 - The agent gate (`-gate-addr`) is off unless set.
 
@@ -64,6 +65,7 @@ The lab script (`scripts/lab.sh`) runs a disposable vulnerable target from CVE-B
 | ARTEX release check (`artex-release.yml`), daily 06:17 UTC | Branches, pull requests, issues |
 | ARTEX backlog feed (`artex-backlog.yml`), Monday, Wednesday, Friday 06:43 UTC | Issues |
 | Threat report watch (`threat-reports.yml`), Monday, Wednesday, Friday 06:53 UTC | Issues |
+| Fork watch (`fork-watch.yml`), Monday 07:23 UTC | Issues |
 | Redraw diagrams (`diagrams.yml`) | Pictures on `main` |
 
 None of them runs ARTEX.

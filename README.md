@@ -16,7 +16,7 @@ A security platform in two areas. The offensive area is ARTEX, which shows what 
 
 As of 28 December 2026.
 
-**Built.** The Go service collects logs from the sources described below, runs 114 built-in rules and any Sigma rules you import over them, links alerts into attacks, sends them on, blocks when a person, or a rule a person has let, says so, and cuts off machines, accounts and identities when a person says so. A web firewall, host collector, enforcement agent and identity connector come with it.
+**Built.** The Go service collects logs from the sources described below, runs 117 built-in rules and any Sigma rules you import over them, links alerts into attacks, sends them on, blocks when a person, or a rule a person has let, says so, and cuts off machines, accounts and identities when a person says so. A web firewall, host collector, enforcement agent and identity connector come with it.
 
 **Not proven.** Nothing is deployed, and no part has been tested in a lab run with ARTEX or another attack tool. On the [detection scorecard](defensive/intel/scorecard.md), the rules catch 2 of 5 recorded ARTEX web cases and 2 of 2 recorded ARTEX Windows cases, and wrongly flag 0 of 7 made-up ordinary ones. That set is too small to give a detection rate. Each section below says how its part was tested.
 
@@ -38,7 +38,7 @@ It needs Docker with Compose, git, jq and openssl, and downloads the target's im
 
 ## Architecture
 
-One Go service with a React console. Without sign-in the console listens on the local machine only. With sign-in, people sign in through one OpenID Connect provider and are given roles in the Users section, and other machines send logs to a separate address over TLS. It reads logs from web servers and applications, machines, firewalls, network sensors, honeypots, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL and AI applications, finds attacks, links alerts into attacks, collects evidence from a machine an alert is about and, when a person says so, blocks an address, cuts off a machine or account, or has an identity revoked. A rule a person has let can also block an address. Its blocks are applied by our enforcement agent, our firewall script or CrowdSec blockers. A separate web firewall can stand in front of an application and flag or refuse attacks. It matches logs against shared threat intelligence. It also replays ARTEX runs against what we saw, and looks for attack agents running on your own machines. ARTEX is a separate service: its code is linked at an approved release and never imported.
+One Go service with a React console. Without sign-in the console listens on the local machine only. With sign-in, people sign in through one OpenID Connect provider, add a passkey or authenticator app as a second factor, and are given roles in the Users section, and other machines send logs to a separate address over TLS. It reads logs from web servers and applications, machines, firewalls, network sensors, honeypots, AWS, Kubernetes, Active Directory, Microsoft 365, PostgreSQL and AI applications, finds attacks, links alerts into attacks, collects evidence from a machine an alert is about and, when a person says so, blocks an address, cuts off a machine or account, or has an identity revoked. A rule a person has let can also block an address. Its blocks are applied by our enforcement agent, our firewall script or CrowdSec blockers. A separate web firewall can stand in front of an application and flag or refuse attacks. It matches logs against shared threat intelligence. It also replays ARTEX runs against what we saw, and looks for attack agents running on your own machines. ARTEX is a separate service: its code is linked at an approved release and never imported.
 
 Each diagram says when it was drawn. Solid boxes are built and dashed ones are planned. Nothing is deployed yet. Their source is [docs/architecture/render.cjs](docs/architecture/render.cjs), and a [workflow](.github/workflows/diagrams.yml) redraws them when it changes.
 
@@ -47,7 +47,7 @@ Each diagram says when it was drawn. Solid boxes are built and dashed ones are p
 <details>
 <summary>Inside Defensive: from a log line to an alert, a response and a test</summary>
 
-<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 114 built-in rules. Alerts are linked into attacks and a person, or a rule let by one, can block or contain. Hunting, replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
+<img src="docs/architecture/2-defensive.png" alt="Inside Defensive: logs are parsed, masked, stored and checked by 117 built-in rules. Alerts are linked into attacks and a person, or a rule let by one, can block or contain. Hunting, replay, retests, coverage, the detection scorecard, exposure checks, patch ranking and the attack agent scan sit alongside" width="720">
 
 </details>
 
@@ -68,6 +68,7 @@ Each diagram says when it was drawn. Solid boxes are built and dashed ones are p
 | [ARTEX release check](.github/workflows/artex-release.yml) | Daily 06:17, or by hand | Proposes a newer ARTEX release. See [Upgrades](#upgrades) | Branches, pull requests, issues |
 | [ARTEX backlog feed](.github/workflows/artex-backlog.yml) | Monday, Wednesday and Friday 06:43, or by hand | Opens an issue for each new feature in ARTEX's attack code. See [Defensive backlog](#defensive-backlog) | Issues |
 | [Threat report watch](.github/workflows/threat-reports.yml) | Monday, Wednesday and Friday 06:53, or by hand. Preview only on pull requests that change the watcher | Lists new security reports about ARTEX from 12 feeds. See [Threat reports](#threat-reports) | Issues |
+| [Fork watch](.github/workflows/fork-watch.yml) | Monday 07:23, or by hand. Preview only on pull requests that change the watcher | Lists public forks of ARTEX that are active and have changed, with their changed file names, from the GitHub API. Nothing is downloaded. See [Public ARTEX forks](#public-artex-forks) | Issues |
 | [Redraw diagrams](.github/workflows/diagrams.yml) | A change to the diagram source on `main`, or by hand | Draws the architecture pictures and commits them | Pictures on `main`, and an issue if it fails |
 
 None of them runs ARTEX.
@@ -87,7 +88,7 @@ Code agents work in title order, one issue per pull request, and take report che
 
 ## The console
 
-Two areas, **Offensive** and **Defensive**, have matching screens, and **Matched view** shows the pairs. **Settings** holds configuration, your account (where you switch roles), the Users, Roles, Groups and Policies sections, and a read-only Sign-in page. Every screen says how much of it works today: a screen marked not connected shows no data and has no controls. Sign-in is built. Approving ARTEX targets in the console, the EXXE assistant, and log import with team chat are not built yet. Starting a run from the Tasks page is built behind `-artex-runs`.
+Two areas, **Offensive** and **Defensive**, have matching screens, and **Matched view** shows the pairs. **Settings** holds configuration, your account (where you switch roles), the Users, Roles, Groups and Policies sections, and a read-only Sign-in page. Every screen says how much of it works today: a screen marked not connected shows no data and has no controls. Sign-in and second factors (passkeys and authenticator app codes) are built. Approving ARTEX targets in the console, the EXXE assistant, and log import with team chat are not built yet. Starting a run from the Tasks page is built behind `-artex-runs`.
 
 These are screenshots of the console as built on 27 December 2026, in your GitHub theme. ARTEX was not connected. The alerts come from the [recorded ARTEX traffic](defensive/internal/scorecard/testdata/splunk/NOTICE.md) published by Splunk, loaded as the logs of a placeholder site, `demo.example`. It is not a live system.
 
@@ -150,7 +151,7 @@ bin/artexxetra
 
 To serve it over HTTPS with one command, copy `deploy/serve.env.example` to `deploy/serve.env`, set `SITE_ADDRESS`, and run `scripts/serve.sh`. Caddy in Docker takes ports 80 and 443 and forwards to the service on `127.0.0.1:8080`. Details: [RUNBOOK, Serve over HTTPS](docs/RUNBOOK.md#serve-over-https).
 
-Open http://127.0.0.1:8080. Without sign-in the service must stay on this address. To sign people in, give it an OpenID Connect provider with `-oidc-issuer`, `-oidc-client-id` and `-oidc-redirect-url`, and name the first administrator with `-first-admin`. The client secret, if the provider uses one, is read from `ARTEXXETRA_OIDC_CLIENT_SECRET`. Serve it over HTTPS except on localhost, and list its host names with `-host-name`. A firewall that polls the block list needs its own token from `artexxetra machine-token`.
+Open http://127.0.0.1:8080. Without sign-in the service must stay on this address. To sign people in, give it an OpenID Connect provider with `-oidc-issuer`, `-oidc-client-id` and `-oidc-redirect-url`, and name the first administrator with `-first-admin`. The client secret, if the provider uses one, is read from `ARTEXXETRA_OIDC_CLIENT_SECRET`. Add `-require-second-factor` to make everyone add a passkey or authenticator app before the console opens. Serve it over HTTPS except on localhost, and list its host names with `-host-name`. A firewall that polls the block list needs its own token from `artexxetra machine-token`.
 
 To work on the console, leave `bin/artexxetra` running, run `npm run dev` in a second terminal and open the address it prints.
 
@@ -1086,6 +1087,10 @@ An attacker with rotating proxies can give each address too little to do for any
 
 Bots that all ask for the same few paths don't count. Neither does a missing path that named a referring page, so an attacker who forges one gets past the path rule, though not past path guessing if one address asks for enough. A broken sign-in system, where everyone fails, will set off the second rule. Both need your web server or application to record the visitor's real address.
 
+### Automation posing as a browser
+
+A script can send a browser's User-Agent, but it rarely loads what a browser loads after the page. The rule `disguised-automation` (ATT&CK T1595) fires on one address that asks for 10 or more pages, at 5 or more different paths, within an hour, when it has used at least three different User-Agents and one more of these holds: it asked for no page files (styles, scripts, images, fonts or icons), or the gaps between its page requests are even, varying by no more than a fifth of their average. Requests to `/api/` paths are not pages, so API clients stay quiet. A script that keeps one User-Agent is not judged here. TLS fingerprints are not checked, because the logs do not carry them. A site that serves its files from another host will show no page files for every visitor, which is why rotating User-Agents is always needed too. Tested on made-up traffic only. No lab run yet.
+
 ### Names from ARTEX attacks
 
 Some operators leave their build's default names in place. Four rules flag names [reported from real intrusions and modified builds](defensive/intel/actor-features.md#known-marks), and a few from similar tools:
@@ -1414,6 +1419,10 @@ A code agent can work from these issues. Its rules are in [AGENTS.md](AGENTS.md)
 ### Threat reports
 
 Threat actors modify ARTEX, and most of their versions are private. A second check, also on Monday, Wednesday and Friday, reads published security reports and lists new ones in a `Check threat reports:` issue. What is known so far, and what this can't see, is in [defensive/intel](defensive/intel/README.md).
+
+### Public ARTEX forks
+
+On Monday at 07:23 UTC, a watch lists public forks of ARTEX that were pushed to in the last 90 days, and that are new or have a new commit since the last report. It names the changed files and links to the comparison on GitHub. The last report is stored at the end of the issue, so the next one compares against it. It reads names, commit IDs and file names through the GitHub API only. No fork is cloned, downloaded, built or run, and no file's contents are read. It covers the newest 500 forks by creation date, and lists at most 60 changes per report; the rest come up in the next report. A person reads the changes and, where a source says so, adds a name to the signature pack in `defensive/internal/detect/marks.go`.
 
 ## Licence
 
