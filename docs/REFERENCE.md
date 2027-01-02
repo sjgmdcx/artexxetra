@@ -92,6 +92,9 @@ Under [docs/console/](console/). Each screen has a light and a dark version, for
 | Internal packages | [defensive/internal/](../defensive/internal/) |
 | Console | [src/](../src/) |
 | Build | [scripts/build.sh](../scripts/build.sh) |
+| HTTPS start | [scripts/serve.sh](../scripts/serve.sh) |
+| HTTPS proxy config | [deploy/Caddyfile](../deploy/Caddyfile) |
+| HTTPS settings template | [deploy/serve.env.example](../deploy/serve.env.example) |
 | Collector and service files | [scripts/collector/](../scripts/collector/) |
 | Tetragon policies | [scripts/tetragon/](../scripts/tetragon/) |
 

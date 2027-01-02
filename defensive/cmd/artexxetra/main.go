@@ -122,6 +122,8 @@ func serve() error {
 	logFlag(logs, "ad-log", "domain controller Security events in JSON lines, as domain=file. Repeat it for more logs", adlog.Parse)
 	logFlag(logs, "m365-log", "Microsoft 365 sign-in and audit records in JSON lines, as tenant=file. Repeat it for more logs", entralog.Parse)
 	logFlag(logs, "k8s-log", "Kubernetes audit log, as cluster=file. Repeat it for more logs", cloudlog.ParseKubernetes)
+	logFlag(logs, "azure-log", "Azure Activity log records in JSON lines, as subscription=file. Repeat it for more logs", cloudlog.ParseAzure)
+	logFlag(logs, "gcp-log", "Google Cloud audit log entries in JSON lines, as project=file. Repeat it for more logs", cloudlog.ParseGCP)
 	logFlag(logs, "db-log", "PostgreSQL JSON log with pgAudit entries, as server=file. Repeat it for more logs", dblog.Parse)
 	logFlag(logs, "device-log", "ADB commands sent to Android devices in JSON lines, as device=file. Repeat it for more logs", devicelog.Parse)
 	flag.Func("net-log", "firewall or network flow log to collect. Repeat it for more logs", func(value string) error {

@@ -31,6 +31,11 @@
 - Sealed app secrets in a new `factors` table, checked by tests against the RFC vectors and the sign-in flow with a fake provider. Five wrong codes end the sign-in, and each code works once.
 - Administrators can reset a person's factors. Every change is recorded in the trail.
 - Not tried: a real passkey on a device, and Google sign-in with a second factor on a real account. See the lab-run issue.
+### 2027-01-02, One-command HTTPS (F06, issue 143)
+
+- Added `scripts/serve.sh`. It builds if needed, starts Caddy in Docker on ports 443 and 80 from `deploy/Caddyfile`, and runs the service on `127.0.0.1:8080`. Settings come from `deploy/serve.env`, which is git-ignored, with a template in `deploy/serve.env.example`.
+- Tested on this machine: the Caddy config validates with the pinned image, and `scripts/serve.sh` starts. HTTPS on `localhost` returns the console and `/api/status`, port 80 redirects to HTTPS, and Ctrl+C stops the service and removes the proxy.
+- Not proven: a real domain with Let's Encrypt, sign-in through HTTPS with a real provider, and Docker Desktop. These need a lab run.
 
 ### 2027-01-02, ADB command recorder
 
@@ -85,3 +90,4 @@
 
 - Issue 141 (F18, linked attacks): alerts now link where one step gives a host something the next step needs. A secret read, a file a server wrote, and a name or new address a server reached can each be passed to a later forged token, stolen-credential alert, shell, or metadata lookup on the same site, within 24 hours and in that order. Each link says why. The pairs are a fixed table in `defensive/internal/story`. Tested on made-up alerts only.
 - Not covered: XSS then CSRF, and open redirect then SSRF. No rule reports the first step of either yet.
+- Azure and Google Cloud activity (issue 145, F28): `-azure-log` and `-gcp-log` read Azure Activity and Google Cloud audit records, also posted to `/intake/azure` and `/intake/gcp`. They feed the existing cloud rules, with the role grant and service-account key actions added to the credential list. No rule added, so the rule count is unchanged. Tested on made-up records only. Real-cloud proof is a lab run.

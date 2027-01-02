@@ -148,6 +148,8 @@ scripts/build.sh
 bin/artexxetra
 ```
 
+To serve it over HTTPS with one command, copy `deploy/serve.env.example` to `deploy/serve.env`, set `SITE_ADDRESS`, and run `scripts/serve.sh`. Caddy in Docker takes ports 80 and 443 and forwards to the service on `127.0.0.1:8080`. Details: [RUNBOOK, Serve over HTTPS](docs/RUNBOOK.md#serve-over-https).
+
 Open http://127.0.0.1:8080. Without sign-in the service must stay on this address. To sign people in, give it an OpenID Connect provider with `-oidc-issuer`, `-oidc-client-id` and `-oidc-redirect-url`, and name the first administrator with `-first-admin`. The client secret, if the provider uses one, is read from `ARTEXXETRA_OIDC_CLIENT_SECRET`. Add `-require-second-factor` to make everyone add a passkey or authenticator app before the console opens. Serve it over HTTPS except on localhost, and list its host names with `-host-name`. A firewall that polls the block list needs its own token from `artexxetra machine-token`.
 
 To work on the console, leave `bin/artexxetra` running, run `npm run dev` in a second terminal and open the address it prints.
@@ -420,7 +422,21 @@ find trail -name '*.json.gz' -newer last-run -exec zcat {} + | jq -c '.Records[]
 bin/artexxetra -cloud-log prod=/var/log/aws-prod.jsonl
 ```
 
-Run the middle line on a schedule, with `last-run` touched after each one, or use any shipper that writes one record per line. Another machine can post them to `/intake/cloud`, where they are filed under the sender's name. A call's parameters and answer are never read, so secrets in them are not stored. Lines over 64 KiB are skipped. Other clouds are not read yet.
+Run the middle line on a schedule, with `last-run` touched after each one, or use any shipper that writes one record per line. Another machine can post them to `/intake/cloud`, where they are filed under the sender's name. A call's parameters and answer are never read, so secrets in them are not stored. Lines over 64 KiB are skipped.
+
+Azure and Google Cloud are read the same way. Export the Azure Activity log through a diagnostic setting to a storage account, then give one JSON record per line, with a name for the subscription:
+
+```bash
+bin/artexxetra -azure-log prod-sub=/var/log/azure-activity.jsonl
+```
+
+For Google Cloud, export the audit logs to a file with one JSON entry per line, with a name for the project:
+
+```bash
+bin/artexxetra -gcp-log prod-project=/var/log/gcp-audit.jsonl
+```
+
+These are posted to `/intake/azure` and `/intake/gcp`. Azure records that start an operation are left out, and the end of that operation is kept. Google Cloud calls refused with status 7 or 16 count as denied. The same four rules below judge each Azure or Google Cloud identity. A role granted in Azure and a service account key made in Google Cloud count as credential changes. The rules were tested on made-up records only. Real Azure and Google Cloud logs have not been checked, and that is a lab run still to do.
 
 Four rules watch each identity, which is a user, or a role whatever its session:
 
