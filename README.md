@@ -87,7 +87,7 @@ Code agents work in title order, one issue per pull request, and take report che
 
 ## The console
 
-Two areas, **Offensive** and **Defensive**, have matching screens, and **Matched view** shows the pairs. **Settings** holds configuration, your account (where you switch roles), and the Users, Roles, Groups and Policies sections. Every screen says how much of it works today: a screen marked not connected shows no data and has no controls. Sign-in is built. Approving ARTEX targets in the console, the EXXE assistant, and log import with team chat are not built yet. Starting a run from the Tasks page is built behind `-artex-runs`.
+Two areas, **Offensive** and **Defensive**, have matching screens, and **Matched view** shows the pairs. **Settings** holds configuration, your account (where you switch roles), the Users, Roles, Groups and Policies sections, and a read-only Sign-in page. Every screen says how much of it works today: a screen marked not connected shows no data and has no controls. Sign-in is built. Approving ARTEX targets in the console, the EXXE assistant, and log import with team chat are not built yet. Starting a run from the Tasks page is built behind `-artex-runs`.
 
 These are screenshots of the console as built on 27 December 2026, in your GitHub theme. ARTEX was not connected. The alerts come from the [recorded ARTEX traffic](defensive/internal/scorecard/testdata/splunk/NOTICE.md) published by Splunk, loaded as the logs of a placeholder site, `demo.example`. It is not a live system.
 

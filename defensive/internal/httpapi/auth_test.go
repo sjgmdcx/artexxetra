@@ -326,6 +326,30 @@ func TestAMachineTokenReadsTheBlockListAndNothingElse(t *testing.T) {
 	}
 }
 
+func TestSignInSettingsShowTheProviderButNeverTheSecret(t *testing.T) {
+	p := newIdP(t)
+	cfg := authedConfig(t, p, "boss@example.com")
+	cfg.Auth.oauth.ClientSecret = "super-secret-value"
+	cfg.HostNames = []string{"console.example", "example.com"}
+	h := New(cfg)
+	boss := signIn(t, h, p, p.good("boss", "boss@example.com"))
+	rec := call(h, http.MethodGet, "/api/access/sign-in", "", boss, "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("administrator reached sign-in settings with %d", rec.Code)
+	}
+	body := rec.Body.String()
+	if strings.Contains(body, "super-secret-value") {
+		t.Fatal("the client secret was shown")
+	}
+	if !strings.Contains(body, `"clientSecret":true`) || !strings.Contains(body, `"issuer":"`+p.srv.URL+`"`) {
+		t.Fatalf("settings say %s", body)
+	}
+	ann := signIn(t, h, p, p.good("ann", "ann@example.com"))
+	if rec := call(h, http.MethodGet, "/api/access/sign-in", "", ann, ""); rec.Code != http.StatusForbidden {
+		t.Fatalf("a person without the permission reached sign-in settings with %d", rec.Code)
+	}
+}
+
 func TestEveryRouteNeedsAPermissionThatExists(t *testing.T) {
 	for _, r := range routeTable(Config{}) {
 		switch r.perm {

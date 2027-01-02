@@ -39,6 +39,7 @@ type SignIn struct {
 type Auth struct {
 	oauth      oauth2.Config
 	verifier   *oidc.IDTokenVerifier
+	issuer     string
 	firstAdmin string
 
 	mu       sync.Mutex
@@ -75,6 +76,7 @@ func NewAuth(ctx context.Context, in SignIn) (*Auth, error) {
 			Scopes:       []string{oidc.ScopeOpenID, "profile", "email"},
 		},
 		verifier:   provider.Verifier(&oidc.Config{ClientID: in.ClientID}),
+		issuer:     in.Issuer,
 		firstAdmin: strings.ToLower(strings.TrimSpace(in.FirstAdmin)),
 		logins:     map[string]login{},
 		sessions:   map[string]session{},

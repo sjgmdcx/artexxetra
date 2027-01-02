@@ -144,6 +144,7 @@ Status: **Built**, tested with a fake provider. Not yet tried against a real Goo
 - Policies are fixed in the service. Each one lists what it allows: viewer, analyst, responder, operator and administrator. Anything not allowed is refused. Users, Roles, Groups and Policies are in Settings.
 - Disabling a person, or removing a role, takes effect on their next request. The last enabled administrator cannot be removed or disabled.
 - Each action is recorded with the person's name, issuer, subject and role.
+- Settings, Sign-in shows the provider, client ID, redirect address, host names and session length. It never shows the client secret.
 - A firewall polls the block list with its own token, made with `artexxetra machine-token`. That token can read the block list and nothing else.
 - Without `-oidc-issuer` there is no sign-in, and the service must listen on this machine only, as before.
 
@@ -155,7 +156,7 @@ Do not rely on these yet.
 - Sign in with Apple (issue 147), and multi-factor sign-in and passkeys (issue 148).
 - Organisation single sign-on by SAML. An organisation that offers only SAML would need a bridge.
 - Custom policies, and roles given from a provider's group claim. Policies are fixed and groups are set by hand.
-- The Sign-in settings screen. Provider settings are set with flags for now.
+- Changing sign-in settings in the console. The Sign-in screen in Settings shows them read only; they are set with flags when the service starts.
 - Approving ARTEX targets in the console. Approval requests are answered in ARTEX.
 - A live view of a run while it goes. Runs appear once they stop, or when a person imports them.
 - Keeping runs across a restart of the service.

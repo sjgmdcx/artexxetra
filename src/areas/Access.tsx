@@ -279,3 +279,52 @@ export function Policies() {
     </>
   );
 }
+
+type SignInSettings = {
+  enabled: boolean;
+  issuer?: string;
+  clientID?: string;
+  redirectURL?: string;
+  clientSecret: boolean;
+  firstAdmin: boolean;
+  hostNames: string[];
+  sessionHours: number;
+};
+
+/** How sign-in is set up when the service starts. Read only: the values come from flags and the environment. */
+export function SignInSettingsScreen() {
+  const { data, failed } = useApi<SignInSettings>("/api/access/sign-in");
+  if (failed && !data) return <NoAccess problem="" />;
+  if (!data) return null;
+  return (
+    <>
+      <h1>Sign-in</h1>
+      <p className="muted">People sign in through one OpenID Connect provider. These values are set when the service starts, with flags and an environment variable.</p>
+      {!data.enabled ? (
+        <section className="panel">
+          <p>Sign-in is off. The console is open only on this machine. To turn it on, start the service with -oidc-issuer, -oidc-client-id and -oidc-redirect-url.</p>
+        </section>
+      ) : (
+        <section className="panel">
+          <dl className="facts">
+            <dt>Provider</dt>
+            <dd className="mono">{data.issuer}</dd>
+            <dt>Client ID</dt>
+            <dd className="mono">{data.clientID}</dd>
+            <dt>Redirect address</dt>
+            <dd className="mono">{data.redirectURL}</dd>
+            <dt>Client secret</dt>
+            <dd>{data.clientSecret ? "Set in the environment" : "Not used (public client)"}</dd>
+            <dt>First administrator</dt>
+            <dd>{data.firstAdmin ? "Named at start-up" : "Not named"}</dd>
+            <dt>Session length</dt>
+            <dd>{data.sessionHours} hours</dd>
+            <dt>Host names</dt>
+            <dd className="mono">{data.hostNames.length ? data.hostNames.join(", ") : "Local names only"}</dd>
+          </dl>
+          <p className="muted">Apple sign-in and multi-factor sign-in are not built yet.</p>
+        </section>
+      )}
+    </>
+  );
+}
